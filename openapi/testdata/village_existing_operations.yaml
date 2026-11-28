@@ -8,11 +8,9 @@
 # must be exactly the ones listed here. Once a later version is frozen, the
 # frozen document already carries these changes, so nothing may differ until a
 # change sets against_version to the then-current version and lists itself.
-against_version: 0.44.0
+against_version: 0.45.0
 allowed_changes:
   operations:
-    # Documents optional displayNumber on TranscriptSegment turns.
-    - getTranscriptSegment
     # Top-level array success responses are typed as non-null arrays.
     - getPullTranscriptAnnotations
     - listAuthenticatedVillageOrganizations
@@ -72,8 +70,6 @@ allowed_changes:
     # response declares the Deprecation and Sunset headers.
     - setMyDiscoverability
   components:
-    # Gains optional displayNumber on TranscriptTurn.
-    - SchemaTranscriptTurn
     # Request-only components, closed: an undeclared field is refused.
     - SchemaExchangeCodeRequest
     - SchemaTranscriptEntryLocateRequest
