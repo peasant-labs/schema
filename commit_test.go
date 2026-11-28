@@ -91,6 +91,66 @@ func TestMetadataSchemaV3V4Compatibility(t *testing.T) {
 	}
 }
 
+// --- CommitInfo.Repository: absent means the session's own git_remote ---
+
+func TestCommitInfoRepository_OmittedWhenEmpty(t *testing.T) {
+	ci := schema.CommitInfo{
+		Hash:        "abc123def456abc123def456abc123def456abc1",
+		Message:     "feat: add session-to-commit linking",
+		AuthorName:  "Alice Dev",
+		AuthorEmail: "alice@example.com",
+		CommitTime:  1708700060000,
+		AuthorTime:  1708700050000,
+	}
+
+	b, err := json.Marshal(ci)
+	if err != nil {
+		t.Fatalf("marshal failed: %v", err)
+	}
+	s := string(b)
+	if strings.Contains(s, "repository") {
+		t.Errorf("'repository' should be omitted when empty (the commit belongs to the session's own git_remote), got: %s", s)
+	}
+
+	// An absent key decodes to the empty value, not an error.
+	var decoded schema.CommitInfo
+	if err := json.Unmarshal(b, &decoded); err != nil {
+		t.Fatalf("unmarshal failed: %v", err)
+	}
+	if decoded.Repository != "" {
+		t.Errorf("Repository: got %q, want empty", decoded.Repository)
+	}
+}
+
+func TestCommitInfoRepository_PresentWhenSet(t *testing.T) {
+	ci := schema.CommitInfo{
+		Hash:        "abc123def456abc123def456abc123def456abc1",
+		Message:     "feat: add session-to-commit linking",
+		AuthorName:  "Alice Dev",
+		AuthorEmail: "alice@example.com",
+		CommitTime:  1708700060000,
+		AuthorTime:  1708700050000,
+		Repository:  "git@github.com:peasant-labs/village.git",
+	}
+
+	b, err := json.Marshal(ci)
+	if err != nil {
+		t.Fatalf("marshal failed: %v", err)
+	}
+	s := string(b)
+	if !strings.Contains(s, `"repository":"git@github.com:peasant-labs/village.git"`) {
+		t.Errorf("'repository' should carry the commit's canonical repository when set, got: %s", s)
+	}
+
+	var decoded schema.CommitInfo
+	if err := json.Unmarshal(b, &decoded); err != nil {
+		t.Fatalf("unmarshal failed: %v", err)
+	}
+	if decoded.Repository != ci.Repository {
+		t.Errorf("Repository: got %q, want %q", decoded.Repository, ci.Repository)
+	}
+}
+
 // --- GitContext.Commits present and optional (omitempty) ---
 
 func TestGitContextCommitsField_OmittedWhenNil(t *testing.T) {

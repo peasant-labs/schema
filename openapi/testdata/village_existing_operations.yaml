@@ -8,11 +8,14 @@
 # must be exactly the ones listed here. Once a later version is frozen, the
 # frozen document already carries these changes, so nothing may differ until a
 # change sets against_version to the then-current version and lists itself.
-against_version: 0.44.0
+against_version: 0.45.0
 allowed_changes:
   operations:
-    # Documents optional displayNumber on TranscriptSegment turns.
-    - getTranscriptSegment
+    # Differ only through the embedded SchemaAuthoritativeCommitInfo, which
+    # gains the optional repository field (the commit's canonical repository).
+    - getPullTranscriptPublishMetadata
+    - publishTranscript
   components:
-    # Gains optional displayNumber on TranscriptTurn.
-    - SchemaTranscriptTurn
+    # Shares its field set with schema.CommitInfo, which gains the optional
+    # repository field naming the repository a commit belongs to.
+    - SchemaAuthoritativeCommitInfo

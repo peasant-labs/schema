@@ -255,7 +255,8 @@ export const zAuthoritativeCommitInfo = z.object({
     authorTime: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
     commitTime: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
     hash: z.string(),
-    message: z.string()
+    message: z.string(),
+    repository: z.string().optional()
 }).strict();
 
 export type AuthoritativeCommitInfo = z.infer<typeof zAuthoritativeCommitInfo>;
@@ -645,7 +646,8 @@ export const zCommitInfo = z.object({
     authorTime: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
     commitTime: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
     hash: z.string(),
-    message: z.string()
+    message: z.string(),
+    repository: z.string().optional()
 });
 
 export type CommitInfo = z.infer<typeof zCommitInfo>;
