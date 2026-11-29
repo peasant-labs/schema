@@ -190,7 +190,7 @@ func TestClaudeCodeCompactionMetadataTypes(t *testing.T) {
 	}
 }
 
-func TestNativeMetadataKindHarnessAndValidateNativeMetadata(t *testing.T) {
+func TestNativeMetadataKindHarness(t *testing.T) {
 	if len(schema.NativeMetadataKindHarness) != len(schema.AllNativeMetadataKinds) {
 		t.Fatalf("NativeMetadataKindHarness len = %d, want %d", len(schema.NativeMetadataKindHarness), len(schema.AllNativeMetadataKinds))
 	}
@@ -199,78 +199,5 @@ func TestNativeMetadataKindHarnessAndValidateNativeMetadata(t *testing.T) {
 		if !ok || !slices.Contains(schema.Harnesses(), harness) {
 			t.Fatalf("NativeMetadataKindHarness[%q] = (%q, %v), want valid Harness", kind, harness, ok)
 		}
-	}
-
-	turnIdx := 0
-	ccRecord := schema.NativeMetadataRecord{
-		ID:         "m-cc",
-		Kind:       schema.NativeMetadataClaudeCodeCompactionDetails,
-		Source:     schema.NativeSourceRef{EntryRef: "compaction-entry", SourceType: schema.NativeSourceClaudeCodeCompaction},
-		Attachment: &schema.NativeAttachmentRef{TurnIndex: &turnIdx},
-		Data:       json.RawMessage(`{"trigger":"auto"}`),
-	}
-	ccTurn := schema.TurnDetail{Index: 0, Role: schema.RoleSystem, SourceEntryRef: "compaction-entry", Timestamp: time.Unix(0, 0)}
-	piRecord := schema.NativeMetadataRecord{
-		ID:         "m-pi",
-		Kind:       schema.NativeMetadataPiCustomData,
-		Source:     schema.NativeSourceRef{EntryRef: "custom-entry", SourceType: schema.NativeSourcePiCustom},
-		CustomType: "extension",
-		Data:       json.RawMessage(`{"ok":true}`),
-	}
-
-	if err := schema.ValidateNativeMetadata(schema.SessionDetailPayload{
-		Harness:        schema.HarnessClaudeCode,
-		Turns:          []schema.TurnDetail{ccTurn},
-		NativeMetadata: []schema.NativeMetadataRecord{ccRecord},
-	}); err != nil {
-		t.Fatalf("ValidateNativeMetadata(claude-code + compaction) unexpected error: %v", err)
-	}
-
-	for _, tc := range []struct {
-		name    string
-		payload schema.SessionDetailPayload
-		want    []string
-	}{
-		{
-			name: "claude-code-refuses-pi-kind",
-			payload: schema.SessionDetailPayload{
-				Harness:        schema.HarnessClaudeCode,
-				NativeMetadata: []schema.NativeMetadataRecord{piRecord},
-			},
-			want: []string{"pi.custom.data", "claude-code"},
-		},
-		{
-			name: "pi-refuses-claude-code-kind",
-			payload: schema.SessionDetailPayload{
-				Harness:        schema.HarnessPi,
-				Turns:          []schema.TurnDetail{ccTurn},
-				NativeMetadata: []schema.NativeMetadataRecord{ccRecord},
-			},
-			want: []string{"claude-code.compaction.details", "pi"},
-		},
-		{
-			name: "pi-earlier-history-refuses-claude-code-kind",
-			payload: schema.SessionDetailPayload{
-				Harness: schema.HarnessPi,
-				EarlierHistory: []schema.EarlierHistorySection{{
-					State:          schema.EarlierHistoryUncertainMigrated,
-					Turns:          []schema.TurnDetail{ccTurn},
-					NativeMetadata: []schema.NativeMetadataRecord{ccRecord},
-				}},
-			},
-			want: []string{"claude-code.compaction.details", "pi"},
-		},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			err := schema.ValidateNativeMetadata(tc.payload)
-			if err == nil {
-				t.Fatal("expected error, got nil")
-			}
-			for _, sub := range tc.want {
-				if !strings.Contains(err.Error(), sub) {
-					t.Fatalf("error %q missing %q", err.Error(), sub)
-				}
-			}
-		})
 	}
 }

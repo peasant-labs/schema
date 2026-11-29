@@ -30,6 +30,7 @@ type rawJSONBoundaryCase struct {
 	GoNamespaceBytesHex    string                     `yaml:"goNamespaceBytesHex"`
 	Targets                string                     `yaml:"targets"`
 	Accepted               bool                       `yaml:"accepted"`
+	ValidateNativeMetadata bool                       `yaml:"validateNativeMetadata"`
 	Pointers               []string                   `yaml:"pointers"`
 	MaxDepth               int                        `yaml:"maxDepth"`
 	Generate               *rawJSONGeneration         `yaml:"generate"`
@@ -229,6 +230,15 @@ func testDetailRawExits(t *testing.T, c rawJSONBoundaryCase, raw string) {
 			if err := schema.ValidateTranscriptContent(envelope); err != nil {
 				t.Fatal(err)
 			}
+		})
+	}
+	if c.ValidateNativeMetadata {
+		t.Run("validate-native-metadata", func(t *testing.T) {
+			var value schema.SessionDetailPayload
+			if err := json.Unmarshal([]byte(raw), &value); err != nil {
+				t.Fatal(err)
+			}
+			assertRawOutcome(t, c, value, schema.ValidateNativeMetadata(value), raw)
 		})
 	}
 }
