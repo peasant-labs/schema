@@ -3,6 +3,11 @@
 All notable changes to the `github.com/peasant-labs/schema` contract module are
 documented here. This project adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.65.0
+
+- record the repository each session commit belongs to (#304)
+- embed only the spec files the module serves (#308)
+
 ## 0.64.0
 
 - add local owner and claim contract (#219)
