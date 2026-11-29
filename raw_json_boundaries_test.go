@@ -22,6 +22,7 @@ var rawJSONBoundaryYAML []byte
 type rawJSONBoundaryCase struct {
 	Name                   string                     `yaml:"name"`
 	Operation              string                     `yaml:"operation"`
+	Harness                string                     `yaml:"harness"`
 	ErrorContains          string                     `yaml:"errorContains"`
 	ErrorCategory          string                     `yaml:"errorCategory"`
 	Raw                    string                     `yaml:"raw"`
@@ -292,8 +293,12 @@ func TestRawJSONBoundariesSharedCorpus(t *testing.T) {
 				if c.ErrorCategory == "lexical" {
 					t.Run("raw-public-bounds", func(t *testing.T) { testDetailRawExits(t, c, rawDetail(c.Targets, raw, "claude-code")) })
 				}
-				t.Run("pi-public-roots", func(t *testing.T) {
-					testDetailRawExits(t, c, rawDetail(c.Targets, raw, "pi"))
+				harness := c.Harness
+				if harness == "" {
+					harness = "pi"
+				}
+				t.Run("public-roots", func(t *testing.T) {
+					testDetailRawExits(t, c, rawDetail(c.Targets, raw, harness))
 				})
 			case "metadata-value":
 				var records []schema.NativeMetadataRecord

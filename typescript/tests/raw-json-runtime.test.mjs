@@ -16,6 +16,7 @@ const generation = z.strictObject({
 }).refine(g => g.lastRepeat === undefined || (g.copies > 0 && !g.count && !g.depth && !g.padding), "lastRepeat needs scalar copies");
 const row = z.strictObject({
   name: z.string().min(1), operation: z.enum(["scanner", "metadata", "detail", "turn", "metadata-records", "metadata-value", "owner-unicode", "namespace-unicode"]),
+  harness: z.enum(["pi", "claude-code"]).optional(),
   raw: z.string(), accepted: z.boolean(), errorCategory: z.enum(["lexical", "validation"]).optional(),
   errorContains: z.string().optional(), targets: z.string().optional(), pointers: z.array(z.string()).optional(),
   goOwnerBytesHex: z.string().regex(/^(?:[0-9a-f]{2})+$/).optional(),
@@ -107,8 +108,8 @@ for (const item of fixture.cases) test(item.name, async t => {
       outcome(item, () => parseNativeMetadataRecordsText(raw, targets), raw);
       if (item.errorCategory !== "lexical") outcome(item, () => parseNativeMetadataRecordsValue(JSON.parse(raw), targets), raw);
       if (item.errorCategory === "lexical") await t.test("raw-public-bounds", async t => detailExits(t, item, detail(item.targets, raw)));
-      await t.test("pi-public-roots", async t => {
-        await detailExits(t, item, detail(item.targets, raw, "pi"));
+      await t.test("public-roots", async t => {
+        await detailExits(t, item, detail(item.targets, raw, item.harness ?? "pi"));
       });
       break;
     }
