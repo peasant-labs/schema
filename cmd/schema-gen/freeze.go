@@ -460,7 +460,24 @@ func writeFreezeWithWriter(root string, surfaces []reportSurface, plan freezePla
 	if output, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("rebuild schema-gen with the planned versions: %w: %s", err, output)
 	}
-	writes := []freezeWrite{{"versions.go", versions}, {versionMirrorPath, mirror}, {exportsFixturePath, fixture}}
+	afterVersions, err := parseReportVersions(versions, "freeze versions.go", false)
+	if err != nil {
+		return err
+	}
+	specsEmbed, err := renderSpecsEmbedGo(
+		afterVersions["VillageAPIVersion"],
+		afterVersions["SegmentedReadSpecVersion"],
+		afterVersions["SegmentedReadMinVersion"],
+	)
+	if err != nil {
+		return fmt.Errorf("render %s: %w", specsEmbedGoRelPath, err)
+	}
+	writes := []freezeWrite{
+		{"versions.go", versions},
+		{specsEmbedGoRelPath, specsEmbed},
+		{versionMirrorPath, mirror},
+		{exportsFixturePath, fixture},
+	}
 	for i, p := range plan.Surfaces {
 		if !p.Freeze {
 			continue

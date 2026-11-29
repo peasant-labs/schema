@@ -92,3 +92,28 @@ func TestCodegenFreshness_UnifiedHarnessKey(t *testing.T) {
 		t.Error("generated village spec still contains legacy \"modelHarness\" key — emit-side flip incomplete/reverted")
 	}
 }
+
+// TestCodegenFreshness_SpecsEmbedMatchesSource verifies that specs_embed_gen.go
+// matches a fresh render from the current version constants.
+func TestCodegenFreshness_SpecsEmbedMatchesSource(t *testing.T) {
+	root, err := findModuleRoot()
+	if err != nil {
+		t.Fatalf("find module root: %v", err)
+	}
+	want, err := renderSpecsEmbedGo(
+		openapi.VillageAPIVersion,
+		openapi.SegmentedReadSpecVersion,
+		openapi.SegmentedReadMinVersion,
+	)
+	if err != nil {
+		t.Fatalf("render %s: %v", specsEmbedGoRelPath, err)
+	}
+	path := filepath.Join(root, specsEmbedGoRelPath)
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read %s: %v; run `%s` and commit", path, err, regenCmd)
+	}
+	if !bytes.Equal(got, want) {
+		t.Errorf("STALE %s: drifted from version constants; run `%s` and commit", path, regenCmd)
+	}
+}
