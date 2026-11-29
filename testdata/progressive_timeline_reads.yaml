@@ -1,0 +1,73 @@
+cases:
+  - name: segment-row-resume-boundary-valid
+    classification: must-pass
+    provenance: {source: requirement, ref: "Inline resume provenance marker on TranscriptSegmentRow"}
+    mutation: {description: "Accept uncertain_migrated resumeBoundary and preserve it in MarshalPositionedSegment"}
+    input:
+      kind: segment_row
+      json: '{"position":0,"recordedIndexState":"present","recordedIndex":0,"displayNumber":"1","resumeBoundary":"uncertain_migrated","turn":{"index":0,"role":"user","content":"hello"}}'
+    expected: true
+  - name: segment-row-resume-boundary-invalid
+    classification: must-fail
+    provenance: {source: requirement, ref: "Closed EarlierHistoryState validation on TranscriptSegmentRow"}
+    mutation: {description: "Reject an unknown resumeBoundary value"}
+    input:
+      kind: segment_row
+      json: '{"position":0,"recordedIndexState":"present","recordedIndex":0,"displayNumber":"1","resumeBoundary":"bogus","turn":{"index":0,"role":"user","content":"hello"}}'
+    expected: false
+  - name: outline-valid
+    classification: must-pass
+    provenance: {source: requirement, ref: "Zero-blob page-1 turn outline contract"}
+    mutation: {description: "Accept a valid TranscriptPageOutline with subagent stubs and flags"}
+    input:
+      kind: outline
+      json: '{"sessionId":"99d59925-36bc-424c-a789-8be54d9702ba","revision":"12","representation":"generation:g1","hasMore":true,"rows":[{"position":0,"recordedIndexState":"present","recordedIndex":0,"displayNumber":"1","role":"user","entryType":"text","depth":0,"timestampMs":1764000000000,"hasProse":true,"hasToolUse":false,"hasThinking":false,"isError":false,"compaction":false,"resumeBoundary":false},{"position":1,"recordedIndexState":"present","recordedIndex":1,"displayNumber":"1a","role":"assistant","entryType":"tool_use","depth":0,"timestampMs":1764000001000,"hasProse":false,"hasToolUse":true,"toolKind":"other","toolNames":["Task"],"hasThinking":true,"isError":false,"compaction":false,"resumeBoundary":true,"subagentStubs":[{"subagentSessionId":"agent-a3aee4f","parentUuid":"u1"}]}]}'
+    expected: true
+  - name: outline-noncontiguous-position
+    classification: must-fail
+    provenance: {source: requirement, ref: "Contiguous zero-based outline positions"}
+    mutation: {description: "Reject an outline row whose position skips from 0 to 2"}
+    input:
+      kind: outline
+      json: '{"sessionId":"99d59925-36bc-424c-a789-8be54d9702ba","revision":"12","representation":"generation:g1","hasMore":false,"rows":[{"position":2,"recordedIndexState":"present","recordedIndex":2,"role":"user","entryType":"text","depth":0,"timestampMs":1764000000000,"hasProse":true,"hasToolUse":false,"hasThinking":false,"isError":false,"compaction":false,"resumeBoundary":false}]}'
+    expected: false
+  - name: outline-missing-representation
+    classification: must-fail
+    provenance: {source: requirement, ref: "Session-scoped representation coherence on outlines"}
+    mutation: {description: "Reject an outline with an empty representation"}
+    input:
+      kind: outline
+      json: '{"sessionId":"99d59925-36bc-424c-a789-8be54d9702ba","revision":"12","representation":"","hasMore":false,"rows":[]}'
+    expected: false
+  - name: child-page-valid
+    classification: must-pass
+    provenance: {source: requirement, ref: "Paged child-session summaries contract"}
+    mutation: {description: "Accept a valid ChildSessionPage"}
+    input:
+      kind: child_page
+      json: '{"parentSessionId":"99d59925-36bc-424c-a789-8be54d9702ba","items":[{"id":"agent-a3aee4f","title":"Subagent task","harness":"claude-code","model":"claude-opus-4-6","status":"completed","startTime":"2026-11-29T10:00:00Z","endTime":"2026-11-29T10:01:00Z","turnCount":4,"project":"peasant"}],"total":1,"page":1,"perPage":25,"hasMore":false}'
+    expected: true
+  - name: child-page-invalid-per-page
+    classification: must-fail
+    provenance: {source: requirement, ref: "Closed PageSize set on ChildSessionPage"}
+    mutation: {description: "Reject perPage outside {25, 50, 100}"}
+    input:
+      kind: child_page
+      json: '{"parentSessionId":"99d59925-36bc-424c-a789-8be54d9702ba","items":[],"total":0,"page":1,"perPage":10,"hasMore":false}'
+    expected: false
+  - name: header-child-count-valid
+    classification: must-pass
+    provenance: {source: requirement, ref: "Metadata-only SessionDetailHeaderPayload fields"}
+    mutation: {description: "Accept SessionDetailHeaderPayload with childSessionCount, title, and revision"}
+    input:
+      kind: header
+      json: '{"id":"99d59925-36bc-424c-a789-8be54d9702ba","harness":"claude-code","startTime":"2026-11-29T10:00:00Z","endTime":"2026-11-29T10:05:00Z","durationMins":5,"totalTokens":100,"tokensIn":60,"tokensOut":40,"turnCount":2,"toolCallCount":0,"childSessionCount":50,"title":"Large session","revision":"42"}'
+    expected: true
+  - name: header-child-count-negative
+    classification: must-fail
+    provenance: {source: requirement, ref: "Nonnegative childSessionCount on SessionDetailHeader"}
+    mutation: {description: "Reject negative childSessionCount"}
+    input:
+      kind: header
+      json: '{"id":"99d59925-36bc-424c-a789-8be54d9702ba","harness":"claude-code","startTime":"2026-11-29T10:00:00Z","endTime":"2026-11-29T10:05:00Z","durationMins":5,"totalTokens":100,"tokensIn":60,"tokensOut":40,"turnCount":2,"toolCallCount":0,"childSessionCount":-1}'
+    expected: false

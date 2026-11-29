@@ -8,14 +8,11 @@
 # must be exactly the ones listed here. Once a later version is frozen, the
 # frozen document already carries these changes, so nothing may differ until a
 # change sets against_version to the then-current version and lists itself.
-against_version: 0.47.0
+against_version: 0.48.0
 allowed_changes:
   operations:
-    # Differ only through SchemaNativeMetadataKind and SchemaNativeMetadataSourceType,
-    # which gain claude-code.compaction.details and claude-code.compaction.
-    - getTranscriptContent
+    # Differ only through SchemaTranscriptSegmentRow, which gains optional resumeBoundary.
     - getTranscriptSegment
   components:
-    # Gain the Claude Code compaction native metadata kind and source type.
-    - SchemaNativeMetadataKind
-    - SchemaNativeMetadataSourceType
+    # Gains optional resumeBoundary on TranscriptSegmentRow for inline Codex resume provenance.
+    - SchemaTranscriptSegmentRow

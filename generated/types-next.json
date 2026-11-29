@@ -3432,6 +3432,42 @@
         "title": "Channel Topic",
         "type": "string"
       },
+      "ChildSessionPage": {
+        "properties": {
+          "hasMore": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChildSessionSummary"
+            },
+            "type": "array"
+          },
+          "page": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "parentSessionId": {
+            "$ref": "#/components/schemas/SessionID"
+          },
+          "perPage": {
+            "$ref": "#/components/schemas/PageSize"
+          },
+          "total": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "parentSessionId",
+          "items",
+          "total",
+          "page",
+          "perPage",
+          "hasMore"
+        ],
+        "type": "object"
+      },
       "ChildSessionRef": {
         "properties": {
           "id": {
@@ -3448,6 +3484,48 @@
         "required": [
           "id",
           "startTime"
+        ],
+        "type": "object"
+      },
+      "ChildSessionSummary": {
+        "properties": {
+          "endTime": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "harness": {
+            "$ref": "#/components/schemas/Harness"
+          },
+          "id": {
+            "$ref": "#/components/schemas/SessionID"
+          },
+          "model": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "startTime": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "turnCount": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "harness",
+          "startTime",
+          "endTime",
+          "turnCount"
         ],
         "type": "object"
       },
@@ -12696,6 +12774,11 @@
       },
       "SessionDetailHeaderPayload": {
         "properties": {
+          "childSessionCount": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
           "childSessions": {
             "items": {
               "$ref": "#/components/schemas/ChildSessionRef"
@@ -12741,6 +12824,16 @@
             "minimum": 0,
             "type": "integer"
           },
+          "medians": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonalMedians"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "model": {
             "type": "string"
           },
@@ -12773,6 +12866,9 @@
               "$ref": "#/components/schemas/RetainedUnknownRecord"
             },
             "type": "array"
+          },
+          "revision": {
+            "type": "string"
           },
           "rootSessionId": {
             "$ref": "#/components/schemas/SessionID"
@@ -12817,6 +12913,9 @@
           },
           "thinkingLevelRaw": {
             "$ref": "#/components/schemas/ThinkingLevelRaw"
+          },
+          "title": {
+            "type": "string"
           },
           "tokensIn": {
             "type": "integer"
@@ -15398,6 +15497,38 @@
         "title": "Transcript Native Presence",
         "type": "string"
       },
+      "TranscriptPageOutline": {
+        "properties": {
+          "hasMore": {
+            "type": "boolean"
+          },
+          "representation": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "revision": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/TurnOutlineRow"
+            },
+            "type": "array"
+          },
+          "sessionId": {
+            "$ref": "#/components/schemas/SessionID"
+          }
+        },
+        "required": [
+          "sessionId",
+          "revision",
+          "representation",
+          "rows",
+          "hasMore"
+        ],
+        "type": "object"
+      },
       "TranscriptReadContext": {
         "properties": {
           "contentHash": {
@@ -15757,6 +15888,9 @@
           },
           "recordedIndexState": {
             "$ref": "#/components/schemas/TranscriptRecordedIndexState"
+          },
+          "resumeBoundary": {
+            "$ref": "#/components/schemas/EarlierHistoryState"
           },
           "turn": {
             "$ref": "#/components/schemas/TranscriptServedTurn"
@@ -16312,6 +16446,107 @@
           "content",
           "timestamp",
           "depth"
+        ],
+        "type": "object"
+      },
+      "TurnOutlineRow": {
+        "properties": {
+          "compaction": {
+            "type": "boolean"
+          },
+          "depth": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "displayNumber": {
+            "minLength": 1,
+            "pattern": "^[1-9][0-9]*[a-z]*$",
+            "type": "string"
+          },
+          "entryType": {
+            "$ref": "#/components/schemas/EntryType"
+          },
+          "hasProse": {
+            "type": "boolean"
+          },
+          "hasThinking": {
+            "type": "boolean"
+          },
+          "hasToolUse": {
+            "type": "boolean"
+          },
+          "isError": {
+            "type": "boolean"
+          },
+          "parentIndex": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "position": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "recordedIndex": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "recordedIndexState": {
+            "$ref": "#/components/schemas/TranscriptRecordedIndexState"
+          },
+          "resumeBoundary": {
+            "type": "boolean"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "subagentStubs": {
+            "items": {
+              "$ref": "#/components/schemas/TurnOutlineSubagentStub"
+            },
+            "type": "array"
+          },
+          "timestampMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "toolKind": {
+            "$ref": "#/components/schemas/ToolCallKind"
+          },
+          "toolNames": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "position",
+          "recordedIndexState",
+          "role",
+          "entryType",
+          "depth",
+          "timestampMs",
+          "hasProse",
+          "hasToolUse",
+          "hasThinking",
+          "isError",
+          "compaction",
+          "resumeBoundary"
+        ],
+        "type": "object"
+      },
+      "TurnOutlineSubagentStub": {
+        "properties": {
+          "parentUuid": {
+            "type": "string"
+          },
+          "subagentSessionId": {
+            "$ref": "#/components/schemas/SessionID"
+          }
+        },
+        "required": [
+          "subagentSessionId"
         ],
         "type": "object"
       },

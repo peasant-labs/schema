@@ -19299,6 +19299,9 @@
           "recordedIndexState": {
             "$ref": "#/components/schemas/SchemaTranscriptRecordedIndexState"
           },
+          "resumeBoundary": {
+            "$ref": "#/components/schemas/SchemaEarlierHistoryState"
+          },
           "turn": {
             "$ref": "#/components/schemas/SchemaTranscriptServedTurn"
           }

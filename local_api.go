@@ -1295,6 +1295,10 @@ func (h SessionDetailHeader) metadataPayload() SessionDetailPayload {
 // carries.
 type SessionDetailHeaderPayload struct {
 	SessionDetailHeader
+	ChildSessionCount      *int                            `json:"childSessionCount,omitempty" minimum:"0" maximum:"9007199254740991" nullable:"false"`
+	Title                  string                          `json:"title,omitempty"`
+	Medians                *PersonalMedians                `json:"medians,omitempty"`
+	Revision               string                          `json:"revision,omitempty"`
 	RelationshipNavigation []SessionRelationshipNavigation `json:"relationshipNavigation,omitempty"`
 	Teammate               *SessionTeammate                `json:"teammate,omitempty"`
 }
@@ -1304,6 +1308,9 @@ type SessionDetailHeaderPayload struct {
 func (p SessionDetailHeaderPayload) Validate() error {
 	if err := p.SessionDetailHeader.Validate(); err != nil {
 		return err
+	}
+	if p.ChildSessionCount != nil && (*p.ChildSessionCount < 0 || int64(*p.ChildSessionCount) > maxSafeJSONInteger) {
+		return fmt.Errorf("session detail header payload validation failed at schema.SessionDetailHeaderPayload.Validate: childSessionCount %d is outside the safe nonnegative range; consumers cannot paginate child sessions; emit a nonnegative count or omit it", *p.ChildSessionCount)
 	}
 	for _, navigation := range p.RelationshipNavigation {
 		if err := navigation.Validate(); err != nil {

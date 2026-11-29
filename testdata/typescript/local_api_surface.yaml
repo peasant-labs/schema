@@ -53,10 +53,12 @@ operations:
       - {name: list_independent_bounds, text: "Independent origin, index-readiness, and query rules still apply"}
   - {path: "/api/v1/sessions/{id}", method: get, operation_id: getSession,
      description_anchors: [{name: session_by_id_not_selection_filtered, text: "The saved ingestion selection never refuses a stored session here"}]}
+  - {path: "/api/v1/sessions/{id}/children", method: get, operation_id: listSessionChildren}
   - {path: "/api/v1/sessions/{id}/commits", method: get, operation_id: getSessionCommits}
   - {path: "/api/v1/sessions/{id}/pull-requests", method: get, operation_id: getSessionPullRequests}
   - {path: "/api/v1/sessions/{id}/transcript", method: get, operation_id: getSessionTranscript,
      description_anchors: [{name: transcript_by_id_not_selection_filtered, text: "is not refused because that selection would leave it out of a future ingest"}]}
+  - {path: "/api/v1/sessions/{id}/transcript/outline", method: get, operation_id: getSessionTranscriptOutline}
   - {path: "/api/v1/sessions/{id}/transcript/segments", method: get, operation_id: getSessionTranscriptSegments}
   - {path: "/api/v1/sessions/{id}/transcript/segments/{index}", method: get, operation_id: getSessionTranscriptSegment}
   - {path: "/api/v1/sessions/{id}/transcript/window", method: get, operation_id: getSessionTranscriptWindow}

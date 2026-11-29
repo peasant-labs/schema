@@ -1,0 +1,10 @@
+requiredNames:
+  - segment-row-resume-boundary-valid
+  - segment-row-resume-boundary-invalid
+  - outline-valid
+  - outline-noncontiguous-position
+  - outline-missing-representation
+  - child-page-valid
+  - child-page-invalid-per-page
+  - header-child-count-valid
+  - header-child-count-negative

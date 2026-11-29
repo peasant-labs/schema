@@ -2819,6 +2819,31 @@ export const zAuthoritativeSubagentRef = z.object({
 
 export type AuthoritativeSubagentRef = z.infer<typeof zAuthoritativeSubagentRef>;
 
+export const zChildSessionSummary = z.object({
+    endTime: z.iso.datetime({ offset: true }),
+    harness: zHarness,
+    id: zSessionID,
+    model: z.string().optional(),
+    project: z.string().optional(),
+    startTime: z.iso.datetime({ offset: true }),
+    status: z.string().optional(),
+    title: z.string().optional(),
+    turnCount: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808)
+});
+
+export type ChildSessionSummary = z.infer<typeof zChildSessionSummary>;
+
+export const zChildSessionPage = z.object({
+    hasMore: z.boolean(),
+    items: z.array(zChildSessionSummary),
+    page: z.number().refine(Number.isInteger).gte(1).lte(9223372036854775808),
+    parentSessionId: zSessionID,
+    perPage: zPageSize,
+    total: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808)
+});
+
+export type ChildSessionPage = z.infer<typeof zChildSessionPage>;
+
 export const zInsightEvidence = z.object({
     commitHash: z.string().optional(),
     entryIndex: z.number().refine(Number.isInteger).gte(-9223372036854775808).lte(9223372036854775808).nullish(),
@@ -4124,6 +4149,7 @@ export const zSessionRelationshipNavigation = z.object({
 export type SessionRelationshipNavigation = z.infer<typeof zSessionRelationshipNavigation>;
 
 export const zSessionDetailHeaderPayload = z.object({
+    childSessionCount: z.int().gte(0).lte(9007199254740991).optional(),
     childSessions: z.array(zChildSessionRef).optional(),
     conversationTurnCount: z.int().gte(0).lte(9007199254740991).optional(),
     diagnostics: zInterpretationDiagnostics.optional(),
@@ -4135,6 +4161,7 @@ export const zSessionDetailHeaderPayload = z.object({
     harness: zHarness,
     id: z.string(),
     inputSubmissionCount: z.int().gte(0).lte(9007199254740991).optional(),
+    medians: zPersonalMedians.nullish(),
     model: z.string().optional(),
     outcome: zSessionOutcome.optional(),
     parentSessionId: zSessionID.optional(),
@@ -4143,6 +4170,7 @@ export const zSessionDetailHeaderPayload = z.object({
     relationshipNavigation: z.array(zSessionRelationshipNavigation).optional(),
     relationships: z.array(zSessionRelationship).optional(),
     retainedUnknown: z.array(zRetainedUnknownRecord).optional(),
+    revision: z.string().optional(),
     rootSessionId: zSessionID.optional(),
     schemaVersion: z.string().optional(),
     scorecard: zSessionScorecard.optional(),
@@ -4154,6 +4182,7 @@ export const zSessionDetailHeaderPayload = z.object({
     thinkingLevel: zThinkingLevel.optional(),
     thinkingLevelHistory: z.array(zThinkingLevelChange).optional(),
     thinkingLevelRaw: zThinkingLevelRaw.optional(),
+    title: z.string().optional(),
     tokensIn: z.number().refine(Number.isInteger).gte(-9223372036854775808).lte(9223372036854775808),
     tokensOut: z.number().refine(Number.isInteger).gte(-9223372036854775808).lte(9223372036854775808),
     toolCallCount: z.number().refine(Number.isInteger).gte(-9223372036854775808).lte(9223372036854775808),
@@ -4286,6 +4315,7 @@ export const zTranscriptSegmentRow = z.object({
     position: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808),
     recordedIndex: z.int().gte(0).lte(9007199254740991).optional(),
     recordedIndexState: zTranscriptRecordedIndexState,
+    resumeBoundary: zEarlierHistoryState.optional(),
     turn: zTranscriptServedTurn
 });
 
@@ -4455,6 +4485,46 @@ export const zTrendsPayload = z.object({
 });
 
 export type TrendsPayload = z.infer<typeof zTrendsPayload>;
+
+export const zTurnOutlineSubagentStub = z.object({
+    parentUuid: z.string().optional(),
+    subagentSessionId: zSessionID
+});
+
+export type TurnOutlineSubagentStub = z.infer<typeof zTurnOutlineSubagentStub>;
+
+export const zTurnOutlineRow = z.object({
+    compaction: z.boolean(),
+    depth: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808),
+    displayNumber: z.string().min(1).regex(/^[1-9][0-9]*[a-z]*$/).optional(),
+    entryType: zEntryType,
+    hasProse: z.boolean(),
+    hasThinking: z.boolean(),
+    hasToolUse: z.boolean(),
+    isError: z.boolean(),
+    parentIndex: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808).optional(),
+    position: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808),
+    recordedIndex: z.int().gte(0).lte(9007199254740991).optional(),
+    recordedIndexState: zTranscriptRecordedIndexState,
+    resumeBoundary: z.boolean(),
+    role: zRole,
+    subagentStubs: z.array(zTurnOutlineSubagentStub).optional(),
+    timestampMs: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    toolKind: zToolCallKind.optional(),
+    toolNames: z.array(z.string()).optional()
+});
+
+export type TurnOutlineRow = z.infer<typeof zTurnOutlineRow>;
+
+export const zTranscriptPageOutline = z.object({
+    hasMore: z.boolean(),
+    representation: z.string().min(1),
+    revision: z.string().min(1),
+    rows: z.array(zTurnOutlineRow),
+    sessionId: zSessionID
+});
+
+export type TranscriptPageOutline = z.infer<typeof zTranscriptPageOutline>;
 
 /**
  * Turn Part Type

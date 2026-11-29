@@ -1843,6 +1843,96 @@
         }
       }
     },
+    "/api/v1/sessions/{id}/children": {
+      "get": {
+        "tags": [
+          "sessions"
+        ],
+        "description": "List one bounded page of child (subagent) session summaries for a stored parent session. page is one-based and omitted defaults to 1. perPage accepts 25, 50, or 100 and omitted defaults to 25; any other value returns 400. The saved ingestion selection never narrows this stored read.",
+        "operationId": "listSessionChildren",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "One-based page number; omitted defaults to 1",
+            "schema": {
+              "description": "One-based page number; omitted defaults to 1",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "perPage",
+            "in": "query",
+            "description": "Children per page: 25, 50, or 100 (default 25)",
+            "schema": {
+              "$ref": "#/components/schemas/SchemaPageSize",
+              "description": "Children per page: 25, 50, or 100 (default 25)"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchemaChildSessionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenapiLocalErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenapiLocalErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenapiLocalErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenapiLocalErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sessions/{id}/commits": {
       "get": {
         "tags": [
@@ -1929,6 +2019,108 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SchemaSessionDetailReadPayload"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/{id}/transcript/outline": {
+      "get": {
+        "tags": [
+          "sessions"
+        ],
+        "description": "Read bounded page-1 structural turn outlines for a stored session without opening immutable content blobs. limit defaults to 50 and accepts 1..200. representation optionally revalidates session-scoped coherence and returns 409 on mismatch. The saved ingestion selection never narrows this stored read.",
+        "operationId": "getSessionTranscriptOutline",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of outline rows to return (1..200, default 50)",
+            "schema": {
+              "default": 50,
+              "description": "Maximum number of outline rows to return (1..200, default 50)",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "representation",
+            "in": "query",
+            "description": "Optional session-scoped representation to revalidate; a mismatch returns 409.",
+            "schema": {
+              "description": "Optional session-scoped representation to revalidate; a mismatch returns 409.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchemaTranscriptPageOutline"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenapiLocalErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenapiLocalErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenapiLocalErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenapiLocalErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenapiLocalErrorResponse"
                 }
               }
             }
@@ -5330,6 +5522,42 @@
         "title": "Channel Topic",
         "type": "string"
       },
+      "SchemaChildSessionPage": {
+        "properties": {
+          "hasMore": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SchemaChildSessionSummary"
+            },
+            "type": "array"
+          },
+          "page": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "parentSessionId": {
+            "$ref": "#/components/schemas/SchemaSessionID"
+          },
+          "perPage": {
+            "$ref": "#/components/schemas/SchemaPageSize"
+          },
+          "total": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "parentSessionId",
+          "items",
+          "total",
+          "page",
+          "perPage",
+          "hasMore"
+        ],
+        "type": "object"
+      },
       "SchemaChildSessionRef": {
         "properties": {
           "id": {
@@ -5346,6 +5574,48 @@
         "required": [
           "id",
           "startTime"
+        ],
+        "type": "object"
+      },
+      "SchemaChildSessionSummary": {
+        "properties": {
+          "endTime": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "harness": {
+            "$ref": "#/components/schemas/BestiaryHarness"
+          },
+          "id": {
+            "$ref": "#/components/schemas/SchemaSessionID"
+          },
+          "model": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "startTime": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "turnCount": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "harness",
+          "startTime",
+          "endTime",
+          "turnCount"
         ],
         "type": "object"
       },
@@ -13530,6 +13800,38 @@
         "title": "Transcript Native Presence",
         "type": "string"
       },
+      "SchemaTranscriptPageOutline": {
+        "properties": {
+          "hasMore": {
+            "type": "boolean"
+          },
+          "representation": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "revision": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/SchemaTurnOutlineRow"
+            },
+            "type": "array"
+          },
+          "sessionId": {
+            "$ref": "#/components/schemas/SchemaSessionID"
+          }
+        },
+        "required": [
+          "sessionId",
+          "revision",
+          "representation",
+          "rows",
+          "hasMore"
+        ],
+        "type": "object"
+      },
       "SchemaTranscriptReadContext": {
         "properties": {
           "contentHash": {
@@ -13876,6 +14178,9 @@
           },
           "recordedIndexState": {
             "$ref": "#/components/schemas/SchemaTranscriptRecordedIndexState"
+          },
+          "resumeBoundary": {
+            "$ref": "#/components/schemas/SchemaEarlierHistoryState"
           },
           "turn": {
             "$ref": "#/components/schemas/SchemaTranscriptServedTurn"
@@ -14247,6 +14552,107 @@
           "content",
           "timestamp",
           "depth"
+        ],
+        "type": "object"
+      },
+      "SchemaTurnOutlineRow": {
+        "properties": {
+          "compaction": {
+            "type": "boolean"
+          },
+          "depth": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "displayNumber": {
+            "minLength": 1,
+            "pattern": "^[1-9][0-9]*[a-z]*$",
+            "type": "string"
+          },
+          "entryType": {
+            "$ref": "#/components/schemas/SchemaEntryType"
+          },
+          "hasProse": {
+            "type": "boolean"
+          },
+          "hasThinking": {
+            "type": "boolean"
+          },
+          "hasToolUse": {
+            "type": "boolean"
+          },
+          "isError": {
+            "type": "boolean"
+          },
+          "parentIndex": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "position": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "recordedIndex": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "recordedIndexState": {
+            "$ref": "#/components/schemas/SchemaTranscriptRecordedIndexState"
+          },
+          "resumeBoundary": {
+            "type": "boolean"
+          },
+          "role": {
+            "$ref": "#/components/schemas/SchemaRole"
+          },
+          "subagentStubs": {
+            "items": {
+              "$ref": "#/components/schemas/SchemaTurnOutlineSubagentStub"
+            },
+            "type": "array"
+          },
+          "timestampMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "toolKind": {
+            "$ref": "#/components/schemas/SchemaToolCallKind"
+          },
+          "toolNames": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "position",
+          "recordedIndexState",
+          "role",
+          "entryType",
+          "depth",
+          "timestampMs",
+          "hasProse",
+          "hasToolUse",
+          "hasThinking",
+          "isError",
+          "compaction",
+          "resumeBoundary"
+        ],
+        "type": "object"
+      },
+      "SchemaTurnOutlineSubagentStub": {
+        "properties": {
+          "parentUuid": {
+            "type": "string"
+          },
+          "subagentSessionId": {
+            "$ref": "#/components/schemas/SchemaSessionID"
+          }
+        },
+        "required": [
+          "subagentSessionId"
         ],
         "type": "object"
       },
@@ -14959,6 +15365,11 @@
       },
       "SessionDetailHeaderPayload": {
         "properties": {
+          "childSessionCount": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
           "childSessions": {
             "items": {
               "$ref": "#/components/schemas/SchemaChildSessionRef"
@@ -15004,6 +15415,16 @@
             "minimum": 0,
             "type": "integer"
           },
+          "medians": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SchemaPersonalMedians"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "model": {
             "type": "string"
           },
@@ -15036,6 +15457,9 @@
               "$ref": "#/components/schemas/SchemaRetainedUnknownRecord"
             },
             "type": "array"
+          },
+          "revision": {
+            "type": "string"
           },
           "rootSessionId": {
             "$ref": "#/components/schemas/SchemaSessionID"
@@ -15080,6 +15504,9 @@
           },
           "thinkingLevelRaw": {
             "$ref": "#/components/schemas/SchemaThinkingLevelRaw"
+          },
+          "title": {
+            "type": "string"
           },
           "tokensIn": {
             "type": "integer"

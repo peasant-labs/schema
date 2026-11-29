@@ -530,6 +530,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sessions/{id}/children": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description List one bounded page of child (subagent) session summaries for a stored parent session. page is one-based and omitted defaults to 1. perPage accepts 25, 50, or 100 and omitted defaults to 25; any other value returns 400. The saved ingestion selection never narrows this stored read. */
+        get: operations["listSessionChildren"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sessions/{id}/commits": {
         parameters: {
             query?: never;
@@ -573,6 +590,23 @@ export interface paths {
         };
         /** @description Get the flat additive session transcript by ID. The saved ingestion selection never refuses a stored session here: a session this computer has stored is not refused because that selection would leave it out of a future ingest. */
         get: operations["getSessionTranscript"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sessions/{id}/transcript/outline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read bounded page-1 structural turn outlines for a stored session without opening immutable content blobs. limit defaults to 50 and accepts 1..200. representation optionally revalidates session-scoped coherence and returns 409 on mismatch. The saved ingestion selection never narrows this stored read. */
+        get: operations["getSessionTranscriptOutline"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1094,7 +1128,9 @@ export interface components {
          * @enum {string}
          */
         SchemaChannelTopic: Schema.ChannelTopic;
+        SchemaChildSessionPage: Schema.ChildSessionPage;
         SchemaChildSessionRef: Schema.ChildSessionRef;
+        SchemaChildSessionSummary: Schema.ChildSessionSummary;
         /**
          * Collective Evidence Coverage
          * @description Available saved evidence or explicitly unknown source ranges
@@ -2207,6 +2243,7 @@ export interface components {
          * @enum {string}
          */
         SchemaTranscriptNativePresence: Schema.TranscriptNativePresence;
+        SchemaTranscriptPageOutline: Schema.TranscriptPageOutline;
         SchemaTranscriptReadContext: Schema.TranscriptReadContext;
         SchemaTranscriptReadTransport: Schema.TranscriptReadTransport;
         /**
@@ -2262,6 +2299,8 @@ export interface components {
         SchemaTranscriptWindow: Schema.TranscriptWindow;
         SchemaTurnContentPart: Schema.TurnContentPart;
         SchemaTurnDetail: Schema.TurnDetail;
+        SchemaTurnOutlineRow: Schema.TurnOutlineRow;
+        SchemaTurnOutlineSubagentStub: Schema.TurnOutlineSubagentStub;
         /**
          * Turn Part Type
          * @description Kind of one ordered turn content part: text or image
@@ -3679,6 +3718,69 @@ export interface operations {
             };
         };
     };
+    listSessionChildren: {
+        parameters: {
+            query?: {
+                /** @description One-based page number; omitted defaults to 1 */
+                page?: number;
+                /** @description Children per page: 25, 50, or 100 (default 25) */
+                perPage?: components["schemas"]["SchemaPageSize"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaChildSessionPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+        };
+    };
     getSessionCommits: {
         parameters: {
             query?: never;
@@ -3741,6 +3843,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SchemaSessionDetailReadPayload"];
+                };
+            };
+        };
+    };
+    getSessionTranscriptOutline: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of outline rows to return (1..200, default 50) */
+                limit?: number;
+                /** @description Optional session-scoped representation to revalidate; a mismatch returns 409. */
+                representation?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaTranscriptPageOutline"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
                 };
             };
         };

@@ -16,6 +16,8 @@ const (
 	localTranscriptSegmentsPath = "/api/v1/sessions/{id}/transcript/segments"
 	localTranscriptSegmentPath  = "/api/v1/sessions/{id}/transcript/segments/{index}"
 	localTranscriptWindowPath   = "/api/v1/sessions/{id}/transcript/window"
+	localTranscriptOutlinePath  = "/api/v1/sessions/{id}/transcript/outline" // unstring-allow: go-endpoint-literal — OpenAPI route declaration source of truth
+	localSessionChildrenPath    = "/api/v1/sessions/{id}/children"           // unstring-allow: go-endpoint-literal — OpenAPI route declaration source of truth
 )
 
 // BuildPeasantLocalAPISpec builds an OpenAPI 3.1 specification for the local web dashboard API v1.0.
@@ -187,6 +189,48 @@ func BuildPeasantLocalAPISpec() (*openapi31.Spec, error) {
 		positionedResponse: new(schema.PositionedWindow),
 		errorStatuses:      []int{http.StatusBadRequest, http.StatusNotFound, http.StatusConflict, http.StatusInternalServerError, http.StatusServiceUnavailable},
 		errorResponse:      new(LocalErrorResponse),
+	}}); err != nil {
+		return nil, err
+	}
+
+	// GET /api/v1/sessions/{id}/transcript/outline serves zero-blob page-1 turn
+	// outlines for progressive first paint without hydrating immutable blobs.
+	if err := addLocalOperations(r, []localOperationSpec{{
+		method: http.MethodGet, path: localTranscriptOutlinePath,
+		id: "getSessionTranscriptOutline", tag: "sessions",
+		description: "Read bounded page-1 structural turn outlines for a stored session " +
+			"without opening immutable content blobs. limit defaults to 50 and accepts 1..200. " +
+			"representation optionally revalidates session-scoped coherence and returns 409 on mismatch. " +
+			"The saved ingestion selection never narrows this stored read.",
+		requests: []interface{}{new(struct {
+			ID             string `path:"id"`
+			Limit          int    `query:"limit" description:"Maximum number of outline rows to return (1..200, default 50)" default:"50" minimum:"1" maximum:"200"`
+			Representation string `query:"representation" description:"Optional session-scoped representation to revalidate; a mismatch returns 409."`
+		})},
+		response:      new(schema.TranscriptPageOutline),
+		errorStatuses: []int{http.StatusBadRequest, http.StatusNotFound, http.StatusConflict, http.StatusInternalServerError, http.StatusServiceUnavailable},
+		errorResponse: new(LocalErrorResponse),
+	}}); err != nil {
+		return nil, err
+	}
+
+	// GET /api/v1/sessions/{id}/children pages child (subagent) session summaries
+	// for progressive subagent card hydration.
+	if err := addLocalOperations(r, []localOperationSpec{{
+		method: http.MethodGet, path: localSessionChildrenPath,
+		id: "listSessionChildren", tag: "sessions",
+		description: "List one bounded page of child (subagent) session summaries for a " +
+			"stored parent session. page is one-based and omitted defaults to 1. perPage " +
+			"accepts 25, 50, or 100 and omitted defaults to 25; any other value returns 400. " +
+			"The saved ingestion selection never narrows this stored read.",
+		requests: []interface{}{new(struct {
+			ID      string          `path:"id"`
+			Page    int             `query:"page" description:"One-based page number; omitted defaults to 1" minimum:"1"`
+			PerPage schema.PageSize `query:"perPage" description:"Children per page: 25, 50, or 100 (default 25)"`
+		})},
+		response:      new(schema.ChildSessionPage),
+		errorStatuses: []int{http.StatusBadRequest, http.StatusNotFound, http.StatusInternalServerError, http.StatusServiceUnavailable},
+		errorResponse: new(LocalErrorResponse),
 	}}); err != nil {
 		return nil, err
 	}
