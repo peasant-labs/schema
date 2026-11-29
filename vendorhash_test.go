@@ -57,6 +57,25 @@ func TestVendorHashStableOnFirstPartyEdit(t *testing.T) {
 	}
 }
 
+// TestFlakeVendorsTheWholeModuleGraph guards the other way a first-party edit
+// can drift the vendorHash. Without proxyVendor, buildGoModule runs
+// `go mod vendor`, which copies only the packages first-party code imports, so
+// a new import of a package from an already-required module changes the hash
+// with no go.mod or go.sum change. proxyVendor vendors the whole go.mod/go.sum
+// graph instead.
+func TestFlakeVendorsTheWholeModuleGraph(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join(moduleRoot(t), "flake.nix"))
+	if err != nil {
+		t.Fatalf("read flake.nix: %v", err)
+	}
+	if !regexp.MustCompile(`(?m)^\s*proxyVendor\s*=\s*true\s*;`).Match(data) {
+		t.Error("flake.nix does not set proxyVendor = true on the package\n" +
+			"  what: buildGoModule vendors with `go mod vendor`, which copies only imported packages.\n" +
+			"  why:  a new first-party import then drifts vendorHash with no go.mod or go.sum change.\n" +
+			"  fix:  set proxyVendor = true; on the buildGoModule package and recompute vendorHash.")
+	}
+}
+
 // moduleRoot walks up from the test's working directory to the directory holding
 // go.mod (the schema module root).
 func moduleRoot(t *testing.T) string {
