@@ -1,4 +1,4 @@
-capturedFrom: 35a1eb19bcdb1b9e59add144a0bd172c51a1fbe5
+capturedFrom: 39e5f380d4e650fe9558243501c224c8994ef1ed
 publication:
   requiredNames:
     - ActorOrigin
@@ -62,7 +62,7 @@ publication:
     - ToolCallKind
     - TranscriptContentHash
     - VisibilityIntent
-  sha256: 0597149843f76284311adbf2b20633953fbd7e93a720c00b22d3b9ed6c89c280
+  sha256: dd559c4e7ffc1472278acb518b55c6782ba17c4b531694473299b4ddf912bc8e
 formatted:
   requiredNames:
     - AnnotationSummary.createdAt
