@@ -74,6 +74,12 @@ func main() {
 	}
 	log.Printf("Generated %s and %s", filepath.Join(moduleRoot, routeGoRelPath), filepath.Join(moduleRoot, routeTSRelPath))
 
+	// --- Explicit per-file spec embeds (specs_embed_gen.go) ---
+	if err := generateSpecsEmbed(moduleRoot); err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("Generated %s", filepath.Join(moduleRoot, specsEmbedGoRelPath))
+
 	// Specs still needed below for the HTML docs.
 	villageSpec, err := openapi.BuildVillageAPISpec()
 	if err != nil {

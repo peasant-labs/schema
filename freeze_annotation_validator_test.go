@@ -4,11 +4,17 @@ import (
 	"bytes"
 	_ "embed"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/peasant-labs/schema/testcase"
 	caseassert "github.com/peasant-labs/schema/testcase/assert"
 )
+
+func workingSpec(name string) ([]byte, error) {
+	return os.ReadFile(filepath.Join("generated", name))
+}
 
 //go:embed testdata/freeze_annotation_validator.yaml
 var freezeAnnotationValidatorCases []byte

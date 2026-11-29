@@ -1,23 +1,18 @@
 package schema
 
 import (
-	"embed"
+	"bytes"
 	"fmt"
 )
 
-// generatedFS embeds the committed OpenAPI spec artifacts (JSON + YAML) produced
-// by `go run ./cmd/schema-gen`. It is the single in-binary source consumers read
-// the published specs from — village serves GET /openapi.json from
-// VillageAPISpecJSON() rather than vendoring its own copy, so the served spec
-// follows the go.mod pin automatically.
-//
-//go:embed generated
-var generatedFS embed.FS
-
-// workingSpec reads an internal working artifact; exported accessors continue
-// to serve the numbered document named by the frozen version constant.
-func workingSpec(name string) ([]byte, error) {
-	return generatedFS.ReadFile("generated/" + name)
+// readServedSpec reads one of the runtime-served spec artifacts declared in
+// specs_embed_gen.go. Only the served files are compiled into consumer binaries.
+func readServedSpec(name string) ([]byte, error) {
+	b, ok := servedSpecs[name]
+	if !ok {
+		return nil, fmt.Errorf("embedded spec %q not in servedSpecs", name)
+	}
+	return bytes.Clone(b), nil
 }
 
 // SegmentedReadSpecJSON returns the current frozen segmented read document.
@@ -32,7 +27,7 @@ func SegmentedReadMinSpecJSON() []byte {
 
 func segmentedReadSpecJSON(version string) []byte {
 	name := "generated/segmented-read-" + version + ".json"
-	b, err := generatedFS.ReadFile(name)
+	b, err := readServedSpec(name)
 	if err != nil {
 		panic(fmt.Sprintf("schema segmented read spec is missing at %q: %v; the declared protocol cannot be served from the module; run `make schema` and commit the generated artifact", name, err))
 	}
@@ -52,7 +47,7 @@ func segmentedReadSpecJSON(version string) []byte {
 // unreachable in a healthy tree.
 func VillageAPISpecJSON() []byte {
 	name := "generated/village-api-" + VillageAPIVersion + ".json"
-	b, err := generatedFS.ReadFile(name)
+	b, err := readServedSpec(name)
 	if err != nil {
 		panic(fmt.Sprintf(
 			"schema.VillageAPISpecJSON: embedded spec %q is missing: %v.\n"+
@@ -86,7 +81,7 @@ func VillageAPISpecJSON() []byte {
 // a healthy tree.
 func PublishRequestSchemaJSON() []byte {
 	name := "generated/publish-request-" + VillageAPIVersion + ".schema.json"
-	b, err := generatedFS.ReadFile(name)
+	b, err := readServedSpec(name)
 	if err != nil {
 		panic(fmt.Sprintf(
 			"schema.PublishRequestSchemaJSON: embedded schema %q is missing: %v.\n"+
@@ -105,7 +100,7 @@ func PublishRequestSchemaJSON() []byte {
 // validator for relational entry-target rules.
 func AnnotationPushRequestSchemaJSON() []byte {
 	name := "generated/annotation-push-request-" + VillageAPIVersion + ".schema.json"
-	b, err := generatedFS.ReadFile(name)
+	b, err := readServedSpec(name)
 	if err != nil {
 		panic(fmt.Sprintf(
 			"schema.AnnotationPushRequestSchemaJSON: embedded schema %q is missing: %v.\n"+

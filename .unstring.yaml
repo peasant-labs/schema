@@ -7,5 +7,6 @@ exempt:
   - rule: "*"
     paths:
       - route/routes_gen.go
+      - specs_embed_gen.go
       - typescript/src/internal/generated/**
     reason: generated code, not hand-edited
