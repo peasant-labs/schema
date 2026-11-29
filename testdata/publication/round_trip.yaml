@@ -277,6 +277,12 @@ keys:
       classification: must-pass
       provenance: {source: requirement, ref: 'peasant-labs/schema#192: an accepted key must survive decode and re-encode'}
       mutation: {description: sets commit.authorTime to a non-empty value and requires it back after decode and re-encode}
+    - name: request/commit/repository
+      input: {value: '"peasant-labs/schema"'}
+      expected: {survives: true}
+      classification: must-pass
+      provenance: {source: requirement, ref: 'peasant-labs/peasant#1182: a commit recorded in another repository keeps that repository on the publish wire'}
+      mutation: {description: sets commit.repository to a non-empty value and requires it back after decode and re-encode}
     - name: request/project/hash
       input: {value: '"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"'}
       expected: {survives: true}
