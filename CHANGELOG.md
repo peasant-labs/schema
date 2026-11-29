@@ -3,6 +3,10 @@
 All notable changes to the `github.com/peasant-labs/schema` contract module are
 documented here. This project adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.66.1
+
+- check native metadata harness per kind (#313)
+
 ## 0.66.0
 
 - add Claude Code compaction details as native metadata (#311)
