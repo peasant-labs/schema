@@ -12,6 +12,7 @@ export { isConversationTurn } from "./conversation-turn.js";
 export { isTranscriptDirectoryPositionsValid, isPositionedDirectoryPositionsValid } from "./transcript-directory-positions.js";
 export { readTranscriptServedTurn, type TranscriptServedTurn } from "./transcript-served-turn.js";
 import { requiredContentCapabilities, KnownContentCapability } from "./internal/generated/content-capabilities.gen.js";
+import { NativeMetadataKindHarness } from "./internal/generated/native-metadata-harness.gen.js";
 
 import { zHarness, zObservedModelID, zNativeMetadataRecord, zTurnDetail, zProjectHash, zServerMessage, zSessionDetailPayload, zSessionDetailReadPayload, zTranscriptContent, type ProjectHash } from "./internal/generated/contract/zod.gen.js";
 import { zLocalKickstartPreview, zLocalKickstartPreviewRequest, zLocalKickstartPreviewEvent, type LocalKickstartPreview, type LocalKickstartPreviewRequest, type LocalKickstartPreviewEvent, type LocalKickstartPreviewDirectory, type LocalKickstartPreviewSegment } from "./internal/generated/contract/zod.gen.js";
@@ -452,7 +453,22 @@ function validateSessionDetail(payload: Detail, mode: "local" | "published"): vo
     const earlierTurns = validateTurnEvidence(section.turns ?? [], state);
     validateMetadataRecords(section.nativeMetadata ?? [], earlierTurns, state);
   }
-  if (state.nativeCount > 0 && String(payload.harness) !== "pi") failSemantic("Pi native metadata requires harness pi across every history partition");
+  validateNativeMetadataHarness(payload);
+}
+
+function validateNativeMetadataHarness(payload: Detail): void {
+  const check = (records: NonNullable<Detail["nativeMetadata"]>, partition: string): void => {
+    for (const metadata of records) {
+      const expected = NativeMetadataKindHarness[metadata.kind];
+      if (expected !== undefined && String(payload.harness) !== expected) {
+        failSemantic(`native metadata kind ${JSON.stringify(metadata.kind)} in ${partition} belongs to harness ${JSON.stringify(expected)} and cannot be attached to harness ${JSON.stringify(payload.harness)}`);
+      }
+    }
+  };
+  check(payload.nativeMetadata ?? [], "nativeMetadata");
+  for (const [index, section] of (payload.earlierHistory ?? []).entries()) {
+    check(section.nativeMetadata ?? [], `earlierHistory[${index}].nativeMetadata`);
+  }
 }
 
 function validateContentParts(turns: NonNullable<Detail["turns"]>, mode: "local" | "published"): void {

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"io"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -186,5 +187,17 @@ func TestClaudeCodeCompactionMetadataTypes(t *testing.T) {
 		PreTokens: &neg,
 	}); err == nil {
 		t.Fatal("expected negative preTokens to fail")
+	}
+}
+
+func TestNativeMetadataKindHarness(t *testing.T) {
+	if len(schema.NativeMetadataKindHarness) != len(schema.AllNativeMetadataKinds) {
+		t.Fatalf("NativeMetadataKindHarness len = %d, want %d", len(schema.NativeMetadataKindHarness), len(schema.AllNativeMetadataKinds))
+	}
+	for _, kind := range schema.AllNativeMetadataKinds {
+		harness, ok := schema.NativeMetadataKindHarness[kind]
+		if !ok || !slices.Contains(schema.Harnesses(), harness) {
+			t.Fatalf("NativeMetadataKindHarness[%q] = (%q, %v), want valid Harness", kind, harness, ok)
+		}
 	}
 }

@@ -118,6 +118,17 @@ const (
 
 var AllNativeMetadataKinds = []NativeMetadataKind{NativeMetadataPiCustomData, NativeMetadataPiCustomMessageDetails, NativeMetadataPiToolResultDetails, NativeMetadataPiCompactionDetails, NativeMetadataPiBranchSummaryDetails, NativeMetadataClaudeCodeCompactionDetails}
 
+// NativeMetadataKindHarness maps each published NativeMetadataKind to the one
+// Harness that may emit it.
+var NativeMetadataKindHarness = map[NativeMetadataKind]Harness{
+	NativeMetadataPiCustomData:                HarnessPi,
+	NativeMetadataPiCustomMessageDetails:      HarnessPi,
+	NativeMetadataPiToolResultDetails:         HarnessPi,
+	NativeMetadataPiCompactionDetails:         HarnessPi,
+	NativeMetadataPiBranchSummaryDetails:      HarnessPi,
+	NativeMetadataClaudeCodeCompactionDetails: HarnessClaudeCode,
+}
+
 func NewNativeMetadataKind(raw string) (NativeMetadataKind, error) {
 	v := NativeMetadataKind(raw)
 	if !v.IsValid() {
@@ -447,10 +458,7 @@ func validateSessionDetailPayload(value SessionDetailPayload, imageMode ImagePar
 			return err
 		}
 	}
-	if state.nativeCount > 0 && value.Harness != HarnessPi {
-		return fmt.Errorf("native metadata validation failed at schema.ValidateSessionDetailPayload: pi metadata is attached to harness %q in a main or earlier partition; consumers would misattribute evidence; emit it only for harness pi", value.Harness)
-	}
-	return nil
+	return validateNativeMetadataHarness(value, validatorName)
 }
 
 func validateTurnEvidence(turns []TurnDetail) error {
@@ -632,13 +640,6 @@ func ValidateTranscriptContent(v TranscriptContent) error {
 }
 
 func ValidateNativeMetadata(v SessionDetailPayload) error {
-	count := len(v.NativeMetadata)
-	for i := range v.EarlierHistory {
-		count += len(v.EarlierHistory[i].NativeMetadata)
-	}
-	if count > 0 && v.Harness != HarnessPi {
-		return fmt.Errorf("native metadata validation failed at schema.ValidateNativeMetadata: pi metadata is attached to harness %q; consumers would misattribute evidence; emit it only for harness pi", v.Harness)
-	}
 	state := newDetailValidationState(v)
 	if err := validateTurnEvidenceAt(v.Turns, "turns", state, ImagePartModeLocal, "schema.ValidateNativeMetadata"); err != nil {
 		return err
@@ -651,6 +652,28 @@ func ValidateNativeMetadata(v SessionDetailPayload) error {
 			return err
 		}
 		if err := validateNativeMetadataRecordsAt(v.EarlierHistory[i].NativeMetadata, v.EarlierHistory[i].Turns, fmt.Sprintf("earlierHistory[%d].nativeMetadata", i), state); err != nil {
+			return err
+		}
+	}
+	return validateNativeMetadataHarness(v, "schema.ValidateNativeMetadata")
+}
+
+func validateNativeMetadataHarness(v SessionDetailPayload, validatorName string) error {
+	check := func(records []NativeMetadataRecord, partition string) error {
+		for i := range records {
+			kind := records[i].Kind
+			expected, ok := NativeMetadataKindHarness[kind]
+			if ok && v.Harness != expected {
+				return fmt.Errorf("native metadata validation failed at %s: metadata kind %q in %s belongs to harness %q and cannot be attached to harness %q; consumers would misattribute evidence; emit it only for harness %q", validatorName, kind, partition, expected, v.Harness, expected)
+			}
+		}
+		return nil
+	}
+	if err := check(v.NativeMetadata, "nativeMetadata"); err != nil {
+		return err
+	}
+	for i := range v.EarlierHistory {
+		if err := check(v.EarlierHistory[i].NativeMetadata, fmt.Sprintf("earlierHistory[%d].nativeMetadata", i)); err != nil {
 			return err
 		}
 	}

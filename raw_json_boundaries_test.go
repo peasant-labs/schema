@@ -22,6 +22,7 @@ var rawJSONBoundaryYAML []byte
 type rawJSONBoundaryCase struct {
 	Name                   string                     `yaml:"name"`
 	Operation              string                     `yaml:"operation"`
+	Harness                string                     `yaml:"harness"`
 	ErrorContains          string                     `yaml:"errorContains"`
 	ErrorCategory          string                     `yaml:"errorCategory"`
 	Raw                    string                     `yaml:"raw"`
@@ -29,6 +30,7 @@ type rawJSONBoundaryCase struct {
 	GoNamespaceBytesHex    string                     `yaml:"goNamespaceBytesHex"`
 	Targets                string                     `yaml:"targets"`
 	Accepted               bool                       `yaml:"accepted"`
+	ValidateNativeMetadata bool                       `yaml:"validateNativeMetadata"`
 	Pointers               []string                   `yaml:"pointers"`
 	MaxDepth               int                        `yaml:"maxDepth"`
 	Generate               *rawJSONGeneration         `yaml:"generate"`
@@ -230,6 +232,15 @@ func testDetailRawExits(t *testing.T, c rawJSONBoundaryCase, raw string) {
 			}
 		})
 	}
+	if c.ValidateNativeMetadata {
+		t.Run("validate-native-metadata", func(t *testing.T) {
+			var value schema.SessionDetailPayload
+			if err := json.Unmarshal([]byte(raw), &value); err != nil {
+				t.Fatal(err)
+			}
+			assertRawOutcome(t, c, value, schema.ValidateNativeMetadata(value), raw)
+		})
+	}
 }
 
 func TestRawJSONBoundariesSharedCorpus(t *testing.T) {
@@ -292,8 +303,12 @@ func TestRawJSONBoundariesSharedCorpus(t *testing.T) {
 				if c.ErrorCategory == "lexical" {
 					t.Run("raw-public-bounds", func(t *testing.T) { testDetailRawExits(t, c, rawDetail(c.Targets, raw, "claude-code")) })
 				}
-				t.Run("pi-public-roots", func(t *testing.T) {
-					testDetailRawExits(t, c, rawDetail(c.Targets, raw, "pi"))
+				harness := c.Harness
+				if harness == "" {
+					harness = "pi"
+				}
+				t.Run("public-roots", func(t *testing.T) {
+					testDetailRawExits(t, c, rawDetail(c.Targets, raw, harness))
 				})
 			case "metadata-value":
 				var records []schema.NativeMetadataRecord
@@ -305,9 +320,14 @@ func TestRawJSONBoundariesSharedCorpus(t *testing.T) {
 					t.Fatal(err)
 				}
 				assertRawOutcome(t, c, records, schema.ValidateNativeMetadataRecords(records, targets), raw)
-				payload := schema.SessionDetailPayload{Harness: schema.HarnessPi, Turns: targets, NativeMetadata: records}
+				harness := schema.Harness(c.Harness)
+				if harness == "" {
+					harness = schema.HarnessPi
+				}
+				payload := schema.SessionDetailPayload{Harness: harness, Turns: targets, NativeMetadata: records}
 				assertRawOutcome(t, c, nil, schema.ValidateSessionDetailPayload(payload), "")
 				assertRawOutcome(t, c, nil, schema.ValidateTranscriptContent(schema.TranscriptContent{Kind: schema.ContentKindSessionDetail, SessionDetail: &payload}), "")
+				assertRawOutcome(t, c, nil, schema.ValidateNativeMetadata(payload), "")
 			case "owner-unicode":
 				// Go strings can contain invalid UTF-8; JSON cannot represent those
 				// bytes. Exercise the public value boundary before serialization.

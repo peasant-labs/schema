@@ -26,6 +26,7 @@ import { normalizeAutoPublishTargetZod, applyAutoPublishTargetZodRefinements } f
 import { applySessionTeammateZodRefinements } from "./lib/session-teammate-zod-refinements.mjs";
 import { applyContentPartsZodRefinements } from "./lib/content-parts-zod-refinements.mjs";
 import { renderEnumInventoryDoc } from "./lib/enum-inventory-doc.mjs";
+import { renderNativeMetadataHarness } from "./lib/native-metadata-harness.mjs";
 import { applyClosedSetZodTypes } from "./lib/closed-set-zod-types.mjs";
 
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -79,6 +80,7 @@ await writeFile(join(generatedRoot, "versions.gen.ts"), renderVersions(versions)
 await writeFile(join(generatedRoot, "kickstart-limits.gen.ts"), `${header()}export const LocalKickstartDroppedLabelsMax = ${localKickstartDroppedLabelsMax} as const;\nexport const MaxLocalKickstartPreviewNodeIDBytes = ${previewNodeIDBytes} as const;\nexport const MaxTranscriptDirectoryRefs = ${directoryRefLimit} as const;\n`);
 await writeFile(join(generatedRoot, "metadata-limits.gen.ts"), `${header()}export const maxNativeMetadataStringBytes = ${maxNativeMetadataStringBytes} as const;\n`);
 await writeFile(join(generatedRoot, "enums.gen.ts"), renderEnums(spec, enumCatalog));
+await writeFile(join(generatedRoot, "native-metadata-harness.gen.ts"), renderNativeMetadataHarness(usageMetadataSource, typesSource, enumCatalog));
 await writeFile(join(generatedRoot, "collective-compatibility.gen.ts"), renderCollectiveCompatibility(await readFile(join(moduleRoot, "collective_compatibility.go"), "utf8"), enumCatalog));
 const capabilities = renderContentCapabilities(contentCapabilitySource, contentCapabilityCatalog);
 await writeFile(join(generatedRoot, "content-capabilities.gen.ts"), capabilities);

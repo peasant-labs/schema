@@ -38,6 +38,8 @@ files:
   - dist/internal/generated/kickstart-limits.gen.js
   - dist/internal/generated/metadata-limits.gen.d.ts
   - dist/internal/generated/metadata-limits.gen.js
+  - dist/internal/generated/native-metadata-harness.gen.d.ts
+  - dist/internal/generated/native-metadata-harness.gen.js
   - dist/internal/generated/public-contract.gen.d.ts
   - dist/internal/generated/public-contract.gen.js
   - dist/internal/generated/quality-fixtures.gen.d.ts
