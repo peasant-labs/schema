@@ -1,0 +1,12 @@
+requiredNames:
+  - directory-embed-generated
+  - directory-embed-all-generated
+  - directory-embed-trailing-slash
+  - glob-embed-generated-all
+  - glob-embed-generated-json
+  - unserved-historical-file
+  - unserved-working-file
+  - served-village-api-spec
+  - served-legacy-publish-schema
+  - non-generated-testdata-embed
+  - non-generated-external-schema

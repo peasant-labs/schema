@@ -1,0 +1,67 @@
+cases:
+  - name: directory-embed-generated
+    classification: must-fail
+    provenance: {source: requirement, ref: "Non-test files must not use a directory embed of generated"}
+    mutation: {description: "Reject bare generated directory embed"}
+    input: {pattern: "generated"}
+    expected: {allowed: false}
+  - name: directory-embed-all-generated
+    classification: must-fail
+    provenance: {source: requirement, ref: "Non-test files must not use an all:generated directory embed"}
+    mutation: {description: "Reject all:generated directory embed"}
+    input: {pattern: "all:generated"}
+    expected: {allowed: false}
+  - name: directory-embed-trailing-slash
+    classification: must-fail
+    provenance: {source: requirement, ref: "Non-test files must not use a directory embed of generated/"}
+    mutation: {description: "Reject generated/ directory embed"}
+    input: {pattern: "generated/"}
+    expected: {allowed: false}
+  - name: glob-embed-generated-all
+    classification: must-fail
+    provenance: {source: requirement, ref: "Non-test files must not use a glob embed of generated"}
+    mutation: {description: "Reject generated/* glob embed"}
+    input: {pattern: "generated/*"}
+    expected: {allowed: false}
+  - name: glob-embed-generated-json
+    classification: must-fail
+    provenance: {source: requirement, ref: "Non-test files must not use a glob embed of generated/*.json"}
+    mutation: {description: "Reject generated/*.json glob embed"}
+    input: {pattern: "generated/*.json"}
+    expected: {allowed: false}
+  - name: unserved-historical-file
+    classification: must-fail
+    provenance: {source: requirement, ref: "Non-test files must embed only served generated files"}
+    mutation: {description: "Reject unserved historical spec file"}
+    input: {pattern: "generated/village-api-0.1.0.json"}
+    expected: {allowed: false}
+  - name: unserved-working-file
+    classification: must-fail
+    provenance: {source: requirement, ref: "Non-test files must not embed -next working files"}
+    mutation: {description: "Reject unserved working spec file"}
+    input: {pattern: "generated/village-api-next.json"}
+    expected: {allowed: false}
+  - name: served-village-api-spec
+    classification: must-pass
+    provenance: {source: requirement, ref: "Explicit per-file embed of the served Village API spec is allowed"}
+    mutation: {description: "Accept served Village API spec"}
+    input: {pattern: "generated/village-api-served.json", allow_pattern: "generated/village-api-served.json"}
+    expected: {allowed: true}
+  - name: served-legacy-publish-schema
+    classification: must-pass
+    provenance: {source: requirement, ref: "Explicit per-file embed of legacy 0.10.0 publish-request schema is allowed"}
+    mutation: {description: "Accept legacy publish-request schema"}
+    input: {pattern: "generated/publish-request-0.10.0.schema.json", allow_pattern: "generated/publish-request-0.10.0.schema.json"}
+    expected: {allowed: true}
+  - name: non-generated-testdata-embed
+    classification: must-pass
+    provenance: {source: requirement, ref: "Embeds outside generated/ are unaffected"}
+    mutation: {description: "Accept testdata/contract embed"}
+    input: {pattern: "testdata/contract"}
+    expected: {allowed: true}
+  - name: non-generated-external-schema
+    classification: must-pass
+    provenance: {source: requirement, ref: "Embeds outside generated/ are unaffected"}
+    mutation: {description: "Accept external/eee/eval.schema.json embed"}
+    input: {pattern: "external/eee/eval.schema.json"}
+    expected: {allowed: true}
