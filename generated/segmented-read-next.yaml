@@ -9,8 +9,8 @@ info:
     - v=0 -> 0.1.0
     - v=1 -> 0.1.0
     - v=2 -> 0.2.0
-  title: Peasant Segmented Read Protocol v0.2.0
-  version: 0.2.0
+  title: Peasant Segmented Read Protocol v0.3.0
+  version: 0.3.0
 components:
   schemas:
     ConversationTurnSpan:
