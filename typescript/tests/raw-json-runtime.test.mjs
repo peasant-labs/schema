@@ -100,7 +100,7 @@ for (const item of fixture.cases) test(item.name, async t => {
     case "namespace-unicode": outcome(item, () => parseSessionDetailPayloadValue(JSON.parse(detail(`[${raw}]`))), raw); break;
     case "metadata-value": {
       outcome(item, () => parseNativeMetadataRecordsValue(JSON.parse(raw), JSON.parse(item.targets)), raw);
-      const payload = detail(item.targets, raw, "pi");
+      const payload = detail(item.targets, raw, item.harness ?? "pi");
       outcome(item, () => parseSessionDetailPayloadValue(JSON.parse(payload)), payload);
       break;
     }

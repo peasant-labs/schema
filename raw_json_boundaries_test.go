@@ -320,9 +320,14 @@ func TestRawJSONBoundariesSharedCorpus(t *testing.T) {
 					t.Fatal(err)
 				}
 				assertRawOutcome(t, c, records, schema.ValidateNativeMetadataRecords(records, targets), raw)
-				payload := schema.SessionDetailPayload{Harness: schema.HarnessPi, Turns: targets, NativeMetadata: records}
+				harness := schema.Harness(c.Harness)
+				if harness == "" {
+					harness = schema.HarnessPi
+				}
+				payload := schema.SessionDetailPayload{Harness: harness, Turns: targets, NativeMetadata: records}
 				assertRawOutcome(t, c, nil, schema.ValidateSessionDetailPayload(payload), "")
 				assertRawOutcome(t, c, nil, schema.ValidateTranscriptContent(schema.TranscriptContent{Kind: schema.ContentKindSessionDetail, SessionDetail: &payload}), "")
+				assertRawOutcome(t, c, nil, schema.ValidateNativeMetadata(payload), "")
 			case "owner-unicode":
 				// Go strings can contain invalid UTF-8; JSON cannot represent those
 				// bytes. Exercise the public value boundary before serialization.
