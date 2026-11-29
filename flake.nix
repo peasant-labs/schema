@@ -54,7 +54,8 @@
       # `go mod vendor` copies only the imported packages, so a new test import
       # changed the hash with no go.mod or go.sum change.) A local-path
       # `replace` would also leak first-party source; this leaf module has none.
-      # TestVendorHashStableOnFirstPartyEdit guards both.
+      # TestFlakeVendorsTheWholeModuleGraph and TestVendorHashStableOnFirstPartyEdit
+      # guard the two.
       # Recompute ONLY on a go.mod/go.sum dep bump: set this to
       # nixpkgs.lib.fakeHash, run `nix build`, copy the reported `got:` hash here.
       vendorHash = "sha256-xiTMdUe7SybMTRNBy30IMA5TEGgfsvFkA0fzxhTuR/E=";
