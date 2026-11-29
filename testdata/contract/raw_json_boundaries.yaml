@@ -85,6 +85,15 @@ requiredCaseNames:
   - valid-custom-message-details
   - valid-tool-result-details
   - valid-compaction-details
+  - valid-claude-code-compaction-auto-full
+  - valid-claude-code-compaction-manual-minimal
+  - valid-claude-code-compaction-pre-only
+  - claude-code-compaction-unknown-trigger
+  - claude-code-compaction-unknown-trigger-value
+  - claude-code-compaction-negative-pre-tokens
+  - claude-code-compaction-wrong-source-type
+  - claude-code-compaction-wrong-turn-role
+  - claude-code-compaction-forbidden-custom-type
   - valid-branch-summary-details
   - wrong-source-kind
   - wrong-message-role
@@ -357,6 +366,15 @@ cases:
   - {name: valid-custom-message-details, operation: metadata-records, targets: *targets, accepted: true, raw: '[{"id":"m","kind":"pi.custommessage.details","source":{"entryRef":"custom-entry","sourceType":"pi.custom_message"},"attachment":{"turnIndex":7},"customType":"extension","data":{"visible":false,"context":"kept"}}]'}
   - {name: valid-tool-result-details, operation: metadata-records, targets: *targets, accepted: true, raw: '[{"id":"m","kind":"pi.toolresult.details","source":{"entryRef":"result-entry","sourceType":"pi.message","messageRole":"toolResult"},"attachment":{"turnIndex":20,"toolCallId":"t"},"data":{"result":{"ok":true}}}]'}
   - {name: valid-compaction-details, operation: metadata-records, targets: *targets, accepted: true, raw: '[{"id":"m","kind":"pi.compaction.details","source":{"entryRef":"summary-entry","sourceType":"pi.compaction"},"attachment":{"turnIndex":10},"data":{"summary":"kept"}}]'}
+  - {name: valid-claude-code-compaction-auto-full, operation: metadata-records, targets: *targets, accepted: true, raw: '[{"id":"m","kind":"claude-code.compaction.details","source":{"entryRef":"custom-entry","sourceType":"claude-code.compaction"},"attachment":{"turnIndex":7},"data":{"trigger":"auto","preTokens":168104,"postTokens":24000,"durationMs":4120}}]'}
+  - {name: valid-claude-code-compaction-manual-minimal, operation: metadata-records, targets: *targets, accepted: true, raw: '[{"id":"m","kind":"claude-code.compaction.details","source":{"entryRef":"custom-entry","sourceType":"claude-code.compaction"},"attachment":{"turnIndex":7},"data":{"trigger":"manual"}}]'}
+  - {name: valid-claude-code-compaction-pre-only, operation: metadata-records, targets: *targets, accepted: true, raw: '[{"id":"m","kind":"claude-code.compaction.details","source":{"entryRef":"custom-entry","sourceType":"claude-code.compaction"},"attachment":{"turnIndex":7},"data":{"trigger":"auto","preTokens":120000}}]'}
+  - {name: claude-code-compaction-unknown-trigger, operation: metadata-records, targets: *targets, accepted: false, errorCategory: validation, errorContains: closed set, raw: '[{"id":"m","kind":"claude-code.compaction.details","source":{"entryRef":"custom-entry","sourceType":"claude-code.compaction"},"attachment":{"turnIndex":7},"data":{"trigger":"scheduled","preTokens":120000}}]'}
+  - {name: claude-code-compaction-unknown-trigger-value, operation: metadata-value, targets: *targets, accepted: false, errorCategory: validation, errorContains: closed set, raw: '[{"id":"m","kind":"claude-code.compaction.details","source":{"entryRef":"custom-entry","sourceType":"claude-code.compaction"},"attachment":{"turnIndex":7},"data":{"trigger":"scheduled","preTokens":120000}}]'}
+  - {name: claude-code-compaction-negative-pre-tokens, operation: metadata-records, targets: *targets, accepted: false, errorCategory: validation, errorContains: nonnegative, raw: '[{"id":"m","kind":"claude-code.compaction.details","source":{"entryRef":"custom-entry","sourceType":"claude-code.compaction"},"attachment":{"turnIndex":7},"data":{"trigger":"auto","preTokens":-1}}]'}
+  - {name: claude-code-compaction-wrong-source-type, operation: metadata-records, targets: *targets, accepted: false, errorCategory: validation, errorContains: matrix, raw: '[{"id":"m","kind":"claude-code.compaction.details","source":{"entryRef":"custom-entry","sourceType":"pi.compaction"},"attachment":{"turnIndex":7},"data":{"trigger":"auto"}}]'}
+  - {name: claude-code-compaction-wrong-turn-role, operation: metadata-records, targets: *targets, accepted: false, errorCategory: validation, errorContains: matrix, raw: '[{"id":"m","kind":"claude-code.compaction.details","source":{"entryRef":"custom-entry","sourceType":"claude-code.compaction"},"attachment":{"turnIndex":20},"data":{"trigger":"auto"}}]'}
+  - {name: claude-code-compaction-forbidden-custom-type, operation: metadata-records, targets: *targets, accepted: false, errorCategory: validation, errorContains: customType, raw: '[{"id":"m","kind":"claude-code.compaction.details","source":{"entryRef":"custom-entry","sourceType":"claude-code.compaction"},"attachment":{"turnIndex":7},"customType":"x","data":{"trigger":"auto"}}]'}
   - {name: valid-branch-summary-details, operation: metadata-records, targets: *targets, accepted: true, raw: '[{"id":"m","kind":"pi.branchsummary.details","source":{"entryRef":"summary-entry","sourceType":"pi.branch_summary"},"attachment":{"turnIndex":10},"data":{"summary":"kept"}}]'}
   - {name: wrong-source-kind, operation: metadata-records, targets: *targets, accepted: false, errorCategory: validation, errorContains: matrix, raw: '[{"id":"m","kind":"pi.custom.data","source":{"entryRef":"e","sourceType":"pi.compaction"},"customType":"x","data":{}}]'}
   - {name: wrong-message-role, operation: metadata-records, targets: *targets, accepted: false, errorCategory: validation, errorContains: messageRole, raw: '[{"id":"m","kind":"pi.toolresult.details","source":{"entryRef":"result-entry","sourceType":"pi.message","messageRole":"assistant"},"attachment":{"turnIndex":20,"toolCallId":"t"},"data":{}}]'}

@@ -136,3 +136,55 @@ func stringSlice(v []schema.ContentCapability) []string {
 	}
 	return r
 }
+
+func TestClaudeCodeCompactionMetadataTypes(t *testing.T) {
+	kind, err := schema.NewNativeMetadataKind("claude-code.compaction.details")
+	if err != nil || kind != schema.NativeMetadataClaudeCodeCompactionDetails {
+		t.Fatalf("NewNativeMetadataKind failed: kind=%q err=%v", kind, err)
+	}
+	sourceType, err := schema.NewNativeMetadataSourceType("claude-code.compaction")
+	if err != nil || sourceType != schema.NativeSourceClaudeCodeCompaction {
+		t.Fatalf("NewNativeMetadataSourceType failed: sourceType=%q err=%v", sourceType, err)
+	}
+	if len(schema.AllClaudeCodeCompactionTriggers) != 2 {
+		t.Fatalf("AllClaudeCodeCompactionTriggers len = %d, want 2", len(schema.AllClaudeCodeCompactionTriggers))
+	}
+	for _, trigger := range schema.AllClaudeCodeCompactionTriggers {
+		parsed, err := schema.NewClaudeCodeCompactionTrigger(trigger.String())
+		if err != nil || parsed != trigger || !parsed.IsValid() {
+			t.Fatalf("NewClaudeCodeCompactionTrigger(%q) = (%q, %v)", trigger, parsed, err)
+		}
+	}
+	if _, err := schema.NewClaudeCodeCompactionTrigger("scheduled"); err == nil {
+		t.Fatal("expected unknown trigger to be rejected")
+	}
+	if schema.ClaudeCodeCompactionTrigger("scheduled").IsValid() {
+		t.Fatal("expected unknown trigger IsValid() = false")
+	}
+	if s, err := schema.ClaudeCodeCompactionTrigger("").JSONSchema(); err != nil || len(s.Enum) != 2 {
+		t.Fatalf("JSONSchema() = (%v, %v)", s.Enum, err)
+	}
+	pre := int64(168104)
+	post := int64(24000)
+	dur := int64(4120)
+	if err := schema.ValidateClaudeCodeCompactionDetails(schema.ClaudeCodeCompactionDetails{
+		Trigger:    schema.ClaudeCodeCompactionTriggerAuto,
+		PreTokens:  &pre,
+		PostTokens: &post,
+		DurationMs: &dur,
+	}); err != nil {
+		t.Fatalf("unexpected error for valid details: %v", err)
+	}
+	if err := schema.ValidateClaudeCodeCompactionDetails(schema.ClaudeCodeCompactionDetails{
+		Trigger: schema.ClaudeCodeCompactionTrigger("scheduled"),
+	}); err == nil {
+		t.Fatal("expected invalid trigger in ValidateClaudeCodeCompactionDetails to fail")
+	}
+	neg := int64(-1)
+	if err := schema.ValidateClaudeCodeCompactionDetails(schema.ClaudeCodeCompactionDetails{
+		Trigger:   schema.ClaudeCodeCompactionTriggerManual,
+		PreTokens: &neg,
+	}); err == nil {
+		t.Fatal("expected negative preTokens to fail")
+	}
+}

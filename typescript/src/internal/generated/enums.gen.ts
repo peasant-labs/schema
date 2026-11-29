@@ -91,6 +91,7 @@ import { zUsageCompleteness } from "./contract/zod.gen.js";
 import { zNativeMetadataKind } from "./contract/zod.gen.js";
 import { zNativeMetadataSourceType } from "./contract/zod.gen.js";
 import { zNativePiMessageRole } from "./contract/zod.gen.js";
+import { zClaudeCodeCompactionTrigger } from "./contract/zod.gen.js";
 import { zDigestItemKind } from "./contract/zod.gen.js";
 import { zVillagePullRequestAttachmentState } from "./contract/zod.gen.js";
 import { zVillagePromptsCheckMode } from "./contract/zod.gen.js";
@@ -1227,9 +1228,10 @@ export const NativeMetadataKind = Object.freeze({
   PiToolResultDetails: "pi.toolresult.details",
   PiCompactionDetails: "pi.compaction.details",
   PiBranchSummaryDetails: "pi.branchsummary.details",
+  ClaudeCodeCompactionDetails: "claude-code.compaction.details",
 } as const);
 export type NativeMetadataKind = (typeof NativeMetadataKind)[keyof typeof NativeMetadataKind];
-export const AllNativeMetadataKinds = Object.freeze([NativeMetadataKind.PiCustomData, NativeMetadataKind.PiCustomMessageDetails, NativeMetadataKind.PiToolResultDetails, NativeMetadataKind.PiCompactionDetails, NativeMetadataKind.PiBranchSummaryDetails]) as readonly NativeMetadataKind[];
+export const AllNativeMetadataKinds = Object.freeze([NativeMetadataKind.PiCustomData, NativeMetadataKind.PiCustomMessageDetails, NativeMetadataKind.PiToolResultDetails, NativeMetadataKind.PiCompactionDetails, NativeMetadataKind.PiBranchSummaryDetails, NativeMetadataKind.ClaudeCodeCompactionDetails]) as readonly NativeMetadataKind[];
 export function isNativeMetadataKind(value: unknown): value is NativeMetadataKind {
   return zNativeMetadataKind.safeParse(value).success;
 }
@@ -1240,9 +1242,10 @@ export const NativeMetadataSourceType = Object.freeze({
   PiMessage: "pi.message",
   PiCompaction: "pi.compaction",
   PiBranchSummary: "pi.branch_summary",
+  ClaudeCodeCompaction: "claude-code.compaction",
 } as const);
 export type NativeMetadataSourceType = (typeof NativeMetadataSourceType)[keyof typeof NativeMetadataSourceType];
-export const AllNativeMetadataSourceTypes = Object.freeze([NativeMetadataSourceType.PiCustom, NativeMetadataSourceType.PiCustomMessage, NativeMetadataSourceType.PiMessage, NativeMetadataSourceType.PiCompaction, NativeMetadataSourceType.PiBranchSummary]) as readonly NativeMetadataSourceType[];
+export const AllNativeMetadataSourceTypes = Object.freeze([NativeMetadataSourceType.PiCustom, NativeMetadataSourceType.PiCustomMessage, NativeMetadataSourceType.PiMessage, NativeMetadataSourceType.PiCompaction, NativeMetadataSourceType.PiBranchSummary, NativeMetadataSourceType.ClaudeCodeCompaction]) as readonly NativeMetadataSourceType[];
 export function isNativeMetadataSourceType(value: unknown): value is NativeMetadataSourceType {
   return zNativeMetadataSourceType.safeParse(value).success;
 }
@@ -1254,6 +1257,16 @@ export type NativePiMessageRole = (typeof NativePiMessageRole)[keyof typeof Nati
 export const AllNativePiMessageRoles = Object.freeze([NativePiMessageRole.ToolResult]) as readonly NativePiMessageRole[];
 export function isNativePiMessageRole(value: unknown): value is NativePiMessageRole {
   return zNativePiMessageRole.safeParse(value).success;
+}
+
+export const ClaudeCodeCompactionTrigger = Object.freeze({
+  Auto: "auto",
+  Manual: "manual",
+} as const);
+export type ClaudeCodeCompactionTrigger = (typeof ClaudeCodeCompactionTrigger)[keyof typeof ClaudeCodeCompactionTrigger];
+export const AllClaudeCodeCompactionTriggers = Object.freeze([ClaudeCodeCompactionTrigger.Auto, ClaudeCodeCompactionTrigger.Manual]) as readonly ClaudeCodeCompactionTrigger[];
+export function isClaudeCodeCompactionTrigger(value: unknown): value is ClaudeCodeCompactionTrigger {
+  return zClaudeCodeCompactionTrigger.safeParse(value).success;
 }
 
 export const DigestItemKind = Object.freeze({

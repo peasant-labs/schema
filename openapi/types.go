@@ -108,6 +108,7 @@ func TypeCatalogEntries() []TypeCatalogEntry {
 		{"MessageType", new(schema.MessageType)}, {"MockConfigResponse", new(schema.MockConfigResponse)},
 		{"UsageScope", new(schema.UsageScope)}, {"UsageCompleteness", new(schema.UsageCompleteness)}, {"UsageOwnerID", new(schema.UsageOwnerID)}, {"RecordedCostAmount", new(schema.RecordedCostAmount)}, {"TokenUsageDetail", new(schema.TokenUsageDetail)}, {"RecordedCostDetail", new(schema.RecordedCostDetail)}, {"UsageDetail", new(schema.UsageDetail)},
 		{"NativeMetadataKind", new(schema.NativeMetadataKind)}, {"NativeMetadataSourceType", new(schema.NativeMetadataSourceType)}, {"NativePiMessageRole", new(schema.NativePiMessageRole)}, {"NativeSourceRef", new(schema.NativeSourceRef)}, {"NativeAttachmentRef", new(schema.NativeAttachmentRef)}, {"NativeMetadataRecord", new(schema.NativeMetadataRecord)},
+		{"ClaudeCodeCompactionTrigger", new(schema.ClaudeCodeCompactionTrigger)}, {"ClaudeCodeCompactionDetails", new(schema.ClaudeCodeCompactionDetails)},
 		{"ModelID", new(schema.ModelID)}, {"ModelInfo", new(schema.ModelInfo)}, {"ObservedModelID", new(schema.ObservedModelID)},
 		{"ThinkingLevel", new(schema.ThinkingLevel)}, {"ThinkingLevelRaw", new(schema.ThinkingLevelRaw)}, {"ThinkingLevelChange", new(schema.ThinkingLevelChange)},
 		{"ProjectContext", new(schema.ProjectContext)}, {"ProjectHash", new(schema.ProjectHash)},

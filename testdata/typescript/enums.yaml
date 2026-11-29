@@ -556,16 +556,22 @@ enums:
     all_values: [complete, partial, unknown]
   - name: NativeMetadataKind
     all_name: AllNativeMetadataKinds
-    members: [{name: PiCustomData, value: pi.custom.data}, {name: PiCustomMessageDetails, value: pi.custommessage.details}, {name: PiToolResultDetails, value: pi.toolresult.details}, {name: PiCompactionDetails, value: pi.compaction.details}, {name: PiBranchSummaryDetails, value: pi.branchsummary.details}]
-    all_values: [pi.custom.data, pi.custommessage.details, pi.toolresult.details, pi.compaction.details, pi.branchsummary.details]
+    members: [{name: PiCustomData, value: pi.custom.data}, {name: PiCustomMessageDetails, value: pi.custommessage.details}, {name: PiToolResultDetails, value: pi.toolresult.details}, {name: PiCompactionDetails, value: pi.compaction.details}, {name: PiBranchSummaryDetails, value: pi.branchsummary.details}, {name: ClaudeCodeCompactionDetails, value: claude-code.compaction.details}]
+    all_values: [pi.custom.data, pi.custommessage.details, pi.toolresult.details, pi.compaction.details, pi.branchsummary.details, claude-code.compaction.details]
   - name: NativeMetadataSourceType
     all_name: AllNativeMetadataSourceTypes
-    members: [{name: PiCustom, value: pi.custom}, {name: PiCustomMessage, value: pi.custom_message}, {name: PiMessage, value: pi.message}, {name: PiCompaction, value: pi.compaction}, {name: PiBranchSummary, value: pi.branch_summary}]
-    all_values: [pi.custom, pi.custom_message, pi.message, pi.compaction, pi.branch_summary]
+    members: [{name: PiCustom, value: pi.custom}, {name: PiCustomMessage, value: pi.custom_message}, {name: PiMessage, value: pi.message}, {name: PiCompaction, value: pi.compaction}, {name: PiBranchSummary, value: pi.branch_summary}, {name: ClaudeCodeCompaction, value: claude-code.compaction}]
+    all_values: [pi.custom, pi.custom_message, pi.message, pi.compaction, pi.branch_summary, claude-code.compaction]
   - name: NativePiMessageRole
     all_name: AllNativePiMessageRoles
     members: [{name: ToolResult, value: toolResult}]
     all_values: [toolResult]
+  - name: ClaudeCodeCompactionTrigger
+    all_name: AllClaudeCodeCompactionTriggers
+    members:
+      - {name: Auto, value: auto}
+      - {name: Manual, value: manual}
+    all_values: [auto, manual]
   - name: DigestItemKind
     all_name: AllDigestItemKinds
     members:

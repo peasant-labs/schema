@@ -500,6 +500,24 @@ export const zChildSessionRef = z.object({
 export type ChildSessionRef = z.infer<typeof zChildSessionRef>;
 
 /**
+ * Claude Code Compaction Trigger
+ *
+ * Trigger that initiated a Claude Code compaction boundary
+ */
+export const zClaudeCodeCompactionTrigger = closedSet<ClosedSets.ClaudeCodeCompactionTrigger>()(z.enum(['auto', 'manual']));
+
+export type ClaudeCodeCompactionTrigger = z.infer<typeof zClaudeCodeCompactionTrigger>;
+
+export const zClaudeCodeCompactionDetails = z.object({
+    durationMs: z.number().refine(Number.isInteger).gte(-9223372036854775808).lte(9223372036854775808).nullish(),
+    postTokens: z.number().refine(Number.isInteger).gte(-9223372036854775808).lte(9223372036854775808).nullish(),
+    preTokens: z.number().refine(Number.isInteger).gte(-9223372036854775808).lte(9223372036854775808).nullish(),
+    trigger: zClaudeCodeCompactionTrigger
+});
+
+export type ClaudeCodeCompactionDetails = z.infer<typeof zClaudeCodeCompactionDetails>;
+
+/**
  * Collective Evidence Coverage
  *
  * Available saved evidence or explicitly unknown source ranges
@@ -2044,7 +2062,8 @@ export const zNativeMetadataKind = closedSet<ClosedSets.NativeMetadataKind>()(z.
     'pi.custommessage.details',
     'pi.toolresult.details',
     'pi.compaction.details',
-    'pi.branchsummary.details'
+    'pi.branchsummary.details',
+    'claude-code.compaction.details'
 ]));
 
 export type NativeMetadataKind = z.infer<typeof zNativeMetadataKind>;
@@ -2059,7 +2078,8 @@ export const zNativeMetadataSourceType = closedSet<ClosedSets.NativeMetadataSour
     'pi.custom_message',
     'pi.message',
     'pi.compaction',
-    'pi.branch_summary'
+    'pi.branch_summary',
+    'claude-code.compaction'
 ]));
 
 export type NativeMetadataSourceType = z.infer<typeof zNativeMetadataSourceType>;

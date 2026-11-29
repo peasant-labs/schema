@@ -15,7 +15,7 @@ import { requiredContentCapabilities, KnownContentCapability } from "./internal/
 
 import { zHarness, zObservedModelID, zNativeMetadataRecord, zTurnDetail, zProjectHash, zServerMessage, zSessionDetailPayload, zSessionDetailReadPayload, zTranscriptContent, type ProjectHash } from "./internal/generated/contract/zod.gen.js";
 import { zLocalKickstartPreview, zLocalKickstartPreviewRequest, zLocalKickstartPreviewEvent, type LocalKickstartPreview, type LocalKickstartPreviewRequest, type LocalKickstartPreviewEvent, type LocalKickstartPreviewDirectory, type LocalKickstartPreviewSegment } from "./internal/generated/contract/zod.gen.js";
-import { LocalKickstartPreviewOp, LocalKickstartPreviewEventKind, LocalKickstartPreviewContinuation, MessageType } from "./internal/generated/enums.gen.js";
+import { LocalKickstartPreviewOp, LocalKickstartPreviewEventKind, LocalKickstartPreviewContinuation, MessageType, isClaudeCodeCompactionTrigger } from "./internal/generated/enums.gen.js";
 import { MaxLocalKickstartPreviewNodeIDBytes, MaxTranscriptDirectoryRefs } from "./internal/generated/kickstart-limits.gen.js";
 import { isConversationTurn } from "./conversation-turn.js";
 import { maxNativeMetadataStringBytes } from "./internal/generated/metadata-limits.gen.js";
@@ -634,8 +634,17 @@ function validateMetadataRecords(records: NonNullable<Detail["nativeMetadata"]>,
       case "pi.custommessage.details": if (metadata.source.sourceType !== "pi.custom_message" || metadata.source.messageRole !== undefined || attachment?.turnIndex === undefined || attachment.toolCallId !== undefined || !metadata.customType || target?.role !== "system" || target.sourceEntryRef !== metadata.source.entryRef) failSemantic("custom message metadata matrix disagrees"); break;
       case "pi.toolresult.details": { const tools = target?.toolCalls?.filter(tool => tool.id === attachment?.toolCallId) ?? []; const tool = tools[0]; if (metadata.source.sourceType !== "pi.message" || metadata.source.messageRole !== "toolResult" || attachment?.turnIndex === undefined || !attachment.toolCallId || metadata.customType !== undefined || tools.length !== 1 || tool?.resultEntryRef !== metadata.source.entryRef || (tool.usage != null && tool.usage.sourceEntryRef !== metadata.source.entryRef)) failSemantic("tool result metadata matrix disagrees"); break; }
       case "pi.compaction.details": case "pi.branchsummary.details": { const source = metadata.kind === "pi.compaction.details" ? "pi.compaction" : "pi.branch_summary"; if (metadata.source.sourceType !== source || metadata.source.messageRole !== undefined || attachment?.turnIndex === undefined || attachment.toolCallId !== undefined || metadata.customType !== undefined || target?.role !== "system" || target.sourceEntryRef !== metadata.source.entryRef || target.usage?.scope !== "summary" || target.usage.sourceEntryRef !== metadata.source.entryRef) failSemantic("summary metadata matrix disagrees"); break; }
+      case "claude-code.compaction.details": { if (metadata.customType !== undefined) failSemantic("customType is forbidden for claude-code.compaction.details"); if (metadata.source.sourceType !== "claude-code.compaction" || metadata.source.messageRole !== undefined || attachment?.turnIndex === undefined || attachment.toolCallId !== undefined || target?.role !== "system" || target.sourceEntryRef !== metadata.source.entryRef) failSemantic("claude-code compaction metadata matrix disagrees"); validateClaudeCodeCompactionDetails(metadata.data); break; }
       default: failSemantic("metadata kind is outside its closed set");
     }
+  }
+}
+function validateClaudeCodeCompactionDetails(data: unknown): void {
+  if (!isRecord(data)) failSemantic("claude-code compaction details must be an object");
+  if (!isClaudeCodeCompactionTrigger(data.trigger)) failSemantic("claude-code compaction trigger is outside its closed set");
+  for (const key of ["preTokens", "postTokens", "durationMs"] as const) {
+    const value = data[key];
+    if (value != null && (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0)) failSemantic("claude-code compaction details numeric field is outside JS-safe nonnegative integers");
   }
 }
 function validateProvenance(value: NonNullable<NonNullable<Detail["turns"]>[number]["provenance"]>): void {
