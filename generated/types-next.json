@@ -3,7 +3,7 @@
   "info": {
     "title": "Peasant Types",
     "description": "Shared domain type catalog for Peasant APIs. No operations; register these components for SDK code generation and cross-API type sharing.",
-    "version": "0.55.0"
+    "version": "0.56.0"
   },
   "components": {
     "schemas": {
@@ -4999,6 +4999,7 @@
         "type": "string"
       },
       "ExchangeCodeRequest": {
+        "additionalProperties": false,
         "properties": {
           "code": {
             "type": "string"
@@ -5795,6 +5796,322 @@
           "CC0-1.0"
         ],
         "title": "License",
+        "type": "string"
+      },
+      "LocalAnnotationRow": {
+        "properties": {
+          "annotatorKind": {
+            "$ref": "#/components/schemas/AnnotatorKind"
+          },
+          "annotatorName": {
+            "type": "string"
+          },
+          "author": {
+            "$ref": "#/components/schemas/LocalArtifactIdentity"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": [
+                  "null",
+                  "number"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contentHash": {
+            "anyOf": [
+              {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isPrimary": {
+            "type": "boolean"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/LocalArtifactIdentity"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Provenance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "supersededBy": {
+            "anyOf": [
+              {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "targetAnnotationId": {
+            "anyOf": [
+              {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "targetAssociationId": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssociationID"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "targetContentHash": {
+            "anyOf": [
+              {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "targetEntryEndIndex": {
+            "anyOf": [
+              {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "targetEntryIndex": {
+            "anyOf": [
+              {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "targetFilePath": {
+            "anyOf": [
+              {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "targetKind": {
+            "$ref": "#/components/schemas/TargetKind"
+          },
+          "targetProjectHash": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectHash"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "targetSessionId": {
+            "anyOf": [
+              {
+                "type": [
+                  "null",
+                  "string"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "typeId": {
+            "type": "string"
+          },
+          "typeName": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "targetKind",
+          "isPrimary",
+          "annotatorKind",
+          "annotatorName",
+          "typeId",
+          "typeName",
+          "value",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "LocalArtifactIdentity": {
+        "properties": {
+          "claimId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LocalArtifactIdentityKind"
+          },
+          "localOwnerId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "userId": {
+            "$ref": "#/components/schemas/VillageUUID"
+          },
+          "username": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "villageUrl": {
+            "maxLength": 1024,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "LocalArtifactIdentityKind": {
+        "description": "Whose artifact a local read describes: this data directory's local owner, the Village account that claimed it, a foreign pull-manifest owner, or an owner that is projected but withheld",
+        "enum": [
+          "local",
+          "village",
+          "foreign",
+          "unknown"
+        ],
+        "examples": [
+          "local",
+          "village",
+          "foreign",
+          "unknown"
+        ],
+        "title": "Local Artifact Identity Kind",
+        "type": "string"
+      },
+      "LocalClaimEntry": {
+        "properties": {
+          "claimedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "localOwnerId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/LocalClaimSource"
+          },
+          "userId": {
+            "$ref": "#/components/schemas/VillageUUID"
+          },
+          "username": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "villageUrl": {
+            "maxLength": 1024,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "localOwnerId",
+          "villageUrl",
+          "userId",
+          "username",
+          "source",
+          "claimedAt"
+        ],
+        "type": "object"
+      },
+      "LocalClaimSource": {
+        "description": "Why one claim entry exists: an explicit command, the sign-in prompt, or an automatic claim of sessions first stored by this harvest",
+        "enum": [
+          "manual",
+          "sign_in_prompt",
+          "automatic"
+        ],
+        "examples": [
+          "manual",
+          "sign_in_prompt",
+          "automatic"
+        ],
+        "title": "Local Claim Source",
         "type": "string"
       },
       "LocalCollectiveSuggestion": {
@@ -7579,6 +7896,175 @@
         "title": "Local Operation Diagnostic Outcome",
         "type": "string"
       },
+      "LocalOwner": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "LocalOwnerClaimPrompt": {
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/CollectiveObservationScope"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/LocalOwnerPromptState"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
+      "LocalOwnerClaimRequest": {
+        "properties": {
+          "all": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "all"
+        ],
+        "type": "object"
+      },
+      "LocalOwnerClaimResult": {
+        "properties": {
+          "alreadyClaimed": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "claimId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "claimed": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LocalOwnerStatus"
+          }
+        },
+        "required": [
+          "status",
+          "claimed",
+          "alreadyClaimed",
+          "claimId"
+        ],
+        "type": "object"
+      },
+      "LocalOwnerOwnership": {
+        "properties": {
+          "annotations": {
+            "$ref": "#/components/schemas/LocalOwnerOwnershipCounts"
+          },
+          "sessions": {
+            "$ref": "#/components/schemas/LocalOwnerOwnershipCounts"
+          }
+        },
+        "required": [
+          "sessions",
+          "annotations"
+        ],
+        "type": "object"
+      },
+      "LocalOwnerOwnershipCounts": {
+        "properties": {
+          "mine": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "others": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "total": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "unclaimed": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "unclaimed",
+          "mine",
+          "others"
+        ],
+        "type": "object"
+      },
+      "LocalOwnerPromptState": {
+        "description": "The server-computed claim prompt state: no account selected, due, declined, or completed for one local owner plus account scope",
+        "enum": [
+          "not_applicable",
+          "due",
+          "declined",
+          "completed"
+        ],
+        "examples": [
+          "not_applicable",
+          "due",
+          "declined",
+          "completed"
+        ],
+        "title": "Local Owner Prompt State",
+        "type": "string"
+      },
+      "LocalOwnerStatus": {
+        "properties": {
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/LocalClaimEntry"
+            },
+            "type": "array"
+          },
+          "nextBefore": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/LocalOwner"
+          },
+          "ownership": {
+            "$ref": "#/components/schemas/LocalOwnerOwnership"
+          },
+          "prompt": {
+            "$ref": "#/components/schemas/LocalOwnerClaimPrompt"
+          },
+          "totalClaims": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "owner",
+          "claims",
+          "totalClaims",
+          "prompt",
+          "ownership"
+        ],
+        "type": "object"
+      },
       "LocalPublication": {
         "properties": {
           "audience": {
@@ -8165,6 +8651,11 @@
       },
       "LocalSyncSummary": {
         "properties": {
+          "adapterVersion": {
+            "description": "Successful Peasant adapter/parser revision for this local artifact, not the native harness release. Omit when unknown; a present revision must be positive.",
+            "minimum": 1,
+            "type": "integer"
+          },
           "conversationTurnCount": {
             "maximum": 9007199254740991,
             "minimum": 0,
@@ -8193,6 +8684,9 @@
           },
           "model": {
             "type": "string"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/LocalArtifactIdentity"
           },
           "parentSessionId": {
             "type": "string"
@@ -12472,6 +12966,11 @@
       },
       "SessionDetailReadPayload": {
         "properties": {
+          "adapterVersion": {
+            "description": "Successful Peasant adapter/parser revision for this local artifact, not the native harness release. Omit when unknown; a present revision must be positive.",
+            "minimum": 1,
+            "type": "integer"
+          },
           "childSessions": {
             "items": {
               "$ref": "#/components/schemas/ChildSessionRef"
@@ -12538,6 +13037,9 @@
           },
           "outcome": {
             "$ref": "#/components/schemas/SessionOutcome"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/LocalArtifactIdentity"
           },
           "parentSessionId": {
             "$ref": "#/components/schemas/SessionID"
@@ -13432,6 +13934,11 @@
       },
       "SessionSummary": {
         "properties": {
+          "adapterVersion": {
+            "description": "Successful Peasant adapter/parser revision for this local artifact, not the native harness release. Omit when unknown; a present revision must be positive.",
+            "minimum": 1,
+            "type": "integer"
+          },
           "conversationTurnCount": {
             "maximum": 9007199254740991,
             "minimum": 0,
@@ -13454,6 +13961,9 @@
           },
           "outcome": {
             "type": "string"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/LocalArtifactIdentity"
           },
           "parentSessionId": {
             "anyOf": [
@@ -14677,6 +15187,7 @@
         "type": "object"
       },
       "TranscriptEntryLocateRequest": {
+        "additionalProperties": false,
         "properties": {
           "contentHash": {
             "type": "string"
@@ -16257,6 +16768,7 @@
         "type": "object"
       },
       "VillageBatchReviewRequest": {
+        "additionalProperties": false,
         "properties": {
           "status": {
             "$ref": "#/components/schemas/VillageReviewDecision"
@@ -16311,6 +16823,7 @@
         "type": "object"
       },
       "VillageBatchShareRequest": {
+        "additionalProperties": false,
         "properties": {
           "project_hash": {
             "$ref": "#/components/schemas/ProjectHash"
@@ -16357,6 +16870,7 @@
         "type": "object"
       },
       "VillageBatchShareSelectionRequest": {
+        "additionalProperties": false,
         "properties": {
           "private_approvals": {
             "description": "The private transcripts among transcript_ids whose owner approved their visibility, at most 1000 in one request.",
@@ -16697,6 +17211,7 @@
         "type": "object"
       },
       "VillageCollectiveInvitationRequest": {
+        "additionalProperties": false,
         "properties": {
           "username": {
             "minLength": 1,
@@ -16780,6 +17295,7 @@
         "type": "object"
       },
       "VillageCollectiveMemberRoleRequest": {
+        "additionalProperties": false,
         "properties": {
           "role": {
             "$ref": "#/components/schemas/VillageAssignableCollectiveRole"
@@ -18469,6 +18985,7 @@
         "type": "string"
       },
       "VillageCreateAPIKeyRequest": {
+        "additionalProperties": false,
         "properties": {
           "label": {
             "type": "string"
@@ -18477,6 +18994,7 @@
         "type": "object"
       },
       "VillageCreateAttestationRequest": {
+        "additionalProperties": false,
         "properties": {
           "attestation_type": {
             "$ref": "#/components/schemas/VillageAttestationType"
@@ -18497,6 +19015,7 @@
         "type": "object"
       },
       "VillageCreateCollectiveRequest": {
+        "additionalProperties": false,
         "properties": {
           "acceptance_mode": {
             "$ref": "#/components/schemas/VillageCollectiveAcceptanceMode"
@@ -18578,6 +19097,7 @@
         "type": "object"
       },
       "VillageDiscoverabilityRequest": {
+        "additionalProperties": false,
         "properties": {
           "is_discoverable": {
             "type": "boolean"
@@ -18825,6 +19345,7 @@
         "type": "object"
       },
       "VillageLinkRepositoryRequest": {
+        "additionalProperties": false,
         "properties": {
           "installation_id": {
             "anyOf": [
@@ -18982,6 +19503,7 @@
         "type": "object"
       },
       "VillageManualAnnotationRequest": {
+        "additionalProperties": false,
         "properties": {
           "endIndex": {
             "description": "Exclusive end; defaults to entryIndex+1; must be greater than entryIndex.",
@@ -19198,6 +19720,7 @@
         "type": "object"
       },
       "VillageOrganizationVisibilityRequest": {
+        "additionalProperties": false,
         "properties": {
           "visible": {
             "description": "Omitted means false.",
@@ -19398,6 +19921,7 @@
         "type": "object"
       },
       "VillageProjectDisplayNameRequest": {
+        "additionalProperties": false,
         "properties": {
           "display_name": {
             "description": "Trimmed; must be non-empty and at most 255 bytes.",
@@ -20105,6 +20629,7 @@
         "type": "string"
       },
       "VillageReviewShareRequest": {
+        "additionalProperties": false,
         "properties": {
           "status": {
             "$ref": "#/components/schemas/VillageReviewDecision"
@@ -20263,6 +20788,7 @@
         "type": "object"
       },
       "VillageSetNotificationEmailRequest": {
+        "additionalProperties": false,
         "properties": {
           "address": {
             "maxLength": 254,
@@ -20360,6 +20886,7 @@
         "type": "string"
       },
       "VillageShareTranscriptRequest": {
+        "additionalProperties": false,
         "properties": {
           "group_ids": {
             "items": {
@@ -21834,6 +22361,7 @@
         "type": "string"
       },
       "VillageUpdateCollectiveRequest": {
+        "additionalProperties": false,
         "properties": {
           "acceptance_mode": {
             "$ref": "#/components/schemas/VillageCollectiveAcceptanceMode"
@@ -21896,6 +22424,7 @@
         "type": "object"
       },
       "VillageUpdateUserSettingsRequest": {
+        "additionalProperties": false,
         "properties": {
           "auto_attach_pull_requests": {
             "anyOf": [
@@ -21922,6 +22451,9 @@
                 "type": "null"
               }
             ]
+          },
+          "is_discoverable": {
+            "type": "boolean"
           },
           "preview_before_attach": {
             "anyOf": [
@@ -22354,6 +22886,9 @@
           "email_invitations": {
             "type": "boolean"
           },
+          "is_discoverable": {
+            "type": "boolean"
+          },
           "notification_email": {
             "anyOf": [
               {
@@ -22372,7 +22907,8 @@
           "preview_before_attach",
           "auto_attach_pull_requests",
           "notification_email",
-          "email_invitations"
+          "email_invitations",
+          "is_discoverable"
         ],
         "type": "object"
       },
@@ -22414,6 +22950,7 @@
         "type": "object"
       },
       "VillageUsernameRequest": {
+        "additionalProperties": false,
         "properties": {
           "username": {
             "description": "Trimmed and lowercased, then matched against ^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$",
@@ -22426,6 +22963,7 @@
         "type": "object"
       },
       "VillageVerifyNotificationEmailRequest": {
+        "additionalProperties": false,
         "properties": {
           "token": {
             "minLength": 1,

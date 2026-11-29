@@ -69,6 +69,7 @@ func TypeCatalogEntries() []TypeCatalogEntry {
 		{"AnnotationPushRequest", new(schema.AnnotationPushRequest)}, {"AnnotationPushResponse", new(schema.AnnotationPushResponse)},
 		{"AnnotationPushResult", new(schema.AnnotationPushResult)}, {"AnnotationPushStatus", new(schema.AnnotationPushStatus)},
 		{"AnnotationStatus", new(schema.AnnotationStatus)}, {"AnnotationSummary", new(schema.AnnotationSummary)},
+		{"LocalAnnotationRow", new(schema.LocalAnnotationRow)},
 		{"AnnotationTypeSummary", new(schema.AnnotationTypeSummary)}, {"AnnotationsPayload", new(schema.AnnotationsPayload)},
 		{"AnnotatorKind", new(schema.AnnotatorKind)},
 		{"AnnotatorSummary", new(schema.AnnotatorSummary)}, {"AssociationConclusion", new(schema.AssociationConclusion)},
@@ -198,6 +199,13 @@ func TypeCatalogEntries() []TypeCatalogEntry {
 		{"TranscriptRetainedState", new(schema.TranscriptRetainedState)},
 		{"TranscriptViewerProjection", new(schema.TranscriptViewerProjection)},
 		{"SessionTeammate", new(schema.SessionTeammate)}, {"SessionTeammateEvidence", new(schema.SessionTeammateEvidence)},
+		{"LocalOwner", new(schema.LocalOwner)}, {"LocalClaimSource", new(schema.LocalClaimSource)},
+		{"LocalClaimEntry", new(schema.LocalClaimEntry)},
+		{"LocalOwnerClaimRequest", new(schema.LocalOwnerClaimRequest)}, {"LocalOwnerClaimResult", new(schema.LocalOwnerClaimResult)},
+		{"LocalOwnerPromptState", new(schema.LocalOwnerPromptState)}, {"LocalOwnerClaimPrompt", new(schema.LocalOwnerClaimPrompt)},
+		{"LocalOwnerStatus", new(schema.LocalOwnerStatus)},
+		{"LocalOwnerOwnership", new(schema.LocalOwnerOwnership)}, {"LocalOwnerOwnershipCounts", new(schema.LocalOwnerOwnershipCounts)},
+		{"LocalArtifactIdentityKind", new(schema.LocalArtifactIdentityKind)}, {"LocalArtifactIdentity", new(schema.LocalArtifactIdentity)},
 		{"LocalSyncSummary", new(schema.LocalSyncSummary)}, {"LocalSyncSessionsPayload", new(schema.LocalSyncSessionsPayload)},
 		{"LocalSessionRow", new(schema.LocalSessionRow)}, {"LocalSessionListItem", new(schema.LocalSessionListItem)},
 		{"LocalSessionListPayload", new(schema.LocalSessionListPayload)}, {"LocalHelperMembersPayload", new(schema.LocalHelperMembersPayload)},
@@ -405,6 +413,9 @@ func BuildTypesSpec() (*openapi31.Spec, error) {
 	if err := closeStrictComponents(r.SpecEns().ComponentsEns().Schemas); err != nil {
 		return nil, err
 	}
+	if err := closeRequestComponents(r.SpecEns().ComponentsEns().Schemas); err != nil {
+		return nil, err
+	}
 	delete(r.SpecEns().ComponentsEns().Schemas, "BestiaryHarness")
 	delete(r.SpecEns().ComponentsEns().Schemas, "Provider")
 
@@ -465,6 +476,18 @@ var expandedEmbeddedRequired = map[string]struct{}{
 	"SessionDetailHeaderPayload":   {},
 	"TranscriptTurn":               {},
 	"LocalKickstartPreviewSegment": {},
+	"LocalAnnotationRow":           {},
+}
+
+// copiedEmbeddedProperties names catalog components whose embedded struct is a
+// shared wire summary and whose promoted property schemas must be copied
+// exactly as the summary's own component declares them. LocalAnnotationRow adds
+// owner and author to AnnotationSummary without changing it; without this copy
+// the flattening leaves the summary's optional fields in reflection's raw
+// nullable form (type: [null, string] and a $ref with no null arm), which is the
+// same value set but reads as a rewrite of every optional field.
+var copiedEmbeddedProperties = map[string]struct{}{
+	"LocalAnnotationRow": {},
 }
 
 // applyGoRequiredFields preserves Go's JSON presence contract in the canonical
@@ -499,6 +522,7 @@ func applyGoRequiredFields(schemaMap map[string]interface{}, valueType reflect.T
 				embedded = embedded.Elem()
 			}
 			_, expandEmbedded := expandedEmbeddedRequired[componentName]
+			_, copyProperties := copiedEmbeddedProperties[componentName]
 			if embedded.Kind() == reflect.Struct && (expandEmbedded || strings.Contains(embedded.Name(), "[")) {
 				for j := 0; j < embedded.NumField(); j++ {
 					inner := embedded.Field(j)
@@ -520,6 +544,15 @@ func applyGoRequiredFields(schemaMap map[string]interface{}, valueType reflect.T
 					}
 					if !innerOptional {
 						required = append(required, innerName)
+					}
+					if copyProperties && inner.Type.Kind() == reflect.Pointer {
+						if property, ok := properties[innerName].(map[string]interface{}); ok {
+							if inner.Tag.Get("nullable") == "false" {
+								properties[innerName] = dropNullArm(property)
+							} else {
+								properties[innerName] = nullableSchema(property)
+							}
+						}
 					}
 				}
 				continue
@@ -730,6 +763,107 @@ func closeStrictComponents(components map[string]map[string]interface{}) error {
 		}
 	}
 	return nil
+}
+
+// closedRequestComponents names the Village plain JSON request-body components
+// that must reject unknown fields (additionalProperties: false) without
+// altering property nullability.
+var closedRequestComponents = []string{
+	"ExchangeCodeRequest",
+	"TranscriptEntryLocateRequest",
+	"VillageBatchReviewRequest",
+	"VillageBatchShareRequest",
+	"VillageBatchShareSelectionRequest",
+	"VillageCollectiveInvitationRequest",
+	"VillageCollectiveMemberRoleRequest",
+	"VillageCreateAPIKeyRequest",
+	"VillageCreateAttestationRequest",
+	"VillageCreateCollectiveRequest",
+	"VillageDiscoverabilityRequest",
+	"VillageLinkRepositoryRequest",
+	"VillageManualAnnotationRequest",
+	"VillageOrganizationVisibilityRequest",
+	"VillageProjectDisplayNameRequest",
+	"VillageReviewShareRequest",
+	"VillageSetNotificationEmailRequest",
+	"VillageShareTranscriptRequest",
+	"VillageUpdateCollectiveRequest",
+	"VillageUpdateUserSettingsRequest",
+	"VillageUsernameRequest",
+	"VillageVerifyNotificationEmailRequest",
+}
+
+func closeRequestComponents(components map[string]map[string]interface{}) error {
+	for _, name := range closedRequestComponents {
+		component, ok := components[name]
+		if !ok {
+			return fmt.Errorf("close request component %s: absent from Types catalog", name)
+		}
+		visited := map[string]bool{name: true}
+		closeObjectSchemaTree(component, components, visited)
+	}
+	return nil
+}
+
+func closeObjectSchemaTree(node map[string]interface{}, components map[string]map[string]interface{}, visited map[string]bool) {
+	if node == nil {
+		return
+	}
+	if isObjectSchema(node) {
+		node["additionalProperties"] = false
+	}
+	switch ref := node["$ref"].(type) {
+	case string:
+		const prefix = "#/components/schemas/"
+		if strings.HasPrefix(ref, prefix) {
+			target := strings.TrimPrefix(ref, prefix)
+			if !visited[target] {
+				visited[target] = true
+				if targetSchema, ok := components[target]; ok {
+					closeObjectSchemaTree(targetSchema, components, visited)
+				}
+			}
+		}
+	}
+	switch props := node["properties"].(type) {
+	case map[string]interface{}:
+		for _, raw := range props {
+			if propMap, ok := raw.(map[string]interface{}); ok {
+				closeObjectSchemaTree(propMap, components, visited)
+			}
+		}
+	}
+	switch items := node["items"].(type) {
+	case map[string]interface{}:
+		closeObjectSchemaTree(items, components, visited)
+	}
+	for _, key := range []string{"anyOf", "oneOf", "allOf"} {
+		switch arms := node[key].(type) {
+		case []interface{}:
+			for _, rawArm := range arms {
+				if arm, ok := rawArm.(map[string]interface{}); ok {
+					closeObjectSchemaTree(arm, components, visited)
+				}
+			}
+		}
+	}
+}
+
+func isObjectSchema(node map[string]interface{}) bool {
+	switch t := node["type"].(type) {
+	case string:
+		if t == "object" {
+			return true
+		}
+	case []interface{}:
+		for _, item := range t {
+			if item == "object" {
+				return true
+			}
+		}
+	}
+	_, hasProps := node["properties"]
+	return hasProps
 }
 
 // dropNullArm removes the null alternative reflection adds for a Go pointer,
