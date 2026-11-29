@@ -63,3 +63,18 @@ specs:
   - name: peasantlocal-api-0.41.0
     json_sha256: ef87dcb676e0517f0c37ad287bceedf66b47f6f938776757587e2eb83cdd420f
     yaml_sha256: 595322ba6e715f4f2b82f9883e8bd6181d62859c5e5eb16a9e824c57c40bdc3e
+  - name: types-0.56.0
+    json_sha256: 8296f6220a3c3b91f689392f642a79ba4f40b90ff6a456c197c82cf318582949
+    yaml_sha256: 757f0d12f9fc1810868bcddeeb06fccf458dd6a6113fb2f29e68fc2a2681ddfa
+  - name: village-api-0.46.0
+    json_sha256: 756a214260a1a6b3eb93d70a4e0dbf4fd5879c29f7077650f7dee7bb9ec19636
+    yaml_sha256: eb4ca3a223dda795835af5318cf5f5642b6a9f13b5e05184859a8a3f34e08d92
+  - name: publish-request-0.46.0.schema
+    json_sha256: f79150ec2969c5a2d45c2bf766b9b293d0ceb89d3107ce86795ce37f6ec33cfa
+    json_only: true
+  - name: annotation-push-request-0.46.0.schema
+    json_sha256: 895056c39a975c837243a675cb8a9620f0078ce19d3d9d52cea880e0675a40dd
+    json_only: true
+  - name: peasantlocal-api-0.42.0
+    json_sha256: 7a30ae88c2482d72df003f1c9d1d09e9dafeb98abae64e98325e75568d3ddf08
+    yaml_sha256: 71d8d13db0e9baaf14a9390032a26e8a8dd0cb263a5db9dee58923d31df4d33f

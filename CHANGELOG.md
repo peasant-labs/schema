@@ -3,6 +3,11 @@
 All notable changes to the `github.com/peasant-labs/schema` contract module are
 documented here. This project adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.64.0
+
+- add local owner and claim contract (#219)
+- type list responses as arrays, refuse unknown request fields, and move discoverability into settings (#302) (BREAKING)
+
 ## 0.63.0
 
 - carry turn display numbers on segments and preview source bytes on the directory (#296)
