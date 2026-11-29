@@ -206,6 +206,12 @@ owner_update_responses:
       mutation: {description: replaces timestamp with zero}
 metadata:
   cases:
+    - name: commit-in-another-repository-is-accepted
+      input: '{"model":{"harness":"claude-code","model":"claude-opus-4-6"},"git":{"commits":[{"hash":"abc","message":"m","authorName":"a","authorEmail":"a@example.com","commitTime":1,"authorTime":1,"repository":"peasant-labs/schema"}],"associations":[]},"contentHash":"a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80f8434a"}'
+      expected: {go_valid: true, zod_valid: true}
+      classification: must-pass
+      provenance: {source: requirement, ref: 'peasant-labs/peasant#1182: a commit recorded in another repository names that repository'}
+      mutation: {description: sets repository on a published commit and requires both strict decoders to accept it}
     - name: legacy-visibility-omission-is-accepted
       input: '{"model":{"harness":"claude-code","model":"claude-opus-4-6"},"contentHash":"a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80f8434a"}'
       expected: {go_valid: true, zod_valid: true}

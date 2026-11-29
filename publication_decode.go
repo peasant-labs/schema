@@ -22,7 +22,7 @@ var (
 	modelFields                = fieldSet("harness", "model", "harnessVersion", "hostSlug")
 	timestampFields            = fieldSet("start", "end", "ingested")
 	sourceFields               = fieldSet("format", "filePath")
-	commitFields               = fieldSet("hash", "message", "authorName", "authorEmail", "commitTime", "authorTime")
+	commitFields               = fieldSet("hash", "message", "authorName", "authorEmail", "commitTime", "authorTime", "repository")
 	requestGitFields           = fieldSet("branch", "remote", "worktree", "tracking", "commits", "associations")
 	projectFields              = fieldSet("hash", "filePath", "name")
 	statsFields                = fieldSet("turnCount", "toolCallCount", "subagentCount", "durationMs", "tokensIn", "tokensOut", "thoughtTokens", "cachedReadTokens", "cachedWriteTokens", "inputSubmissionCount", "conversationTurnCount")

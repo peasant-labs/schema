@@ -128,6 +128,15 @@ type CommitInfo struct {
 	AuthorEmail string `json:"authorEmail"` // author email (used for attribution filtering)
 	CommitTime  int64  `json:"commitTime"`  // committer date, Unix millis
 	AuthorTime  int64  `json:"authorTime"`  // author date, Unix millis
+	// Repository is the canonical repository the commit belongs to (remote URL
+	// or owner/name, as the enclosing metadata defines remote identity: the
+	// GitContext remote for a session's git context, or the publish
+	// replacement's git remote). Absent or empty means the commit belongs to
+	// the session's own git_remote. Only a commit recorded in a repository
+	// other than the session's working repository (a polyrepo root session, a
+	// subagent worktree) carries it, so a reader cannot derive the value from
+	// anything else it receives.
+	Repository string `json:"repository,omitempty" description:"Canonical repository this commit belongs to (remote URL or owner/name, as the enclosing metadata defines remote identity). Absent or empty means the commit belongs to the session's own git_remote; only a commit recorded in a repository other than the session's working repository carries it."`
 }
 
 // PublishedAssociation is the producer-owned durable identity for one observed

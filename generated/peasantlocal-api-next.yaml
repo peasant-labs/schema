@@ -4438,6 +4438,13 @@ components:
           type: string
         message:
           type: string
+        repository:
+          description: Canonical repository this commit belongs to (remote URL or
+            owner/name, as the enclosing metadata defines remote identity). Absent
+            or empty means the commit belongs to the session's own git_remote; only
+            a commit recorded in a repository other than the session's working repository
+            carries it.
+          type: string
       required:
       - hash
       - message
