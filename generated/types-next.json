@@ -3451,6 +3451,69 @@
         ],
         "type": "object"
       },
+      "ClaudeCodeCompactionDetails": {
+        "properties": {
+          "durationMs": {
+            "anyOf": [
+              {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "postTokens": {
+            "anyOf": [
+              {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "preTokens": {
+            "anyOf": [
+              {
+                "type": [
+                  "null",
+                  "integer"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trigger": {
+            "$ref": "#/components/schemas/ClaudeCodeCompactionTrigger"
+          }
+        },
+        "required": [
+          "trigger"
+        ],
+        "type": "object"
+      },
+      "ClaudeCodeCompactionTrigger": {
+        "description": "Trigger that initiated a Claude Code compaction boundary",
+        "enum": [
+          "auto",
+          "manual"
+        ],
+        "examples": [
+          "auto",
+          "manual"
+        ],
+        "title": "Claude Code Compaction Trigger",
+        "type": "string"
+      },
       "ClientMessage": {
         "properties": {
           "channels": {
@@ -9336,14 +9399,16 @@
           "pi.custommessage.details",
           "pi.toolresult.details",
           "pi.compaction.details",
-          "pi.branchsummary.details"
+          "pi.branchsummary.details",
+          "claude-code.compaction.details"
         ],
         "examples": [
           "pi.custom.data",
           "pi.custommessage.details",
           "pi.toolresult.details",
           "pi.compaction.details",
-          "pi.branchsummary.details"
+          "pi.branchsummary.details",
+          "claude-code.compaction.details"
         ],
         "title": "Native Metadata Kind",
         "type": "string"
@@ -9389,14 +9454,16 @@
           "pi.custom_message",
           "pi.message",
           "pi.compaction",
-          "pi.branch_summary"
+          "pi.branch_summary",
+          "claude-code.compaction"
         ],
         "examples": [
           "pi.custom",
           "pi.custom_message",
           "pi.message",
           "pi.compaction",
-          "pi.branch_summary"
+          "pi.branch_summary",
+          "claude-code.compaction"
         ],
         "title": "Native Metadata Source Type",
         "type": "string"

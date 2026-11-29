@@ -8,14 +8,14 @@
 # must be exactly the ones listed here. Once a later version is frozen, the
 # frozen document already carries these changes, so nothing may differ until a
 # change sets against_version to the then-current version and lists itself.
-against_version: 0.46.0
+against_version: 0.47.0
 allowed_changes:
   operations:
-    # Differ only through the embedded SchemaAuthoritativeCommitInfo, which
-    # gains the optional repository field (the commit's canonical repository).
-    - getPullTranscriptPublishMetadata
-    - publishTranscript
+    # Differ only through SchemaNativeMetadataKind and SchemaNativeMetadataSourceType,
+    # which gain claude-code.compaction.details and claude-code.compaction.
+    - getTranscriptContent
+    - getTranscriptSegment
   components:
-    # Shares its field set with schema.CommitInfo, which gains the optional
-    # repository field naming the repository a commit belongs to.
-    - SchemaAuthoritativeCommitInfo
+    # Gain the Claude Code compaction native metadata kind and source type.
+    - SchemaNativeMetadataKind
+    - SchemaNativeMetadataSourceType

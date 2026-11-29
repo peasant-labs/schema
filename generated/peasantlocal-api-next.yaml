@@ -7416,12 +7416,14 @@ components:
       - pi.toolresult.details
       - pi.compaction.details
       - pi.branchsummary.details
+      - claude-code.compaction.details
       examples:
       - pi.custom.data
       - pi.custommessage.details
       - pi.toolresult.details
       - pi.compaction.details
       - pi.branchsummary.details
+      - claude-code.compaction.details
       title: Native Metadata Kind
       type: string
     SchemaNativeMetadataRecord:
@@ -7453,12 +7455,14 @@ components:
       - pi.message
       - pi.compaction
       - pi.branch_summary
+      - claude-code.compaction
       examples:
       - pi.custom
       - pi.custom_message
       - pi.message
       - pi.compaction
       - pi.branch_summary
+      - claude-code.compaction
       title: Native Metadata Source Type
       type: string
     SchemaNativePiMessageRole:

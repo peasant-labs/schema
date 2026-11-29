@@ -1430,6 +1430,14 @@ types:
     disposition: catalog
     component: NativeMetadataRecord
     reason: public wire or domain contract type
+  - go_name: ClaudeCodeCompactionTrigger
+    disposition: catalog
+    component: ClaudeCodeCompactionTrigger
+    reason: public wire or domain contract type
+  - go_name: ClaudeCodeCompactionDetails
+    disposition: catalog
+    component: ClaudeCodeCompactionDetails
+    reason: public wire or domain contract type
   - go_name: RawJSONPathPolicy
     disposition: runtime-only
     reason: raw decoder policy is runtime behavior, not serialized contract data

@@ -108,14 +108,15 @@ type UsageDetail struct {
 type NativeMetadataKind string
 
 const (
-	NativeMetadataPiCustomData           NativeMetadataKind = "pi.custom.data"
-	NativeMetadataPiCustomMessageDetails NativeMetadataKind = "pi.custommessage.details"
-	NativeMetadataPiToolResultDetails    NativeMetadataKind = "pi.toolresult.details"
-	NativeMetadataPiCompactionDetails    NativeMetadataKind = "pi.compaction.details"
-	NativeMetadataPiBranchSummaryDetails NativeMetadataKind = "pi.branchsummary.details"
+	NativeMetadataPiCustomData                NativeMetadataKind = "pi.custom.data"
+	NativeMetadataPiCustomMessageDetails      NativeMetadataKind = "pi.custommessage.details"
+	NativeMetadataPiToolResultDetails         NativeMetadataKind = "pi.toolresult.details"
+	NativeMetadataPiCompactionDetails         NativeMetadataKind = "pi.compaction.details"
+	NativeMetadataPiBranchSummaryDetails      NativeMetadataKind = "pi.branchsummary.details"
+	NativeMetadataClaudeCodeCompactionDetails NativeMetadataKind = "claude-code.compaction.details"
 )
 
-var AllNativeMetadataKinds = []NativeMetadataKind{NativeMetadataPiCustomData, NativeMetadataPiCustomMessageDetails, NativeMetadataPiToolResultDetails, NativeMetadataPiCompactionDetails, NativeMetadataPiBranchSummaryDetails}
+var AllNativeMetadataKinds = []NativeMetadataKind{NativeMetadataPiCustomData, NativeMetadataPiCustomMessageDetails, NativeMetadataPiToolResultDetails, NativeMetadataPiCompactionDetails, NativeMetadataPiBranchSummaryDetails, NativeMetadataClaudeCodeCompactionDetails}
 
 func NewNativeMetadataKind(raw string) (NativeMetadataKind, error) {
 	v := NativeMetadataKind(raw)
@@ -140,14 +141,15 @@ func (NativeMetadataKind) JSONSchema() (jsonschema.Schema, error) {
 type NativeMetadataSourceType string
 
 const (
-	NativeSourcePiCustom        NativeMetadataSourceType = "pi.custom"
-	NativeSourcePiCustomMessage NativeMetadataSourceType = "pi.custom_message"
-	NativeSourcePiMessage       NativeMetadataSourceType = "pi.message"
-	NativeSourcePiCompaction    NativeMetadataSourceType = "pi.compaction"
-	NativeSourcePiBranchSummary NativeMetadataSourceType = "pi.branch_summary"
+	NativeSourcePiCustom             NativeMetadataSourceType = "pi.custom"
+	NativeSourcePiCustomMessage      NativeMetadataSourceType = "pi.custom_message"
+	NativeSourcePiMessage            NativeMetadataSourceType = "pi.message"
+	NativeSourcePiCompaction         NativeMetadataSourceType = "pi.compaction"
+	NativeSourcePiBranchSummary      NativeMetadataSourceType = "pi.branch_summary"
+	NativeSourceClaudeCodeCompaction NativeMetadataSourceType = "claude-code.compaction"
 )
 
-var AllNativeMetadataSourceTypes = []NativeMetadataSourceType{NativeSourcePiCustom, NativeSourcePiCustomMessage, NativeSourcePiMessage, NativeSourcePiCompaction, NativeSourcePiBranchSummary}
+var AllNativeMetadataSourceTypes = []NativeMetadataSourceType{NativeSourcePiCustom, NativeSourcePiCustomMessage, NativeSourcePiMessage, NativeSourcePiCompaction, NativeSourcePiBranchSummary, NativeSourceClaudeCodeCompaction}
 
 func NewNativeMetadataSourceType(raw string) (NativeMetadataSourceType, error) {
 	v := NativeMetadataSourceType(raw)
@@ -225,6 +227,67 @@ type NativeMetadataRecord struct {
 	Attachment *NativeAttachmentRef `json:"attachment,omitempty"`
 	CustomType string               `json:"customType,omitempty"`
 	Data       json.RawMessage      `json:"data"`
+}
+
+// ClaudeCodeCompactionTrigger identifies how a Claude Code compaction boundary
+// was initiated.
+type ClaudeCodeCompactionTrigger string
+
+const (
+	ClaudeCodeCompactionTriggerAuto   ClaudeCodeCompactionTrigger = "auto"
+	ClaudeCodeCompactionTriggerManual ClaudeCodeCompactionTrigger = "manual"
+)
+
+var AllClaudeCodeCompactionTriggers = []ClaudeCodeCompactionTrigger{
+	ClaudeCodeCompactionTriggerAuto,
+	ClaudeCodeCompactionTriggerManual,
+}
+
+func NewClaudeCodeCompactionTrigger(raw string) (ClaudeCodeCompactionTrigger, error) {
+	v := ClaudeCodeCompactionTrigger(raw)
+	if !v.IsValid() {
+		return "", enumInputError("ClaudeCodeCompactionTrigger", raw, stringValues(AllClaudeCodeCompactionTriggers))
+	}
+	return v, nil
+}
+
+func (v ClaudeCodeCompactionTrigger) String() string { return string(v) }
+
+func (v ClaudeCodeCompactionTrigger) IsValid() bool {
+	for _, x := range AllClaudeCodeCompactionTriggers {
+		if v == x {
+			return true
+		}
+	}
+	return false
+}
+
+func (ClaudeCodeCompactionTrigger) JSONSchema() (jsonschema.Schema, error) {
+	return closedStringEnumSchema("Claude Code Compaction Trigger", "Trigger that initiated a Claude Code compaction boundary", AllClaudeCodeCompactionTriggers), nil
+}
+
+// ClaudeCodeCompactionDetails holds the structured facts Claude Code records
+// in compactMetadata on a compact_boundary system entry.
+type ClaudeCodeCompactionDetails struct {
+	Trigger    ClaudeCodeCompactionTrigger `json:"trigger"`
+	PreTokens  *int64                      `json:"preTokens,omitempty"`
+	PostTokens *int64                      `json:"postTokens,omitempty"`
+	DurationMs *int64                      `json:"durationMs,omitempty"`
+}
+
+// ValidateClaudeCodeCompactionDetails validates a Claude Code compaction
+// details payload against its closed trigger set and JS-safe nonnegative
+// integer bounds.
+func ValidateClaudeCodeCompactionDetails(v ClaudeCodeCompactionDetails) error {
+	if !v.Trigger.IsValid() {
+		return fmt.Errorf("claude-code compaction details validation failed at schema.ValidateClaudeCodeCompactionDetails: trigger %q is outside the closed set [%s]; callers cannot classify compaction trigger; use one of the published values", v.Trigger, strings.Join(stringValues(AllClaudeCodeCompactionTriggers), ", "))
+	}
+	for _, p := range []*int64{v.PreTokens, v.PostTokens, v.DurationMs} {
+		if p != nil && (*p < 0 || *p > maxSafeJSONInteger) {
+			return fmt.Errorf("claude-code compaction details validation failed at schema.ValidateClaudeCodeCompactionDetails: numeric value %d is outside JS-safe nonnegative integers; downstream JavaScript consumers cannot represent it losslessly; use 0..%d", *p, maxSafeJSONInteger)
+		}
+	}
+	return nil
 }
 
 func ValidateUsageDetail(v UsageDetail) error {
@@ -720,6 +783,21 @@ func validateMetadataMatrix(m NativeMetadataRecord, turns map[int]*TurnDetail) e
 		t := turns[*attach.TurnIndex]
 		if t == nil || t.Role != RoleSystem || t.SourceEntryRef != m.Source.EntryRef || t.Usage == nil || t.Usage.Scope != UsageScopeSummary || t.Usage.SourceEntryRef != m.Source.EntryRef {
 			return fail()
+		}
+	case NativeMetadataClaudeCodeCompactionDetails:
+		if m.Source.SourceType != NativeSourceClaudeCodeCompaction || m.Source.MessageRole != "" || attach == nil || attach.TurnIndex == nil || attach.ToolCallID != "" || m.CustomType != "" {
+			return fail()
+		}
+		t := turns[*attach.TurnIndex]
+		if t == nil || t.Role != RoleSystem || t.SourceEntryRef != m.Source.EntryRef {
+			return fail()
+		}
+		var details ClaudeCodeCompactionDetails
+		if err := json.Unmarshal(m.Data, &details); err != nil {
+			return fmt.Errorf("native metadata validation failed at schema.ValidateNativeMetadata: claude-code.compaction.details data is invalid: %w", err)
+		}
+		if err := ValidateClaudeCodeCompactionDetails(details); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -1303,6 +1381,14 @@ func validateMetadataRawPresence(raw json.RawMessage) error {
 			return err
 		}
 		return sourceForbidden("messageRole")
+	case NativeMetadataClaudeCodeCompactionDetails:
+		if err := forbidden("customType"); err != nil {
+			return err
+		}
+		if err := sourceForbidden("messageRole"); err != nil {
+			return err
+		}
+		return validateWireShape(metadata["data"], reflect.TypeFor[ClaudeCodeCompactionDetails](), "nativeMetadata/data")
 	case NativeMetadataPiToolResultDetails:
 		return forbidden("customType")
 	}

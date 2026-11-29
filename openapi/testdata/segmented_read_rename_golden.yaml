@@ -5,4 +5,4 @@ cases:
     mutation: {description: "Compare the canonical document against the pre-rename capture"}
     input: {version: "0.2.0"}
     expected:
-      sha256: fc3e6b19d2581bf7b0223982480e9cafcfbe0e2c4b0e50c5dc7048794f61a72b
+      sha256: 36194bc8e00e839c591b1fb9af96bb50187657ff89fbdda58497566987bd49cf

@@ -2428,6 +2428,7 @@ export interface components {
          * @example pi.toolresult.details
          * @example pi.compaction.details
          * @example pi.branchsummary.details
+         * @example claude-code.compaction.details
          * @enum {string}
          */
         SchemaNativeMetadataKind: Schema.NativeMetadataKind;
@@ -2440,6 +2441,7 @@ export interface components {
          * @example pi.message
          * @example pi.compaction
          * @example pi.branch_summary
+         * @example claude-code.compaction
          * @enum {string}
          */
         SchemaNativeMetadataSourceType: Schema.NativeMetadataSourceType;
