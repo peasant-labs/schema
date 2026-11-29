@@ -34,7 +34,6 @@ type nonNullListExpected struct {
 	ResponseType   string   `yaml:"response_type"`
 	NestedProperty string   `yaml:"nested_property"`
 	NestedTypes    []string `yaml:"nested_types"`
-	FrozenType     string   `yaml:"frozen_type"`
 	FrozenTypes    []string `yaml:"frozen_types"`
 }
 

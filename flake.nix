@@ -47,13 +47,18 @@
       # Set to null to use the default Go version from nixpkgs
       goAttr = "go_1_26";
 
-      # Vendor hash for buildGoModule. It covers ONLY the third-party deps in
-      # go.sum, so a FIRST-PARTY edit (e.g. a schema testdata YAML) never drifts
-      # it — the #119 pathology required peasant's local `replace` and is absent
-      # in this leaf module (proven by TestVendorHashStableOnFirstPartyEdit).
+      # Vendor hash for buildGoModule. The package builds with proxyVendor, so
+      # the hash covers the module graph in go.mod and go.sum and nothing else.
+      # A first-party edit, including a new import of a package from a module
+      # that is already required, cannot drift it. (Without proxyVendor,
+      # `go mod vendor` copies only the imported packages, so a new test import
+      # changed the hash with no go.mod or go.sum change.) A local-path
+      # `replace` would also leak first-party source; this leaf module has none.
+      # TestFlakeVendorsTheWholeModuleGraph and TestVendorHashStableOnFirstPartyEdit
+      # guard the two.
       # Recompute ONLY on a go.mod/go.sum dep bump: set this to
       # nixpkgs.lib.fakeHash, run `nix build`, copy the reported `got:` hash here.
-      vendorHash = "sha256-MMn5/tAoKCMMhzGXmXqZD5BeXtwkVIXhncjaTlgC1Nw=";
+      vendorHash = "sha256-xiTMdUe7SybMTRNBy30IMA5TEGgfsvFkA0fzxhTuR/E=";
 
       # Extra CLI tools available in the dev shell. The contract-gate CLIs
       # (oasdiff / go-apidiff / vacuum) are dev/CI tools and MUST NOT enter
@@ -191,6 +196,9 @@
               inherit pname version;
               src = ./.;
               inherit vendorHash;
+              # Vendor the whole go.mod/go.sum graph, not only the packages
+              # first-party code imports; see vendorHash above.
+              proxyVendor = true;
 
               # Build the schema repo's dev/CI tools. cmd/schema-gen regenerates
               # the OpenAPI specs + Redoc HTML; cmd/release-guard is the release

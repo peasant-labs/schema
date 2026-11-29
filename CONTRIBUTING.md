@@ -85,9 +85,12 @@ mvdan.cc/sh/v3
 
 `go.mod` MUST NOT contain a local-path `replace` directive (`=> ./…` or `=> ../…`).
 The Nix `buildGoModule` `vendorHash` covers only the third-party module graph
-(`go.mod` + `go.sum`), so a first-party edit can never drift it — UNLESS a local
-`replace` folds first-party source into the vendor graph (the #119 pathology).
-`TestVendorHashStableOnFirstPartyEdit` enforces this structurally.
+(`go.mod` + `go.sum`), so a first-party edit cannot drift it. Two things would
+break that: a local `replace` that folds first-party source into the graph
+(the #119 pathology), and a flake package built without `proxyVendor = true`,
+which vendors only the packages first-party code imports.
+`TestVendorHashStableOnFirstPartyEdit` and `TestFlakeVendorsTheWholeModuleGraph`
+enforce both structurally.
 
 When a third-party dependency changes, the vendor-hash workflow computes any
 needed hash fix after the dependency PR lands and opens a separate bot PR through

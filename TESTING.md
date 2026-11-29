@@ -163,7 +163,7 @@ script) behind it.
 | OpenAPI lint (`vacuum`) | `scripts/contract-gates.sh` + `.vacuum.yaml` | **Hard.** An `error`-severity finding in a generated spec fails. |
 | Exported-Go-API diff (`go-apidiff`) | `scripts/contract-gates.sh`; `internal/contractgates/synthetic_break_test.go` | Incompatible changes must be declared in the title; an unparseable diff fails closed. |
 | Leaf-purity audit | `leaf_audit_test.go` | **Hard.** A `go.mod` direct require outside the allowed set fails. |
-| Vendor-hash stability | `vendorhash_test.go` | **Hard.** A local-path `replace` in `go.mod` fails. |
+| Vendor-hash stability | `vendorhash_test.go` | **Hard.** A local-path `replace` in `go.mod` fails, and so does a flake package built without `proxyVendor = true`. |
 | Release grammar + guard | pinned `release-intent`, `internal/release/*_test.go`, `cmd/release-guard/*_test.go`, `cmd/schema-gen/release_adoption_workflow_test.go` | **Hard.** Malformed intent titles or tags are rejected; CI checks workflow policy and the publication job wiring. |
 | License menu exhaustive coverage | `licensecorpus/licensecorpus_test.go` (`TestLicenseCorpus_ExhaustiveCoverage`) | **Hard.** Widening `schema.AllLicenses` without regenerating the corpus fails (a menu member with no case). |
 | License corpus regen-freshness | `licensecorpus/licensecorpus_test.go` (`TestLicenseCorpus_Freshness`) | **Hard.** A committed `license_corpus.yaml` that drifts from a fresh `RenderCorpus` (hand-edit or stale) fails. |
@@ -390,13 +390,18 @@ this audit is the only mechanical enforcement of the leaf boundary. Its
 module-file parser would itself add a require and violate the invariant it guards.
 `TestLeafAudit_NegativeFixtureFails` proves the audit rejects a disallowed require.
 
-`TestVendorHashStableOnFirstPartyEdit` (`vendorhash_test.go`) guards the Nix
-`buildGoModule` `vendorHash`. That hash covers only the third-party module graph
-(`go.mod` + `go.sum`), so a first-party edit (a testdata YAML, a `.go` file) can
-never drift it: the single way first-party source leaks into the vendor
-computation is a local-path `replace` directive (`=> ./...` or `=> ../...`). The
-test fails if `go.mod` ever grows one. Hermetic (no Nix needed); it is the durable
-guard behind the flake's `vendorHash` comment.
+`vendorhash_test.go` guards the Nix `buildGoModule` `vendorHash`, which must
+depend only on `go.mod` and `go.sum`. Two things would let a first-party edit
+drift it, and one test guards each:
+
+- `TestVendorHashStableOnFirstPartyEdit`: a local-path `replace` directive
+  (`=> ./...` or `=> ../...`) folds first-party source into the module graph.
+- `TestFlakeVendorsTheWholeModuleGraph`: without `proxyVendor = true`, the build
+  runs `go mod vendor`, which copies only the packages first-party code imports,
+  so a new import of a package from an already-required module changes the hash.
+
+Both are hermetic (no Nix needed) and are the durable guard behind the flake's
+`vendorHash` comment.
 
 ### Release grammar and the publication guard
 
