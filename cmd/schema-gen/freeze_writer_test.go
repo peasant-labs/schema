@@ -27,6 +27,12 @@ var freezeWriterCases []byte
 //go:embed testdata/freeze_writer_manifest.yaml
 var freezeWriterManifest []byte
 
+//go:embed testdata/freeze_baseline.yaml
+var freezeBaselineCases []byte
+
+//go:embed testdata/freeze_baseline_manifest.yaml
+var freezeBaselineManifest []byte
+
 type freezeWriterEdit struct {
 	Path    string `yaml:"path"`
 	Find    string `yaml:"find"`
@@ -69,20 +75,7 @@ func TestFreezeWriterCoverage(t *testing.T) {
 			dir := filepath.Join(t.TempDir(), "repository")
 			copyFreezeSource(t, root, dir)
 			releaseFreezeBaseline(t, dir)
-			for _, edit := range c.Input.Edits {
-				filename := filepath.Join(dir, edit.Path)
-				data, err := os.ReadFile(filename)
-				if err != nil {
-					t.Fatal(err)
-				}
-				if strings.Count(string(data), edit.Find) != 1 {
-					t.Fatalf("source edit %s does not have exactly one anchor", edit.Path)
-				}
-				data = []byte(strings.Replace(string(data), edit.Find, edit.Replace, 1))
-				if err := os.WriteFile(filename, data, 0o644); err != nil {
-					t.Fatal(err)
-				}
-			}
+			applyFreezeEdits(t, dir, c.Input.Edits...)
 			runFreezeFixtureCommand(t, dir, "go", "run", "./cmd/schema-gen")
 			state, err := calculateSurfaceStates(dir)
 			if err != nil {
@@ -308,6 +301,103 @@ func requireAheadSurfaces(t *testing.T, state surfaceStates, ahead []string) {
 			t.Fatalf("surface %s state = %s, expected ahead=%v", row.Name, row.State, want)
 		}
 	}
+}
+
+type freezeBaselineInput struct {
+	FunctionalEdit freezeWriterEdit `yaml:"functional_edit"`
+	DocsEdit       freezeWriterEdit `yaml:"docs_edit"`
+	Surface        string           `yaml:"surface"`
+}
+
+type freezeBaselineExpected struct {
+	BeforeBaseline surfaceStateKind `yaml:"before_baseline"`
+	AfterBaseline  surfaceStateKind `yaml:"after_baseline"`
+	AfterDocsEdit  surfaceStateKind `yaml:"after_docs_edit"`
+}
+
+// TestFreezeBaselinePendingTypes verifies that releaseFreezeBaseline freezes a
+// copied tree with pending surface changes so subsequent description-only edits
+// report docs-ahead rather than ahead.
+func TestFreezeBaselinePendingTypes(t *testing.T) {
+	requireReportOasdiff(t)
+	corpus, err := testcase.LoadCorpus[freezeBaselineInput, freezeBaselineExpected](freezeBaselineCases)
+	if err != nil {
+		t.Fatal(err)
+	}
+	caseassert.RequireValid(t, corpus)
+	var names []string
+	for _, c := range corpus.Cases {
+		names = append(names, c.Name)
+	}
+	caseassert.RequireManifestNames(t, "freeze baseline", freezeBaselineManifest, names)
+	root, err := findModuleRoot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range corpus.Cases {
+		t.Run(c.Name, func(t *testing.T) {
+			dir := filepath.Join(t.TempDir(), "repository")
+			copyFreezeSource(t, root, dir)
+
+			applyFreezeEdits(t, dir, c.Input.FunctionalEdit)
+			runFreezeFixtureCommand(t, dir, "go", "run", "./cmd/schema-gen")
+			before, err := calculateSurfaceStates(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			requireSurfaceState(t, before, c.Input.Surface, c.Expected.BeforeBaseline)
+
+			releaseFreezeBaseline(t, dir)
+			afterBaseline, err := calculateSurfaceStates(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, row := range afterBaseline.Surfaces {
+				if row.State != c.Expected.AfterBaseline {
+					t.Fatalf("surface %s state after releaseFreezeBaseline = %s, want %s", row.Name, row.State, c.Expected.AfterBaseline)
+				}
+			}
+
+			applyFreezeEdits(t, dir, c.Input.DocsEdit)
+			runFreezeFixtureCommand(t, dir, "go", "run", "./cmd/schema-gen")
+			afterDocs, err := calculateSurfaceStates(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			requireSurfaceState(t, afterDocs, c.Input.Surface, c.Expected.AfterDocsEdit)
+		})
+	}
+}
+
+func applyFreezeEdits(t *testing.T, dir string, edits ...freezeWriterEdit) {
+	t.Helper()
+	for _, edit := range edits {
+		filename := filepath.Join(dir, edit.Path)
+		data, err := os.ReadFile(filename)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Count(string(data), edit.Find) != 1 {
+			t.Fatalf("source edit %s does not have exactly one anchor", edit.Path)
+		}
+		data = []byte(strings.Replace(string(data), edit.Find, edit.Replace, 1))
+		if err := os.WriteFile(filename, data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func requireSurfaceState(t *testing.T, state surfaceStates, surface string, want surfaceStateKind) {
+	t.Helper()
+	for _, row := range state.Surfaces {
+		if row.Name == surface {
+			if row.State != want {
+				t.Fatalf("surface %s state = %s, want %s", row.Name, row.State, want)
+			}
+			return
+		}
+	}
+	t.Fatalf("surface %s not found in surface states", surface)
 }
 
 func runFreezeFixtureCommand(t *testing.T, dir string, command string, args ...string) {
