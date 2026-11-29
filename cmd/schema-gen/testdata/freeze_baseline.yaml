@@ -1,0 +1,19 @@
+cases:
+  - name: pending-types-baseline-then-docs-edit
+    input:
+      functional_edit:
+        path: local_api.go
+        find: "type SessionDetailPayload struct {\n"
+        replace: "type SessionDetailPayload struct {\n\tFreezeBaseline string `json:\"freezeBaseline,omitempty\"`\n"
+      docs_edit:
+        path: local_api.go
+        find: "\tSource  string `json:\"source,omitempty\"`"
+        replace: "\tSource  string `json:\"source,omitempty\" description:\"Clarified freeze baseline documentation.\"`"
+      surface: types
+    expected:
+      before_baseline: ahead
+      after_baseline: clean
+      after_docs_edit: docs-ahead
+    classification: must-pass
+    provenance: {source: requirement, ref: "releaseFreezeBaseline freezes pending surfaces before docs-ahead assertions"}
+    mutation: {description: "Apply a functional Types edit, run releaseFreezeBaseline, then apply a description-only edit."}
