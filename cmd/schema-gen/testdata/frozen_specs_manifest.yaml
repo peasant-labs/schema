@@ -25,3 +25,8 @@ requiredNames:
   - publish-request-0.46.0.schema
   - annotation-push-request-0.46.0.schema
   - peasantlocal-api-0.42.0
+  - types-0.57.0
+  - village-api-0.47.0
+  - publish-request-0.47.0.schema
+  - annotation-push-request-0.47.0.schema
+  - peasantlocal-api-0.43.0
