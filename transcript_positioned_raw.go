@@ -110,6 +110,12 @@ func writeTranscriptSegmentRow(buf *bytes.Buffer, row TranscriptSegmentRow) erro
 			return fmt.Errorf("%sdisplayNumber: %w", where, err)
 		}
 	}
+	if row.ResumeBoundary != "" {
+		buf.WriteString(`,"resumeBoundary":`)
+		if err := writeTranscriptJSONValue(buf, row.ResumeBoundary); err != nil {
+			return fmt.Errorf("%sresumeBoundary: %w", where, err)
+		}
+	}
 	buf.WriteString(`,"turn":`)
 	buf.Write(row.Turn.Raw())
 	buf.WriteByte('}')

@@ -2026,6 +2026,20 @@ func LocalGetSessionPath(id string) (string, error) {
 	return "/api/v1/sessions/" + pathSegment(id), nil
 }
 
+// LocalListSessionChildren is GET /api/v1/sessions/{id}/children
+// (operationId listSessionChildren) in the Local API document.
+var LocalListSessionChildren = Route{method: MethodGet, pattern: "/api/v1/sessions/{id}/children", operationID: "listSessionChildren"}
+
+// LocalListSessionChildrenPath returns the path of LocalListSessionChildren.
+// Each string parameter is escaped as one path segment with url.PathEscape;
+// an empty, "." or ".." value is refused with a *PathSegmentError.
+func LocalListSessionChildrenPath(id string) (string, error) {
+	if err := checkPathSegment(LocalListSessionChildren, "id", id); err != nil {
+		return "", err
+	}
+	return "/api/v1/sessions/" + pathSegment(id) + "/children", nil
+}
+
 // LocalGetSessionCommits is GET /api/v1/sessions/{id}/commits
 // (operationId getSessionCommits) in the Local API document.
 var LocalGetSessionCommits = Route{method: MethodGet, pattern: "/api/v1/sessions/{id}/commits", operationID: "getSessionCommits"}
@@ -2066,6 +2080,20 @@ func LocalGetSessionTranscriptPath(id string) (string, error) {
 		return "", err
 	}
 	return "/api/v1/sessions/" + pathSegment(id) + "/transcript", nil
+}
+
+// LocalGetSessionTranscriptOutline is GET /api/v1/sessions/{id}/transcript/outline
+// (operationId getSessionTranscriptOutline) in the Local API document.
+var LocalGetSessionTranscriptOutline = Route{method: MethodGet, pattern: "/api/v1/sessions/{id}/transcript/outline", operationID: "getSessionTranscriptOutline"}
+
+// LocalGetSessionTranscriptOutlinePath returns the path of LocalGetSessionTranscriptOutline.
+// Each string parameter is escaped as one path segment with url.PathEscape;
+// an empty, "." or ".." value is refused with a *PathSegmentError.
+func LocalGetSessionTranscriptOutlinePath(id string) (string, error) {
+	if err := checkPathSegment(LocalGetSessionTranscriptOutline, "id", id); err != nil {
+		return "", err
+	}
+	return "/api/v1/sessions/" + pathSegment(id) + "/transcript/outline", nil
 }
 
 // LocalGetSessionTranscriptSegments is GET /api/v1/sessions/{id}/transcript/segments
@@ -2268,9 +2296,11 @@ var AllLocal = []Route{
 	LocalGetSessionSummariesByID,
 	LocalListSessions,
 	LocalGetSession,
+	LocalListSessionChildren,
 	LocalGetSessionCommits,
 	LocalGetSessionPullRequests,
 	LocalGetSessionTranscript,
+	LocalGetSessionTranscriptOutline,
 	LocalGetSessionTranscriptSegments,
 	LocalGetSessionTranscriptSegment,
 	LocalGetSessionTranscriptWindow,

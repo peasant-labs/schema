@@ -27,6 +27,16 @@ components:
       - before
       - count
       type: object
+    EarlierHistoryState:
+      description: Closed session graph value
+      enum:
+      - uncertain_migrated
+      - uncertain_unresolved
+      examples:
+      - uncertain_migrated
+      - uncertain_unresolved
+      title: Earlier History State
+      type: string
     NativeAttachmentRef:
       properties:
         toolCallId:
@@ -494,6 +504,8 @@ components:
           type: integer
         recordedIndexState:
           $ref: '#/components/schemas/TranscriptRecordedIndexState'
+        resumeBoundary:
+          $ref: '#/components/schemas/EarlierHistoryState'
         turn:
           $ref: '#/components/schemas/TranscriptServedTurn'
       required:

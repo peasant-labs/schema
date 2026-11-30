@@ -892,6 +892,10 @@ export const LocalRoute = Object.freeze({
    */
   GetSession: routeMember(HttpMethod.Get, "/api/v1/sessions/{id}", "getSession"),
   /**
+   * `GET /api/v1/sessions/{id}/children` (operationId `listSessionChildren`).
+   */
+  ListSessionChildren: routeMember(HttpMethod.Get, "/api/v1/sessions/{id}/children", "listSessionChildren"),
+  /**
    * `GET /api/v1/sessions/{id}/commits` (operationId `getSessionCommits`).
    */
   GetSessionCommits: routeMember(HttpMethod.Get, "/api/v1/sessions/{id}/commits", "getSessionCommits"),
@@ -903,6 +907,10 @@ export const LocalRoute = Object.freeze({
    * `GET /api/v1/sessions/{id}/transcript` (operationId `getSessionTranscript`).
    */
   GetSessionTranscript: routeMember(HttpMethod.Get, "/api/v1/sessions/{id}/transcript", "getSessionTranscript"),
+  /**
+   * `GET /api/v1/sessions/{id}/transcript/outline` (operationId `getSessionTranscriptOutline`).
+   */
+  GetSessionTranscriptOutline: routeMember(HttpMethod.Get, "/api/v1/sessions/{id}/transcript/outline", "getSessionTranscriptOutline"),
   /**
    * `GET /api/v1/sessions/{id}/transcript/segments` (operationId `getSessionTranscriptSegments`).
    */
@@ -1023,9 +1031,11 @@ export const ALL_LOCAL_ROUTES = Object.freeze([
   LocalRoute.GetSessionSummariesByID,
   LocalRoute.ListSessions,
   LocalRoute.GetSession,
+  LocalRoute.ListSessionChildren,
   LocalRoute.GetSessionCommits,
   LocalRoute.GetSessionPullRequests,
   LocalRoute.GetSessionTranscript,
+  LocalRoute.GetSessionTranscriptOutline,
   LocalRoute.GetSessionTranscriptSegments,
   LocalRoute.GetSessionTranscriptSegment,
   LocalRoute.GetSessionTranscriptWindow,
