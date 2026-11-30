@@ -1,8 +1,8 @@
 // Code generated from the canonical Go/OpenAPI contract. DO NOT EDIT.
-export const VillageAPIVersion = "0.48.0" as const;
-export const PeasantLocalAPIVersion = "0.44.0" as const;
-export const TypesVersion = "0.58.0" as const;
+export const VillageAPIVersion = "0.49.0" as const;
+export const PeasantLocalAPIVersion = "0.45.0" as const;
+export const TypesVersion = "0.59.0" as const;
 export const SegmentedReadAPIVersion = "0.2.0" as const;
-export const SegmentedReadSpecVersion = "0.3.0" as const;
+export const SegmentedReadSpecVersion = "0.4.0" as const;
 export const SegmentedReadMinVersion = "0.1.0" as const;
 export const MetadataSchemaVersion = 12 as const;

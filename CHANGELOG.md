@@ -3,6 +3,10 @@
 All notable changes to the `github.com/peasant-labs/schema` contract module are
 documented here. This project adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.67.0
+
+- add resume boundary marker, turn outlines, child paging, and header metadata (#315)
+
 ## 0.66.1
 
 - check native metadata harness per kind (#313)
