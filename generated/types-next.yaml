@@ -3,7 +3,7 @@ info:
   description: Shared domain type catalog for Peasant APIs. No operations; register
     these components for SDK code generation and cross-API type sharing.
   title: Peasant Types
-  version: 0.59.0
+  version: 0.60.0
 components:
   schemas:
     ActivityEdge:
