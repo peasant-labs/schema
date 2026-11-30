@@ -15,18 +15,22 @@ type ChildSessionSummary struct {
 	Status    string    `json:"status,omitempty"`
 	StartTime time.Time `json:"startTime"`
 	EndTime   time.Time `json:"endTime"`
-	TurnCount int       `json:"turnCount" minimum:"0"`
+	TurnCount int       `json:"turnCount" minimum:"0" maximum:"9007199254740991"`
 	Project   string    `json:"project,omitempty"`
 }
 
-// Validate checks that the child summary has a valid session ID and nonnegative turn count.
+// Validate checks that the child summary has a valid session ID, known harness,
+// and nonnegative safe-integer turn count.
 func (c ChildSessionSummary) Validate() error {
 	const where = "child session summary validation failed at schema.ChildSessionSummary.Validate: "
 	if _, err := NewSessionID(string(c.ID)); err != nil {
 		return fmt.Errorf("%sid is invalid; the subagent card cannot link to its child session; emit a canonical session identifier: %w", where, err)
 	}
-	if c.TurnCount < 0 {
-		return fmt.Errorf("%sturnCount %d is negative; a session cannot have a negative turn count; emit a nonnegative count", where, c.TurnCount)
+	if !inSet(c.Harness, Harnesses()) {
+		return fmt.Errorf("%sharness %q is outside the known harness set; the subagent card cannot display its harness; emit a value from schema.Harnesses()", where, c.Harness)
+	}
+	if c.TurnCount < 0 || int64(c.TurnCount) > maxSafeJSONInteger {
+		return fmt.Errorf("%sturnCount %d is outside the safe nonnegative range; a session cannot have a negative or unsafe turn count; emit a count in 0..%d", where, c.TurnCount, maxSafeJSONInteger)
 	}
 	return nil
 }
@@ -36,8 +40,8 @@ func (c ChildSessionSummary) Validate() error {
 type ChildSessionPage struct {
 	ParentSessionID SessionID             `json:"parentSessionId"`
 	Items           []ChildSessionSummary `json:"items" nullable:"false"`
-	Total           int                   `json:"total" minimum:"0"`
-	Page            int                   `json:"page" minimum:"1"`
+	Total           int                   `json:"total" minimum:"0" maximum:"9007199254740991"`
+	Page            int                   `json:"page" minimum:"1" maximum:"9007199254740991"`
 	PerPage         PageSize              `json:"perPage"`
 	HasMore         bool                  `json:"hasMore"`
 }
@@ -51,11 +55,11 @@ func (p ChildSessionPage) Validate() error {
 	if p.Items == nil {
 		return fmt.Errorf("%sitems is null; a page must carry a non-null array; emit an empty slice when no children match", where)
 	}
-	if p.Total < 0 {
-		return fmt.Errorf("%stotal %d is negative; emit a nonnegative child count", where, p.Total)
+	if p.Total < 0 || int64(p.Total) > maxSafeJSONInteger {
+		return fmt.Errorf("%stotal %d is outside the safe nonnegative range; emit a child count in 0..%d", where, p.Total, maxSafeJSONInteger)
 	}
-	if p.Page < 1 {
-		return fmt.Errorf("%spage %d is below 1; page numbers are one-based; emit a positive page", where, p.Page)
+	if p.Page < 1 || int64(p.Page) > maxSafeJSONInteger {
+		return fmt.Errorf("%spage %d is outside the safe positive range; page numbers are one-based; emit a page in 1..%d", where, p.Page, maxSafeJSONInteger)
 	}
 	if !p.PerPage.IsValid() {
 		return fmt.Errorf("%sperPage %d is outside the closed page-size set (25, 50, 100); emit a supported page size", where, p.PerPage)

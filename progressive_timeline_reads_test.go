@@ -4,9 +4,13 @@ import (
 	"bytes"
 	_ "embed"
 	"encoding/json"
+	"fmt"
 	"testing"
+	"time"
 
 	schema "github.com/peasant-labs/schema"
+	"github.com/peasant-labs/schema/openapi"
+	"github.com/peasant-labs/schema/route"
 	"github.com/peasant-labs/schema/testcase"
 	caseassert "github.com/peasant-labs/schema/testcase/assert"
 )
@@ -63,8 +67,9 @@ func TestProgressiveTimelineReadsContract(t *testing.T) {
 					if mErr != nil {
 						t.Fatalf("marshal positioned segment with resumeBoundary: %v", mErr)
 					}
-					if !bytes.Contains(encoded, []byte(`"resumeBoundary":"uncertain_migrated"`)) {
-						t.Fatalf("encoded segment missing resumeBoundary: %s", string(encoded))
+					wantMarker := fmt.Sprintf(`"resumeBoundary":%q`, row.ResumeBoundary)
+					if !bytes.Contains(encoded, []byte(wantMarker)) {
+						t.Fatalf("encoded segment missing %s: %s", wantMarker, string(encoded))
 					}
 				}
 			case "outline":
@@ -73,10 +78,33 @@ func TestProgressiveTimelineReadsContract(t *testing.T) {
 					t.Fatalf("unmarshal outline: %v", uErr)
 				}
 				err = outline.Validate()
+			case "outline_row":
+				var row schema.TurnOutlineRow
+				if uErr := json.Unmarshal([]byte(c.Input.JSON), &row); uErr != nil {
+					t.Fatalf("unmarshal outline row: %v", uErr)
+				}
+				err = row.Validate()
 			case "child_page":
 				var page schema.ChildSessionPage
 				if uErr := json.Unmarshal([]byte(c.Input.JSON), &page); uErr != nil {
 					t.Fatalf("unmarshal child page: %v", uErr)
+				}
+				err = page.Validate()
+			case "child_page_oversized":
+				var page schema.ChildSessionPage
+				if uErr := json.Unmarshal([]byte(c.Input.JSON), &page); uErr != nil {
+					t.Fatalf("unmarshal oversized child page: %v", uErr)
+				}
+				now := time.Date(2026, 11, 29, 10, 0, 0, 0, time.UTC)
+				page.Items = make([]schema.ChildSessionSummary, int(page.PerPage)+1)
+				for i := range page.Items {
+					page.Items[i] = schema.ChildSessionSummary{
+						ID:        schema.SessionID(fmt.Sprintf("agent-%06x", i+1)),
+						Harness:   schema.HarnessClaudeCode,
+						StartTime: now,
+						EndTime:   now.Add(time.Minute),
+						TurnCount: 1,
+					}
 				}
 				err = page.Validate()
 			case "header":
@@ -93,4 +121,90 @@ func TestProgressiveTimelineReadsContract(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestProgressiveTimelineLocalAPIOperationsContract(t *testing.T) {
+	if schema.TranscriptOutlineLimitDefault < schema.TranscriptOutlineLimitMinimum ||
+		schema.TranscriptOutlineLimitDefault > schema.TranscriptOutlineLimitMaximum {
+		t.Fatalf("default outline limit %d lies outside %d..%d",
+			schema.TranscriptOutlineLimitDefault,
+			schema.TranscriptOutlineLimitMinimum,
+			schema.TranscriptOutlineLimitMaximum)
+	}
+
+	spec, err := openapi.BuildPeasantLocalAPISpec()
+	if err != nil {
+		t.Fatalf("build local API spec: %v", err)
+	}
+	raw, err := json.Marshal(spec)
+	if err != nil {
+		t.Fatalf("marshal local API spec: %v", err)
+	}
+	type parameterDoc struct {
+		Name   string         `json:"name"`
+		In     string         `json:"in"`
+		Schema map[string]any `json:"schema"`
+	}
+	type operationDoc struct {
+		OperationID string                     `json:"operationId"`
+		Parameters  []parameterDoc             `json:"parameters"`
+		Responses   map[string]json.RawMessage `json:"responses"`
+	}
+	var document struct {
+		Paths map[string]struct {
+			Get *operationDoc `json:"get"`
+		} `json:"paths"`
+	}
+	if err := json.Unmarshal(raw, &document); err != nil {
+		t.Fatalf("decode local API spec: %v", err)
+	}
+
+	paramByName := func(t *testing.T, op *operationDoc, name, in string) parameterDoc {
+		t.Helper()
+		for _, p := range op.Parameters {
+			if p.Name == name && p.In == in {
+				return p
+			}
+		}
+		t.Fatalf("operation %s missing %s parameter %q", op.OperationID, in, name)
+		return parameterDoc{}
+	}
+	requireStatuses := func(t *testing.T, op *operationDoc, statuses ...string) {
+		t.Helper()
+		for _, code := range statuses {
+			if _, ok := op.Responses[code]; !ok {
+				t.Fatalf("operation %s missing HTTP status %s response", op.OperationID, code)
+			}
+		}
+	}
+
+	outlinePath := route.LocalGetSessionTranscriptOutline.Pattern()
+	outlineOp := document.Paths[outlinePath].Get
+	if outlineOp == nil || outlineOp.OperationID != route.LocalGetSessionTranscriptOutline.OperationID() {
+		t.Fatalf("missing operation %s at %s", route.LocalGetSessionTranscriptOutline.OperationID(), outlinePath)
+	}
+	limitParam := paramByName(t, outlineOp, "limit", "query")
+	if got := limitParam.Schema["minimum"]; got != float64(schema.TranscriptOutlineLimitMinimum) {
+		t.Fatalf("outline limit minimum = %v, want %d", got, schema.TranscriptOutlineLimitMinimum)
+	}
+	if got := limitParam.Schema["maximum"]; got != float64(schema.TranscriptOutlineLimitMaximum) {
+		t.Fatalf("outline limit maximum = %v, want %d", got, schema.TranscriptOutlineLimitMaximum)
+	}
+	if got := limitParam.Schema["default"]; got != float64(schema.TranscriptOutlineLimitDefault) {
+		t.Fatalf("outline limit default = %v, want %d", got, schema.TranscriptOutlineLimitDefault)
+	}
+	_ = paramByName(t, outlineOp, "representation", "query")
+	requireStatuses(t, outlineOp, "200", "400", "404", "409", "500", "503")
+
+	childrenPath := route.LocalListSessionChildren.Pattern()
+	childrenOp := document.Paths[childrenPath].Get
+	if childrenOp == nil || childrenOp.OperationID != route.LocalListSessionChildren.OperationID() {
+		t.Fatalf("missing operation %s at %s", route.LocalListSessionChildren.OperationID(), childrenPath)
+	}
+	pageParam := paramByName(t, childrenOp, "page", "query")
+	if got := pageParam.Schema["minimum"]; got != float64(1) {
+		t.Fatalf("children page minimum = %v, want 1", got)
+	}
+	_ = paramByName(t, childrenOp, "perPage", "query")
+	requireStatuses(t, childrenOp, "200", "400", "404", "500", "503")
 }

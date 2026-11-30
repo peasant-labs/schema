@@ -2067,6 +2067,7 @@ components:
             $ref: '#/components/schemas/ChildSessionSummary'
           type: array
         page:
+          maximum: 9.007199254740991e+15
           minimum: 1
           type: integer
         parentSessionId:
@@ -2074,6 +2075,7 @@ components:
         perPage:
           $ref: '#/components/schemas/PageSize'
         total:
+          maximum: 9.007199254740991e+15
           minimum: 0
           type: integer
       required:
@@ -2118,6 +2120,7 @@ components:
         title:
           type: string
         turnCount:
+          maximum: 9.007199254740991e+15
           minimum: 0
           type: integer
       required:
@@ -11017,8 +11020,6 @@ components:
       type: object
     TurnOutlineSubagentStub:
       properties:
-        parentUuid:
-          type: string
         subagentSessionId:
           $ref: '#/components/schemas/SessionID'
       required:

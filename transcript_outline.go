@@ -15,7 +15,6 @@ const (
 // session without hydrating child-session metadata at first paint.
 type TurnOutlineSubagentStub struct {
 	SubagentSessionID SessionID `json:"subagentSessionId"`
-	ParentUUID        string    `json:"parentUuid,omitempty"`
 }
 
 // Validate checks that the subagent stub names a valid local session ID.

@@ -7,6 +7,14 @@ cases:
       kind: segment_row
       json: '{"position":0,"recordedIndexState":"present","recordedIndex":0,"displayNumber":"1","resumeBoundary":"uncertain_migrated","turn":{"index":0,"role":"user","content":"hello"}}'
     expected: true
+  - name: segment-row-resume-boundary-uncertain-unresolved-valid
+    classification: must-pass
+    provenance: {source: requirement, ref: "Closed EarlierHistoryState coverage on TranscriptSegmentRow"}
+    mutation: {description: "Accept uncertain_unresolved resumeBoundary and preserve it in MarshalPositionedSegment"}
+    input:
+      kind: segment_row
+      json: '{"position":0,"recordedIndexState":"present","recordedIndex":0,"displayNumber":"1","resumeBoundary":"uncertain_unresolved","turn":{"index":0,"role":"user","content":"hello"}}'
+    expected: true
   - name: segment-row-resume-boundary-invalid
     classification: must-fail
     provenance: {source: requirement, ref: "Closed EarlierHistoryState validation on TranscriptSegmentRow"}
@@ -21,15 +29,23 @@ cases:
     mutation: {description: "Accept a valid TranscriptPageOutline with subagent stubs and flags"}
     input:
       kind: outline
-      json: '{"sessionId":"99d59925-36bc-424c-a789-8be54d9702ba","revision":"12","representation":"generation:g1","hasMore":true,"rows":[{"position":0,"recordedIndexState":"present","recordedIndex":0,"displayNumber":"1","role":"user","entryType":"text","depth":0,"timestampMs":1764000000000,"hasProse":true,"hasToolUse":false,"hasThinking":false,"isError":false,"compaction":false,"resumeBoundary":false},{"position":1,"recordedIndexState":"present","recordedIndex":1,"displayNumber":"1a","role":"assistant","entryType":"tool_use","depth":0,"timestampMs":1764000001000,"hasProse":false,"hasToolUse":true,"toolKind":"other","toolNames":["Task"],"hasThinking":true,"isError":false,"compaction":false,"resumeBoundary":true,"subagentStubs":[{"subagentSessionId":"agent-a3aee4f","parentUuid":"u1"}]}]}'
+      json: '{"sessionId":"99d59925-36bc-424c-a789-8be54d9702ba","revision":"12","representation":"generation:g1","hasMore":true,"rows":[{"position":0,"recordedIndexState":"present","recordedIndex":0,"displayNumber":"1","role":"user","entryType":"text","depth":0,"timestampMs":1764000000000,"hasProse":true,"hasToolUse":false,"hasThinking":false,"isError":false,"compaction":false,"resumeBoundary":false},{"position":1,"recordedIndexState":"present","recordedIndex":1,"displayNumber":"1a","role":"assistant","entryType":"tool_use","depth":0,"timestampMs":1764000001000,"hasProse":false,"hasToolUse":true,"toolKind":"other","toolNames":["Task"],"hasThinking":true,"isError":false,"compaction":false,"resumeBoundary":true,"subagentStubs":[{"subagentSessionId":"agent-a3aee4f"}]}]}'
     expected: true
-  - name: outline-noncontiguous-position
+  - name: outline-invalid-session-id
     classification: must-fail
-    provenance: {source: requirement, ref: "Contiguous zero-based outline positions"}
-    mutation: {description: "Reject an outline row whose position skips from 0 to 2"}
+    provenance: {source: requirement, ref: "Canonical sessionId validation on TranscriptPageOutline"}
+    mutation: {description: "Reject a malformed sessionId on TranscriptPageOutline"}
     input:
       kind: outline
-      json: '{"sessionId":"99d59925-36bc-424c-a789-8be54d9702ba","revision":"12","representation":"generation:g1","hasMore":false,"rows":[{"position":2,"recordedIndexState":"present","recordedIndex":2,"role":"user","entryType":"text","depth":0,"timestampMs":1764000000000,"hasProse":true,"hasToolUse":false,"hasThinking":false,"isError":false,"compaction":false,"resumeBoundary":false}]}'
+      json: '{"sessionId":"not-a-session-id","revision":"12","representation":"generation:g1","hasMore":false,"rows":[]}'
+    expected: false
+  - name: outline-non-decimal-revision
+    classification: must-fail
+    provenance: {source: requirement, ref: "Decimal revision validation on TranscriptPageOutline"}
+    mutation: {description: "Reject a non-decimal revision on TranscriptPageOutline"}
+    input:
+      kind: outline
+      json: '{"sessionId":"99d59925-36bc-424c-a789-8be54d9702ba","revision":"abc","representation":"generation:g1","hasMore":false,"rows":[]}'
     expected: false
   - name: outline-missing-representation
     classification: must-fail
@@ -39,6 +55,126 @@ cases:
       kind: outline
       json: '{"sessionId":"99d59925-36bc-424c-a789-8be54d9702ba","revision":"12","representation":"","hasMore":false,"rows":[]}'
     expected: false
+  - name: outline-rows-null
+    classification: must-fail
+    provenance: {source: requirement, ref: "Non-null rows array on TranscriptPageOutline"}
+    mutation: {description: "Reject null rows on TranscriptPageOutline"}
+    input:
+      kind: outline
+      json: '{"sessionId":"99d59925-36bc-424c-a789-8be54d9702ba","revision":"12","representation":"generation:g1","hasMore":false,"rows":null}'
+    expected: false
+  - name: outline-noncontiguous-position
+    classification: must-fail
+    provenance: {source: requirement, ref: "Contiguous zero-based outline positions"}
+    mutation: {description: "Reject an outline row whose position skips from 0 to 2"}
+    input:
+      kind: outline
+      json: '{"sessionId":"99d59925-36bc-424c-a789-8be54d9702ba","revision":"12","representation":"generation:g1","hasMore":false,"rows":[{"position":2,"recordedIndexState":"present","recordedIndex":2,"role":"user","entryType":"text","depth":0,"timestampMs":1764000000000,"hasProse":true,"hasToolUse":false,"hasThinking":false,"isError":false,"compaction":false,"resumeBoundary":false}]}'
+    expected: false
+  - name: outline-row-negative-position
+    classification: must-fail
+    provenance: {source: requirement, ref: "Nonnegative position on TurnOutlineRow"}
+    mutation: {description: "Reject a negative position on TurnOutlineRow"}
+    input:
+      kind: outline_row
+      json: '{"position":-1,"recordedIndexState":"present","recordedIndex":0,"role":"user","entryType":"text","depth":0,"timestampMs":1764000000000,"hasProse":true}'
+    expected: false
+  - name: outline-row-invalid-recorded-index-state
+    classification: must-fail
+    provenance: {source: requirement, ref: "Closed recordedIndexState on TurnOutlineRow"}
+    mutation: {description: "Reject an unknown recordedIndexState on TurnOutlineRow"}
+    input:
+      kind: outline_row
+      json: '{"position":0,"recordedIndexState":"bogus","role":"user","entryType":"text","depth":0,"timestampMs":1764000000000,"hasProse":true}'
+    expected: false
+  - name: outline-row-present-without-recorded-index
+    classification: must-fail
+    provenance: {source: requirement, ref: "RecordedIndex pairing when state is present"}
+    mutation: {description: "Reject recordedIndexState=present without recordedIndex"}
+    input:
+      kind: outline_row
+      json: '{"position":0,"recordedIndexState":"present","role":"user","entryType":"text","depth":0,"timestampMs":1764000000000,"hasProse":true}'
+    expected: false
+  - name: outline-row-absent-with-recorded-index
+    classification: must-fail
+    provenance: {source: requirement, ref: "RecordedIndex pairing when state is absent"}
+    mutation: {description: "Reject recordedIndexState=absent carrying a recordedIndex"}
+    input:
+      kind: outline_row
+      json: '{"position":0,"recordedIndexState":"absent","recordedIndex":0,"role":"user","entryType":"text","depth":0,"timestampMs":1764000000000,"hasProse":true}'
+    expected: false
+  - name: outline-row-recorded-index-negative
+    classification: must-fail
+    provenance: {source: requirement, ref: "Nonnegative recordedIndex on TurnOutlineRow"}
+    mutation: {description: "Reject a negative recordedIndex on TurnOutlineRow"}
+    input:
+      kind: outline_row
+      json: '{"position":0,"recordedIndexState":"present","recordedIndex":-1,"role":"user","entryType":"text","depth":0,"timestampMs":1764000000000,"hasProse":true}'
+    expected: false
+  - name: outline-row-recorded-index-exceeds-safe-max
+    classification: must-fail
+    provenance: {source: requirement, ref: "Safe JSON integer bound on TurnOutlineRow.RecordedIndex"}
+    mutation: {description: "Reject recordedIndex exceeding maxSafeJSONInteger"}
+    input:
+      kind: outline_row
+      json: '{"position":0,"recordedIndexState":"present","recordedIndex":9007199254740992,"role":"user","entryType":"text","depth":0,"timestampMs":1764000000000,"hasProse":true}'
+    expected: false
+  - name: outline-row-invalid-display-number
+    classification: must-fail
+    provenance: {source: requirement, ref: "DisplayNumber pattern on TurnOutlineRow"}
+    mutation: {description: "Reject a malformed displayNumber on TurnOutlineRow"}
+    input:
+      kind: outline_row
+      json: '{"position":0,"recordedIndexState":"present","recordedIndex":0,"displayNumber":"0","role":"user","entryType":"text","depth":0,"timestampMs":1764000000000,"hasProse":true}'
+    expected: false
+  - name: outline-row-invalid-role
+    classification: must-fail
+    provenance: {source: requirement, ref: "Closed Role validation on TurnOutlineRow"}
+    mutation: {description: "Reject an unknown role on TurnOutlineRow"}
+    input:
+      kind: outline_row
+      json: '{"position":0,"recordedIndexState":"present","recordedIndex":0,"role":"bogus","entryType":"text","depth":0,"timestampMs":1764000000000,"hasProse":true}'
+    expected: false
+  - name: outline-row-invalid-entry-type
+    classification: must-fail
+    provenance: {source: requirement, ref: "Closed EntryType validation on TurnOutlineRow"}
+    mutation: {description: "Reject an unknown entryType on TurnOutlineRow"}
+    input:
+      kind: outline_row
+      json: '{"position":0,"recordedIndexState":"present","recordedIndex":0,"role":"user","entryType":"bogus","depth":0,"timestampMs":1764000000000,"hasProse":true}'
+    expected: false
+  - name: outline-row-negative-depth
+    classification: must-fail
+    provenance: {source: requirement, ref: "Nonnegative depth on TurnOutlineRow"}
+    mutation: {description: "Reject negative depth on TurnOutlineRow"}
+    input:
+      kind: outline_row
+      json: '{"position":0,"recordedIndexState":"present","recordedIndex":0,"role":"user","entryType":"text","depth":-1,"timestampMs":1764000000000,"hasProse":true}'
+    expected: false
+  - name: outline-row-negative-parent-index
+    classification: must-fail
+    provenance: {source: requirement, ref: "Nonnegative parentIndex on TurnOutlineRow"}
+    mutation: {description: "Reject negative parentIndex on TurnOutlineRow"}
+    input:
+      kind: outline_row
+      json: '{"position":0,"recordedIndexState":"present","recordedIndex":0,"role":"user","entryType":"text","depth":0,"parentIndex":-1,"timestampMs":1764000000000,"hasProse":true}'
+    expected: false
+  - name: outline-row-invalid-tool-kind
+    classification: must-fail
+    provenance: {source: requirement, ref: "Closed ToolCallKind validation on TurnOutlineRow"}
+    mutation: {description: "Reject an unknown toolKind on TurnOutlineRow"}
+    input:
+      kind: outline_row
+      json: '{"position":0,"recordedIndexState":"present","recordedIndex":0,"role":"assistant","entryType":"tool_use","depth":0,"toolKind":"bogus","timestampMs":1764000000000,"hasToolUse":true}'
+    expected: false
+  - name: outline-row-invalid-subagent-stub
+    classification: must-fail
+    provenance: {source: requirement, ref: "Canonical subagentSessionId validation on TurnOutlineSubagentStub"}
+    mutation: {description: "Reject a malformed subagentSessionId in subagentStubs"}
+    input:
+      kind: outline_row
+      json: '{"position":0,"recordedIndexState":"present","recordedIndex":0,"role":"assistant","entryType":"tool_use","depth":0,"timestampMs":1764000000000,"hasToolUse":true,"subagentStubs":[{"subagentSessionId":"bad/id"}]}'
+    expected: false
   - name: child-page-valid
     classification: must-pass
     provenance: {source: requirement, ref: "Paged child-session summaries contract"}
@@ -47,6 +183,86 @@ cases:
       kind: child_page
       json: '{"parentSessionId":"99d59925-36bc-424c-a789-8be54d9702ba","items":[{"id":"agent-a3aee4f","title":"Subagent task","harness":"claude-code","model":"claude-opus-4-6","status":"completed","startTime":"2026-11-29T10:00:00Z","endTime":"2026-11-29T10:01:00Z","turnCount":4,"project":"peasant"}],"total":1,"page":1,"perPage":25,"hasMore":false}'
     expected: true
+  - name: child-page-invalid-harness
+    classification: must-fail
+    provenance: {source: requirement, ref: "Known harness parity between Go ChildSessionSummary.Validate and Zod zHarness"}
+    mutation: {description: "Reject an unknown harness on ChildSessionSummary"}
+    input:
+      kind: child_page
+      json: '{"parentSessionId":"99d59925-36bc-424c-a789-8be54d9702ba","items":[{"id":"agent-a3aee4f","harness":"unknown-harness","startTime":"2026-11-29T10:00:00Z","endTime":"2026-11-29T10:01:00Z","turnCount":4}],"total":1,"page":1,"perPage":25,"hasMore":false}'
+    expected: false
+  - name: child-page-invalid-child-id
+    classification: must-fail
+    provenance: {source: requirement, ref: "Canonical child session ID validation on ChildSessionSummary"}
+    mutation: {description: "Reject a malformed child session ID"}
+    input:
+      kind: child_page
+      json: '{"parentSessionId":"99d59925-36bc-424c-a789-8be54d9702ba","items":[{"id":"bad/id","harness":"claude-code","startTime":"2026-11-29T10:00:00Z","endTime":"2026-11-29T10:01:00Z","turnCount":4}],"total":1,"page":1,"perPage":25,"hasMore":false}'
+    expected: false
+  - name: child-page-negative-turn-count
+    classification: must-fail
+    provenance: {source: requirement, ref: "Nonnegative turnCount on ChildSessionSummary"}
+    mutation: {description: "Reject negative turnCount on ChildSessionSummary"}
+    input:
+      kind: child_page
+      json: '{"parentSessionId":"99d59925-36bc-424c-a789-8be54d9702ba","items":[{"id":"agent-a3aee4f","harness":"claude-code","startTime":"2026-11-29T10:00:00Z","endTime":"2026-11-29T10:01:00Z","turnCount":-1}],"total":1,"page":1,"perPage":25,"hasMore":false}'
+    expected: false
+  - name: child-page-turn-count-exceeds-safe-max
+    classification: must-fail
+    provenance: {source: requirement, ref: "Safe JSON integer bound on ChildSessionSummary.TurnCount"}
+    mutation: {description: "Reject turnCount exceeding maxSafeJSONInteger"}
+    input:
+      kind: child_page
+      json: '{"parentSessionId":"99d59925-36bc-424c-a789-8be54d9702ba","items":[{"id":"agent-a3aee4f","harness":"claude-code","startTime":"2026-11-29T10:00:00Z","endTime":"2026-11-29T10:01:00Z","turnCount":9007199254740992}],"total":1,"page":1,"perPage":25,"hasMore":false}'
+    expected: false
+  - name: child-page-invalid-parent-session-id
+    classification: must-fail
+    provenance: {source: requirement, ref: "Canonical parentSessionId validation on ChildSessionPage"}
+    mutation: {description: "Reject a malformed parentSessionId on ChildSessionPage"}
+    input:
+      kind: child_page
+      json: '{"parentSessionId":"not-a-session-id","items":[],"total":0,"page":1,"perPage":25,"hasMore":false}'
+    expected: false
+  - name: child-page-items-null
+    classification: must-fail
+    provenance: {source: requirement, ref: "Non-null items array on ChildSessionPage"}
+    mutation: {description: "Reject null items on ChildSessionPage"}
+    input:
+      kind: child_page
+      json: '{"parentSessionId":"99d59925-36bc-424c-a789-8be54d9702ba","items":null,"total":0,"page":1,"perPage":25,"hasMore":false}'
+    expected: false
+  - name: child-page-negative-total
+    classification: must-fail
+    provenance: {source: requirement, ref: "Nonnegative total on ChildSessionPage"}
+    mutation: {description: "Reject negative total on ChildSessionPage"}
+    input:
+      kind: child_page
+      json: '{"parentSessionId":"99d59925-36bc-424c-a789-8be54d9702ba","items":[],"total":-1,"page":1,"perPage":25,"hasMore":false}'
+    expected: false
+  - name: child-page-total-exceeds-safe-max
+    classification: must-fail
+    provenance: {source: requirement, ref: "Safe JSON integer bound on ChildSessionPage.Total"}
+    mutation: {description: "Reject total exceeding maxSafeJSONInteger"}
+    input:
+      kind: child_page
+      json: '{"parentSessionId":"99d59925-36bc-424c-a789-8be54d9702ba","items":[],"total":9007199254740992,"page":1,"perPage":25,"hasMore":false}'
+    expected: false
+  - name: child-page-page-below-one
+    classification: must-fail
+    provenance: {source: requirement, ref: "One-based page validation on ChildSessionPage"}
+    mutation: {description: "Reject page < 1 on ChildSessionPage"}
+    input:
+      kind: child_page
+      json: '{"parentSessionId":"99d59925-36bc-424c-a789-8be54d9702ba","items":[],"total":0,"page":0,"perPage":25,"hasMore":false}'
+    expected: false
+  - name: child-page-page-exceeds-safe-max
+    classification: must-fail
+    provenance: {source: requirement, ref: "Safe JSON integer bound on ChildSessionPage.Page"}
+    mutation: {description: "Reject page exceeding maxSafeJSONInteger"}
+    input:
+      kind: child_page
+      json: '{"parentSessionId":"99d59925-36bc-424c-a789-8be54d9702ba","items":[],"total":0,"page":9007199254740992,"perPage":25,"hasMore":false}'
+    expected: false
   - name: child-page-invalid-per-page
     classification: must-fail
     provenance: {source: requirement, ref: "Closed PageSize set on ChildSessionPage"}
@@ -55,19 +271,35 @@ cases:
       kind: child_page
       json: '{"parentSessionId":"99d59925-36bc-424c-a789-8be54d9702ba","items":[],"total":0,"page":1,"perPage":10,"hasMore":false}'
     expected: false
+  - name: child-page-items-exceed-per-page
+    classification: must-fail
+    provenance: {source: requirement, ref: "Page length bound len(items) <= perPage"}
+    mutation: {description: "Reject ChildSessionPage carrying 26 items when perPage is 25"}
+    input:
+      kind: child_page_oversized
+      json: '{"parentSessionId":"99d59925-36bc-424c-a789-8be54d9702ba","items":[],"total":26,"page":1,"perPage":25,"hasMore":true}'
+    expected: false
   - name: header-child-count-valid
     classification: must-pass
-    provenance: {source: requirement, ref: "Metadata-only SessionDetailHeaderPayload fields"}
-    mutation: {description: "Accept SessionDetailHeaderPayload with childSessionCount, title, and revision"}
+    provenance: {source: requirement, ref: "Metadata-only SessionDetailHeaderPayload fields including medians"}
+    mutation: {description: "Accept SessionDetailHeaderPayload with childSessionCount, title, revision, and medians"}
     input:
       kind: header
-      json: '{"id":"99d59925-36bc-424c-a789-8be54d9702ba","harness":"claude-code","startTime":"2026-11-29T10:00:00Z","endTime":"2026-11-29T10:05:00Z","durationMins":5,"totalTokens":100,"tokensIn":60,"tokensOut":40,"turnCount":2,"toolCallCount":0,"childSessionCount":50,"title":"Large session","revision":"42"}'
+      json: '{"id":"99d59925-36bc-424c-a789-8be54d9702ba","harness":"claude-code","startTime":"2026-11-29T10:00:00Z","endTime":"2026-11-29T10:05:00Z","durationMins":5,"totalTokens":100,"tokensIn":60,"tokensOut":40,"turnCount":2,"toolCallCount":0,"childSessionCount":50,"title":"Large session","revision":"42","medians":{"retryShare":0.05,"specQualityScore":0.8,"withinSessionReverts":1}}'
     expected: true
   - name: header-child-count-negative
     classification: must-fail
-    provenance: {source: requirement, ref: "Nonnegative childSessionCount on SessionDetailHeader"}
+    provenance: {source: requirement, ref: "Nonnegative childSessionCount on SessionDetailHeaderPayload"}
     mutation: {description: "Reject negative childSessionCount"}
     input:
       kind: header
       json: '{"id":"99d59925-36bc-424c-a789-8be54d9702ba","harness":"claude-code","startTime":"2026-11-29T10:00:00Z","endTime":"2026-11-29T10:05:00Z","durationMins":5,"totalTokens":100,"tokensIn":60,"tokensOut":40,"turnCount":2,"toolCallCount":0,"childSessionCount":-1}'
+    expected: false
+  - name: header-child-count-exceeds-safe-max
+    classification: must-fail
+    provenance: {source: requirement, ref: "Safe JSON integer bound on SessionDetailHeaderPayload.ChildSessionCount"}
+    mutation: {description: "Reject childSessionCount exceeding maxSafeJSONInteger"}
+    input:
+      kind: header
+      json: '{"id":"99d59925-36bc-424c-a789-8be54d9702ba","harness":"claude-code","startTime":"2026-11-29T10:00:00Z","endTime":"2026-11-29T10:05:00Z","durationMins":5,"totalTokens":100,"tokensIn":60,"tokensOut":40,"turnCount":2,"toolCallCount":0,"childSessionCount":9007199254740992}'
     expected: false

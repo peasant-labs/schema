@@ -3444,6 +3444,7 @@
             "type": "array"
           },
           "page": {
+            "maximum": 9007199254740991,
             "minimum": 1,
             "type": "integer"
           },
@@ -3454,6 +3455,7 @@
             "$ref": "#/components/schemas/PageSize"
           },
           "total": {
+            "maximum": 9007199254740991,
             "minimum": 0,
             "type": "integer"
           }
@@ -3516,6 +3518,7 @@
             "type": "string"
           },
           "turnCount": {
+            "maximum": 9007199254740991,
             "minimum": 0,
             "type": "integer"
           }
@@ -16538,9 +16541,6 @@
       },
       "TurnOutlineSubagentStub": {
         "properties": {
-          "parentUuid": {
-            "type": "string"
-          },
           "subagentSessionId": {
             "$ref": "#/components/schemas/SessionID"
           }

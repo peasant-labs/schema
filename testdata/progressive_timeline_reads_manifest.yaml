@@ -1,10 +1,39 @@
 requiredNames:
   - segment-row-resume-boundary-valid
+  - segment-row-resume-boundary-uncertain-unresolved-valid
   - segment-row-resume-boundary-invalid
   - outline-valid
-  - outline-noncontiguous-position
+  - outline-invalid-session-id
+  - outline-non-decimal-revision
   - outline-missing-representation
+  - outline-rows-null
+  - outline-noncontiguous-position
+  - outline-row-negative-position
+  - outline-row-invalid-recorded-index-state
+  - outline-row-present-without-recorded-index
+  - outline-row-absent-with-recorded-index
+  - outline-row-recorded-index-negative
+  - outline-row-recorded-index-exceeds-safe-max
+  - outline-row-invalid-display-number
+  - outline-row-invalid-role
+  - outline-row-invalid-entry-type
+  - outline-row-negative-depth
+  - outline-row-negative-parent-index
+  - outline-row-invalid-tool-kind
+  - outline-row-invalid-subagent-stub
   - child-page-valid
+  - child-page-invalid-harness
+  - child-page-invalid-child-id
+  - child-page-negative-turn-count
+  - child-page-turn-count-exceeds-safe-max
+  - child-page-invalid-parent-session-id
+  - child-page-items-null
+  - child-page-negative-total
+  - child-page-total-exceeds-safe-max
+  - child-page-page-below-one
+  - child-page-page-exceeds-safe-max
   - child-page-invalid-per-page
+  - child-page-items-exceed-per-page
   - header-child-count-valid
   - header-child-count-negative
+  - header-child-count-exceeds-safe-max

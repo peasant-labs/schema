@@ -2828,7 +2828,7 @@ export const zChildSessionSummary = z.object({
     startTime: z.iso.datetime({ offset: true }),
     status: z.string().optional(),
     title: z.string().optional(),
-    turnCount: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808)
+    turnCount: z.int().gte(0).lte(9007199254740991)
 });
 
 export type ChildSessionSummary = z.infer<typeof zChildSessionSummary>;
@@ -2836,10 +2836,10 @@ export type ChildSessionSummary = z.infer<typeof zChildSessionSummary>;
 export const zChildSessionPage = z.object({
     hasMore: z.boolean(),
     items: z.array(zChildSessionSummary),
-    page: z.number().refine(Number.isInteger).gte(1).lte(9223372036854775808),
+    page: z.int().gte(1).lte(9007199254740991),
     parentSessionId: zSessionID,
     perPage: zPageSize,
-    total: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808)
+    total: z.int().gte(0).lte(9007199254740991)
 });
 
 export type ChildSessionPage = z.infer<typeof zChildSessionPage>;
@@ -4487,7 +4487,6 @@ export const zTrendsPayload = z.object({
 export type TrendsPayload = z.infer<typeof zTrendsPayload>;
 
 export const zTurnOutlineSubagentStub = z.object({
-    parentUuid: z.string().optional(),
     subagentSessionId: zSessionID
 });
 
