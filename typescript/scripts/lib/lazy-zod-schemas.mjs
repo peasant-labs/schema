@@ -1,16 +1,17 @@
 import ts from "typescript";
 
-const LAZY_HELPER = `const lazySchema = (factory) => {
+const HELPER_NAME = "lazySchema";
+const REGISTRY_METHODS = new Set(["describe", "meta", "register"]);
+
+const LAZY_HELPER = `const ${HELPER_NAME} = (factory) => {
     let instance;
     const get = () => (instance ??= factory());
     return new Proxy({}, {
-        get(_target, prop) {
-            const target = get();
-            const value = Reflect.get(target, prop, target);
-            return typeof value === "function" && prop !== "constructor" ? value.bind(target) : value;
+        get(_target, prop, receiver) {
+            return Reflect.get(get(), prop, receiver);
         },
-        set(_target, prop, value) {
-            return Reflect.set(get(), prop, value);
+        set(_target, prop, value, receiver) {
+            return Reflect.set(get(), prop, value, receiver);
         },
         has(_target, prop) {
             return Reflect.has(get(), prop);
@@ -22,12 +23,62 @@ const LAZY_HELPER = `const lazySchema = (factory) => {
             const desc = Reflect.getOwnPropertyDescriptor(get(), prop);
             return desc ? { ...desc, configurable: true } : undefined;
         },
+        defineProperty(_target, prop, descriptor) {
+            return Reflect.defineProperty(get(), prop, descriptor);
+        },
+        deleteProperty(_target, prop) {
+            return Reflect.deleteProperty(get(), prop);
+        },
         getPrototypeOf() {
             return Reflect.getPrototypeOf(get());
         },
     });
 };
 `;
+
+function assertHelperNameUnused(sourceFile, filename) {
+  for (const statement of sourceFile.statements) {
+    if (ts.isVariableStatement(statement)) {
+      for (const decl of statement.declarationList.declarations) {
+        if (ts.isIdentifier(decl.name) && decl.name.text === HELPER_NAME) {
+          throw new Error(`Lazy Zod schema build step found an existing '${HELPER_NAME}' declaration in ${filename}; refusing to inject a conflicting helper.`);
+        }
+      }
+    } else if ((ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) && statement.name?.text === HELPER_NAME) {
+      throw new Error(`Lazy Zod schema build step found an existing '${HELPER_NAME}' declaration in ${filename}; refusing to inject a conflicting helper.`);
+    } else if (ts.isImportDeclaration(statement) && statement.importClause !== undefined) {
+      const { name, namedBindings } = statement.importClause;
+      if (name?.text === HELPER_NAME) {
+        throw new Error(`Lazy Zod schema build step found an existing '${HELPER_NAME}' import in ${filename}; refusing to inject a conflicting helper.`);
+      }
+      if (namedBindings !== undefined) {
+        if (ts.isNamespaceImport(namedBindings) && namedBindings.name.text === HELPER_NAME) {
+          throw new Error(`Lazy Zod schema build step found an existing '${HELPER_NAME}' import in ${filename}; refusing to inject a conflicting helper.`);
+        }
+        if (ts.isNamedImports(namedBindings)) {
+          for (const spec of namedBindings.elements) {
+            if (spec.name.text === HELPER_NAME) {
+              throw new Error(`Lazy Zod schema build step found an existing '${HELPER_NAME}' import in ${filename}; refusing to inject a conflicting helper.`);
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+function assertNoRegistryCalls(node, schemaName, filename) {
+  const visit = (current) => {
+    if (ts.isCallExpression(current) && ts.isPropertyAccessExpression(current.expression)) {
+      const method = current.expression.name.text;
+      if (REGISTRY_METHODS.has(method)) {
+        throw new Error(`Lazy Zod schema build step found '.${method}()' inside '${schemaName}' in ${filename}; Zod registers the inner schema in z.globalRegistry rather than the lazy proxy, so metadata would be invisible on the exported proxy; mirror registry entries onto the proxy before allowing '.${method}()' in generated factories.`);
+      }
+    }
+    ts.forEachChild(current, visit);
+  };
+  visit(node);
+}
 
 /**
  * Rewrites every top-level `export const z... = <expr>;` in the compiled
@@ -41,6 +92,8 @@ const LAZY_HELPER = `const lazySchema = (factory) => {
  */
 export function applyLazyZodSchemas(source, filename = "zod.gen.js") {
   const sourceFile = ts.createSourceFile(filename, source, ts.ScriptTarget.ES2022, true, ts.ScriptKind.JS);
+  assertHelperNameUnused(sourceFile, filename);
+
   const replacements = [];
   let firstExportPos = -1;
 
@@ -59,19 +112,20 @@ export function applyLazyZodSchemas(source, filename = "zod.gen.js") {
     if (!ts.isIdentifier(decl.name) || !decl.name.text.startsWith("z") || decl.initializer === undefined) {
       throw new Error(`Lazy Zod schema build step found an unexpected export declaration '${decl.name.getText(sourceFile)}' in ${filename}; expected 'export const z<Name> = <expr>;'.`);
     }
+    assertNoRegistryCalls(decl.initializer, decl.name.text, filename);
     if (firstExportPos === -1) {
       firstExportPos = statement.getFullStart();
     }
     const start = decl.initializer.getStart(sourceFile);
     const end = decl.initializer.getEnd();
     const exprText = source.slice(start, end);
-    if (exprText.startsWith("lazySchema(")) {
+    if (exprText.startsWith(`${HELPER_NAME}(`)) {
       throw new Error(`Lazy Zod schema build step encountered already-wrapped '${decl.name.text}' in ${filename}; build must run on fresh tsc output.`);
     }
     replacements.push({
       start,
       end,
-      text: `/*#__PURE__*/ lazySchema(() => (${exprText}))`,
+      text: `/*#__PURE__*/ ${HELPER_NAME}(() => (${exprText}))`,
     });
   }
 
