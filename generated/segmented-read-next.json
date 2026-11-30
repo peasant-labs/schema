@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Peasant Segmented Read Protocol v0.4.0",
+    "title": "Peasant Segmented Read Protocol v0.5.0",
     "description": "This document owns segmented read shapes; the host API document owns the routes. Routes:\n- GET /api/v1/transcripts/{id}/segments (getTranscriptSegments)\n- GET /api/v1/transcripts/{id}/segments/{index} (getTranscriptSegment)\n- GET /api/v1/transcripts/{id}/window (getTranscriptWindow)\nProtocol generation selectors (omission is v=0):\n- v=0 -\u003e 0.1.0\n- v=1 -\u003e 0.1.0\n- v=2 -\u003e 0.2.0",
-    "version": "0.4.0"
+    "version": "0.5.0"
   },
   "components": {
     "schemas": {
