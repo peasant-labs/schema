@@ -5,7 +5,7 @@ import { parse } from "yaml";
 import { z } from "zod";
 import {
   scanRawJsonText, parseSessionDetailPayloadText, parseSessionDetailPayloadValue, parseTranscriptContentText,
-  parseServerMessageRaw, parseNativeMetadataRecordsText, parseNativeMetadataRecordsValue,
+  parseServerMessageRaw, parseNativeMetadataRecordsText, parseNativeMetadataRecordsValue, zHarness,
 } from "../dist/index.js";
 
 const generation = z.strictObject({
@@ -16,7 +16,7 @@ const generation = z.strictObject({
 }).refine(g => g.lastRepeat === undefined || (g.copies > 0 && !g.count && !g.depth && !g.padding), "lastRepeat needs scalar copies");
 const row = z.strictObject({
   name: z.string().min(1), operation: z.enum(["scanner", "metadata", "detail", "turn", "metadata-records", "metadata-value", "owner-unicode", "namespace-unicode"]),
-  harness: z.enum(["pi", "claude-code"]).optional(),
+  harness: zHarness.optional(),
   validateNativeMetadata: z.boolean().optional(),
   raw: z.string(), accepted: z.boolean(), errorCategory: z.enum(["lexical", "validation"]).optional(),
   errorContains: z.string().optional(), targets: z.string().optional(), pointers: z.array(z.string()).optional(),
