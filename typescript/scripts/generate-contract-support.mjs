@@ -206,7 +206,7 @@ function renderEnums(openapi, catalog) {
     const renderedMembers = members.map((member) => `  ${member.name}: ${JSON.stringify(member.value)},`).join("\n");
     // Document a subset from its catalog entry, or use a generic explanation.
     const allDoc = renderEnumInventoryDoc(enumCase);
-    blocks.push(`export const ${enumCase.name} = Object.freeze({\n${renderedMembers}\n} as const);\nexport type ${enumCase.name} = (typeof ${enumCase.name})[keyof typeof ${enumCase.name}];\n${allDoc}export const ${enumCase.all_name} = Object.freeze([${allMembers.join(", ")}]) as readonly ${enumCase.name}[];\nexport function is${enumCase.name}(value: unknown): value is ${enumCase.name} {\n  return z${enumCase.name}.safeParse(value).success;\n}`);
+    blocks.push(`export const ${enumCase.name} = /*#__PURE__*/ Object.freeze({\n${renderedMembers}\n} as const);\nexport type ${enumCase.name} = (typeof ${enumCase.name})[keyof typeof ${enumCase.name}];\n${allDoc}export const ${enumCase.all_name} = /*#__PURE__*/ Object.freeze([${allMembers.join(", ")}]) as readonly ${enumCase.name}[];\nexport function is${enumCase.name}(value: unknown): value is ${enumCase.name} {\n  return z${enumCase.name}.safeParse(value).success;\n}`);
   }
   return `${header()}${imports.join("\n")}\n\n${blocks.join("\n\n")}\n`;
 }
