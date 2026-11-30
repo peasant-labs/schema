@@ -2,6 +2,8 @@ requiredNames:
   - segment-row-resume-boundary-valid
   - segment-row-resume-boundary-uncertain-unresolved-valid
   - segment-row-resume-boundary-invalid
+  - segment-row-subagent-stubs-valid
+  - segment-row-subagent-stubs-invalid
   - outline-valid
   - outline-invalid-session-id
   - outline-non-decimal-revision

@@ -248,6 +248,7 @@ type TranscriptSegmentRow struct {
 	RecordedIndex      *int                         `json:"recordedIndex,omitempty" minimum:"0" maximum:"9007199254740991" nullable:"false"`
 	DisplayNumber      string                       `json:"displayNumber,omitempty" minLength:"1" pattern:"^[1-9][0-9]*[a-z]*$"`
 	ResumeBoundary     EarlierHistoryState          `json:"resumeBoundary,omitempty"`
+	SubagentStubs      []TurnOutlineSubagentStub    `json:"subagentStubs,omitempty" nullable:"false"`
 	Turn               TranscriptServedTurn         `json:"turn"`
 }
 
@@ -265,6 +266,11 @@ func (r TranscriptSegmentRow) Validate() error {
 	}
 	if r.ResumeBoundary != "" && !r.ResumeBoundary.IsValid() {
 		return fmt.Errorf("%sresumeBoundary %q is outside the closed earlier-history state set; the row cannot carry an unknown provenance marker; omit resumeBoundary or emit a published state", where, r.ResumeBoundary)
+	}
+	for i, stub := range r.SubagentStubs {
+		if err := stub.Validate(); err != nil {
+			return fmt.Errorf("%ssubagentStubs[%d]: %w", where, i, err)
+		}
 	}
 	if len(r.Turn.raw) == 0 {
 		return fmt.Errorf("%sturn is empty; the row cannot be served; construct a turn from the served JSON object", where)

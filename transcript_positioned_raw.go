@@ -116,6 +116,12 @@ func writeTranscriptSegmentRow(buf *bytes.Buffer, row TranscriptSegmentRow) erro
 			return fmt.Errorf("%sresumeBoundary: %w", where, err)
 		}
 	}
+	if len(row.SubagentStubs) > 0 {
+		buf.WriteString(`,"subagentStubs":`)
+		if err := writeTranscriptJSONValue(buf, row.SubagentStubs); err != nil {
+			return fmt.Errorf("%ssubagentStubs: %w", where, err)
+		}
+	}
 	buf.WriteString(`,"turn":`)
 	buf.Write(row.Turn.Raw())
 	buf.WriteByte('}')

@@ -45,7 +45,7 @@ func TestProgressiveTimelineReadsContract(t *testing.T) {
 					t.Fatalf("unmarshal segment row: %v", uErr)
 				}
 				err = row.Validate()
-				if err == nil && row.ResumeBoundary != "" {
+				if err == nil && (row.ResumeBoundary != "" || len(row.SubagentStubs) > 0) {
 					sid := schema.SessionID("99d59925-36bc-424c-a789-8be54d9702ba")
 					seg := schema.PositionedSegment{
 						Context: schema.TranscriptReadContext{
@@ -65,11 +65,32 @@ func TestProgressiveTimelineReadsContract(t *testing.T) {
 					}
 					encoded, mErr := schema.MarshalPositionedSegment(seg)
 					if mErr != nil {
-						t.Fatalf("marshal positioned segment with resumeBoundary: %v", mErr)
+						t.Fatalf("marshal positioned segment: %v", mErr)
 					}
-					wantMarker := fmt.Sprintf(`"resumeBoundary":%q`, row.ResumeBoundary)
-					if !bytes.Contains(encoded, []byte(wantMarker)) {
-						t.Fatalf("encoded segment missing %s: %s", wantMarker, string(encoded))
+					if row.ResumeBoundary != "" {
+						wantMarker := fmt.Sprintf(`"resumeBoundary":%q`, row.ResumeBoundary)
+						if !bytes.Contains(encoded, []byte(wantMarker)) {
+							t.Fatalf("encoded segment missing %s: %s", wantMarker, string(encoded))
+						}
+					}
+					if len(row.SubagentStubs) > 0 {
+						if !bytes.Contains(encoded, []byte(`"subagentStubs":`)) {
+							t.Fatalf("encoded segment missing subagentStubs: %s", string(encoded))
+						}
+						var decoded schema.PositionedSegment
+						if uErr := json.Unmarshal(encoded, &decoded); uErr != nil {
+							t.Fatalf("round-trip unmarshal positioned segment: %v", uErr)
+						}
+						if len(decoded.Rows) != 1 || len(decoded.Rows[0].SubagentStubs) != len(row.SubagentStubs) {
+							t.Fatalf("round-trip subagentStubs = %#v, want %#v", decoded.Rows, row.SubagentStubs)
+						}
+						for i, stub := range row.SubagentStubs {
+							if decoded.Rows[0].SubagentStubs[i] != stub {
+								t.Fatalf("round-trip subagentStubs[%d] = %#v, want %#v", i, decoded.Rows[0].SubagentStubs[i], stub)
+							}
+						}
+					} else if bytes.Contains(encoded, []byte(`"subagentStubs"`)) {
+						t.Fatalf("encoded segment unexpectedly included empty subagentStubs: %s", string(encoded))
 					}
 				}
 			case "outline":

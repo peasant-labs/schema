@@ -19302,6 +19302,12 @@
           "resumeBoundary": {
             "$ref": "#/components/schemas/SchemaEarlierHistoryState"
           },
+          "subagentStubs": {
+            "items": {
+              "$ref": "#/components/schemas/SchemaTurnOutlineSubagentStub"
+            },
+            "type": "array"
+          },
           "turn": {
             "$ref": "#/components/schemas/SchemaTranscriptServedTurn"
           }
@@ -19784,6 +19790,17 @@
           "content",
           "timestamp",
           "depth"
+        ],
+        "type": "object"
+      },
+      "SchemaTurnOutlineSubagentStub": {
+        "properties": {
+          "subagentSessionId": {
+            "$ref": "#/components/schemas/SchemaSessionID"
+          }
+        },
+        "required": [
+          "subagentSessionId"
         ],
         "type": "object"
       },
