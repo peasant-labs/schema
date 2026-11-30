@@ -17,3 +17,6 @@ requiredNames:
   - row-unsafe-recorded-index-refused
   - row-missing-position-refused
   - row-negative-position-refused
+  - row-subagent-stubs-accepted
+  - row-null-subagent-stubs-refused
+  - row-subagent-stub-missing-id-refused

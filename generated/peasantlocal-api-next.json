@@ -14185,6 +14185,12 @@
           "resumeBoundary": {
             "$ref": "#/components/schemas/SchemaEarlierHistoryState"
           },
+          "subagentStubs": {
+            "items": {
+              "$ref": "#/components/schemas/SchemaTurnOutlineSubagentStub"
+            },
+            "type": "array"
+          },
           "turn": {
             "$ref": "#/components/schemas/SchemaTranscriptServedTurn"
           }

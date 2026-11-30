@@ -23,6 +23,22 @@ cases:
       kind: segment_row
       json: '{"position":0,"recordedIndexState":"present","recordedIndex":0,"displayNumber":"1","resumeBoundary":"bogus","turn":{"index":0,"role":"user","content":"hello"}}'
     expected: false
+  - name: segment-row-subagent-stubs-valid
+    classification: must-pass
+    provenance: {source: requirement, ref: "Server-resolved subagent links on TranscriptSegmentRow"}
+    mutation: {description: "Accept canonical subagentStubs and preserve them through MarshalPositionedSegment round-trip"}
+    input:
+      kind: segment_row
+      json: '{"position":0,"recordedIndexState":"present","recordedIndex":0,"displayNumber":"1a","subagentStubs":[{"subagentSessionId":"agent-a3aee4f"},{"subagentSessionId":"99d59925-36bc-424c-a789-8be54d9702ba"}],"turn":{"index":0,"role":"assistant","content":"spawned"}}'
+    expected: true
+  - name: segment-row-subagent-stubs-invalid
+    classification: must-fail
+    provenance: {source: requirement, ref: "Canonical subagentSessionId validation on TranscriptSegmentRow.SubagentStubs"}
+    mutation: {description: "Reject a malformed subagentSessionId in TranscriptSegmentRow.SubagentStubs"}
+    input:
+      kind: segment_row
+      json: '{"position":0,"recordedIndexState":"present","recordedIndex":0,"displayNumber":"1a","subagentStubs":[{"subagentSessionId":"bad/id"}],"turn":{"index":0,"role":"assistant","content":"spawned"}}'
+    expected: false
   - name: outline-valid
     classification: must-pass
     provenance: {source: requirement, ref: "Zero-blob page-1 turn outline contract"}

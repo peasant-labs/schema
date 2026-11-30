@@ -107,3 +107,21 @@ cases:
     mutation: {description: "Supply a negative served position"}
     input: {schema: row, json: '{"position":-1,"recordedIndexState":"absent","turn":{}}'}
     expected: false
+  - name: row-subagent-stubs-accepted
+    classification: must-pass
+    provenance: {source: requirement, ref: "A served row may carry server-resolved subagent links"}
+    mutation: {description: "Supply an optional subagentStubs array with a stub entry"}
+    input: {schema: row, json: '{"position":0,"recordedIndexState":"present","recordedIndex":0,"subagentStubs":[{"subagentSessionId":"agent-a3aee4f"}],"turn":{}}'}
+    expected: true
+  - name: row-null-subagent-stubs-refused
+    classification: must-fail
+    provenance: {source: requirement, ref: "Absent subagentStubs are omitted, never null"}
+    mutation: {description: "Replace omitted subagentStubs with null"}
+    input: {schema: row, json: '{"position":0,"recordedIndexState":"present","recordedIndex":0,"subagentStubs":null,"turn":{}}'}
+    expected: false
+  - name: row-subagent-stub-missing-id-refused
+    classification: must-fail
+    provenance: {source: requirement, ref: "Every subagent stub requires subagentSessionId"}
+    mutation: {description: "Supply a subagentStubs item missing subagentSessionId"}
+    input: {schema: row, json: '{"position":0,"recordedIndexState":"present","recordedIndex":0,"subagentStubs":[{}],"turn":{}}'}
+    expected: false

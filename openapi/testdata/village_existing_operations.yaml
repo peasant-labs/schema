@@ -8,11 +8,11 @@
 # must be exactly the ones listed here. Once a later version is frozen, the
 # frozen document already carries these changes, so nothing may differ until a
 # change sets against_version to the then-current version and lists itself.
-against_version: 0.48.0
+against_version: 0.49.0
 allowed_changes:
   operations:
-    # Differ only through SchemaTranscriptSegmentRow, which gains optional resumeBoundary.
+    # Differ only through SchemaTranscriptSegmentRow, which gains optional subagentStubs.
     - getTranscriptSegment
   components:
-    # Gains optional resumeBoundary on TranscriptSegmentRow for inline Codex resume provenance.
+    # Gains optional subagentStubs on TranscriptSegmentRow for server-resolved child subagent links.
     - SchemaTranscriptSegmentRow

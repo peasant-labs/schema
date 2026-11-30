@@ -10577,6 +10577,10 @@ components:
           $ref: '#/components/schemas/TranscriptRecordedIndexState'
         resumeBoundary:
           $ref: '#/components/schemas/EarlierHistoryState'
+        subagentStubs:
+          items:
+            $ref: '#/components/schemas/TurnOutlineSubagentStub'
+          type: array
         turn:
           $ref: '#/components/schemas/TranscriptServedTurn'
       required:

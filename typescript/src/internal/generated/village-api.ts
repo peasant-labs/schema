@@ -2801,6 +2801,7 @@ export interface components {
         SchemaTranscriptWindow: Schema.TranscriptWindow;
         SchemaTurnContentPart: Schema.TurnContentPart;
         SchemaTurnDetail: Schema.TurnDetail;
+        SchemaTurnOutlineSubagentStub: Schema.TurnOutlineSubagentStub;
         /**
          * Turn Part Type
          * @description Kind of one ordered turn content part: text or image

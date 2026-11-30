@@ -506,6 +506,10 @@ components:
           $ref: '#/components/schemas/TranscriptRecordedIndexState'
         resumeBoundary:
           $ref: '#/components/schemas/EarlierHistoryState'
+        subagentStubs:
+          items:
+            $ref: '#/components/schemas/TurnOutlineSubagentStub'
+          type: array
         turn:
           $ref: '#/components/schemas/TranscriptServedTurn'
       required:
@@ -527,6 +531,13 @@ components:
       - unknown
       title: Transcript Usage Presence
       type: string
+    TurnOutlineSubagentStub:
+      properties:
+        subagentSessionId:
+          $ref: '#/components/schemas/SessionID'
+      required:
+      - subagentSessionId
+      type: object
     VillageUUID:
       description: Village-side canonical lowercase UUID identifier
       examples:

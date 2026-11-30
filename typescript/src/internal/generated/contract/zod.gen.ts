@@ -4310,17 +4310,6 @@ export const zTranscriptServedTurn = z.record(z.string(), z.unknown());
 
 export type TranscriptServedTurn = z.infer<typeof zTranscriptServedTurn>;
 
-export const zTranscriptSegmentRow = z.object({
-    displayNumber: z.string().min(1).regex(/^[1-9][0-9]*[a-z]*$/).optional(),
-    position: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808),
-    recordedIndex: z.int().gte(0).lte(9007199254740991).optional(),
-    recordedIndexState: zTranscriptRecordedIndexState,
-    resumeBoundary: zEarlierHistoryState.optional(),
-    turn: zTranscriptServedTurn
-});
-
-export type TranscriptSegmentRow = z.infer<typeof zTranscriptSegmentRow>;
-
 export const zTranscriptSessionHeader = z.object({
     conversationTurnCount: z.number().refine(Number.isInteger).gte(-9223372036854775808).lte(9223372036854775808).optional(),
     durationMins: z.number().optional(),
@@ -4491,6 +4480,18 @@ export const zTurnOutlineSubagentStub = z.object({
 });
 
 export type TurnOutlineSubagentStub = z.infer<typeof zTurnOutlineSubagentStub>;
+
+export const zTranscriptSegmentRow = z.object({
+    displayNumber: z.string().min(1).regex(/^[1-9][0-9]*[a-z]*$/).optional(),
+    position: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808),
+    recordedIndex: z.int().gte(0).lte(9007199254740991).optional(),
+    recordedIndexState: zTranscriptRecordedIndexState,
+    resumeBoundary: zEarlierHistoryState.optional(),
+    subagentStubs: z.array(zTurnOutlineSubagentStub).optional(),
+    turn: zTranscriptServedTurn
+});
+
+export type TranscriptSegmentRow = z.infer<typeof zTranscriptSegmentRow>;
 
 export const zTurnOutlineRow = z.object({
     compaction: z.boolean(),
