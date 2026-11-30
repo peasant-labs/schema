@@ -36,3 +36,9 @@ requiredNames:
   - annotation-push-request-0.48.0.schema
   - peasantlocal-api-0.44.0
   - segmented-read-0.3.0
+  - types-0.59.0
+  - village-api-0.49.0
+  - publish-request-0.49.0.schema
+  - annotation-push-request-0.49.0.schema
+  - peasantlocal-api-0.45.0
+  - segmented-read-0.4.0
