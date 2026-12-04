@@ -250,7 +250,7 @@ enums:
       - {name: KiroCrew, value: "kiro-crew"}
       - {name: AntigravityCLI, value: "antigravity-cli"}
       - {name: AntigravityIDE, value: "antigravity-ide"}
-    all_values: ["claude-code", "gemini-cli", "codex", "opencode", "cursor", "strike", "pi"]
+    all_values: ["claude-code", "gemini-cli", "codex", "opencode", "cursor", "strike", "pi", "antigravity-cli"]
   - name: InsightKind
     all_name: AllInsightKinds
     members:
