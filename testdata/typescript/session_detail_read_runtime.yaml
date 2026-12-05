@@ -19,6 +19,9 @@ required_names:
   - teammate-absent
   - teammate-explicit-null
   - teammate-invalid-evidence
+  - local-read-additions-preserved
+  - medians-explicit-null
+  - title-invalid-type
 
 cases:
   - name: teammate-preserved
@@ -35,3 +38,24 @@ cases:
   - name: teammate-invalid-evidence
     message: '{"type":"session_detail","data":{"id":"ses_teammate","harness":"claude-code","startTime":"2026-09-08T00:00:00Z","endTime":"2026-09-08T00:01:00Z","durationMins":1,"totalTokens":9,"tokensIn":3,"tokensOut":6,"turnCount":1,"toolCallCount":0,"turns":[{"index":0,"role":"user","content":"hello","timestamp":"2026-09-08T00:00:00Z","depth":0}],"parentSessionId":"ses_root","teammate":{"team":"review-crew","name":"parser-reviewer","evidence":"native_typed"}}}'
     expected: {valid: false, error_contains: "native_dynamic_workflow"}
+  - name: local-read-additions-preserved
+    message: '{"type":"session_detail","data":{"id":"ses_teammate","harness":"claude-code","startTime":"2026-09-08T00:00:00Z","endTime":"2026-09-08T00:01:00Z","durationMins":1,"totalTokens":9,"tokensIn":3,"tokensOut":6,"turnCount":1,"toolCallCount":0,"turns":[{"index":0,"role":"user","content":"hello","timestamp":"2026-09-08T00:00:00Z","depth":0}],"parentSessionId":"ses_root","adapterVersion":31,"medians":{"retryShare":0.12,"specQualityScore":0.85,"withinSessionReverts":1},"owner":{"kind":"local","username":"alice"},"relationshipNavigation":[],"revision":"rev-7","teammate":{"team":"review-crew","name":"parser-reviewer","evidence":"native_dynamic_workflow"},"title":"Custom Renamed Auth Fix"}}'
+    expected:
+      valid: true
+      fields:
+        adapterVersion: 31
+        medians: {retryShare: 0.12, specQualityScore: 0.85, withinSessionReverts: 1}
+        owner: {kind: local, username: alice}
+        relationshipNavigation: []
+        revision: "rev-7"
+        teammate: {team: review-crew, name: parser-reviewer, evidence: native_dynamic_workflow}
+        title: "Custom Renamed Auth Fix"
+  - name: medians-explicit-null
+    message: '{"type":"session_detail","data":{"id":"ses_teammate","harness":"claude-code","startTime":"2026-09-08T00:00:00Z","endTime":"2026-09-08T00:01:00Z","durationMins":1,"totalTokens":9,"tokensIn":3,"tokensOut":6,"turnCount":1,"toolCallCount":0,"turns":[{"index":0,"role":"user","content":"hello","timestamp":"2026-09-08T00:00:00Z","depth":0}],"parentSessionId":"ses_root","medians":null}}'
+    expected:
+      valid: true
+      nulls: [medians]
+      absent: [title, revision, adapterVersion, owner, relationshipNavigation, teammate]
+  - name: title-invalid-type
+    message: '{"type":"session_detail","data":{"id":"ses_teammate","harness":"claude-code","startTime":"2026-09-08T00:00:00Z","endTime":"2026-09-08T00:01:00Z","durationMins":1,"totalTokens":9,"tokensIn":3,"tokensOut":6,"turnCount":1,"toolCallCount":0,"turns":[{"index":0,"role":"user","content":"hello","timestamp":"2026-09-08T00:00:00Z","depth":0}],"parentSessionId":"ses_root","title":123}}'
+    expected: {valid: false, error_contains: "string"}
