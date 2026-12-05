@@ -4,6 +4,7 @@ import test from "node:test";
 
 import { parse } from "yaml";
 import * as schema from "../dist/index.js";
+import { zSessionDetailPayload, zSessionDetailReadPayload } from "../dist/internal/generated/contract/zod.gen.js";
 
 // A session_detail read carries the optional teammate identity beside the
 // durable detail. The hand-written read normalization must preserve it, and it
@@ -22,6 +23,21 @@ assert.equal(typeof fixture.session_id, "string");
 assert.ok(Array.isArray(fixture.cases) && fixture.cases.length > 0, "cases must be a non-empty sequence");
 assert.equal(new Set(fixture.cases.map((row) => row.name)).size, fixture.cases.length, "case names must be unique");
 assert.deepEqual(new Set(fixture.cases.map((row) => row.name)), new Set(fixture.required_names), "every named case must exist");
+
+test("parseSessionDetailReadPayloadValue accounts for every SessionDetailReadPayload local addition", () => {
+  const diffKeys = Object.keys(zSessionDetailReadPayload.shape)
+    .filter((key) => !Object.hasOwn(zSessionDetailPayload.shape, key))
+    .sort();
+  assert.deepEqual(diffKeys, [
+    "adapterVersion",
+    "medians",
+    "owner",
+    "relationshipNavigation",
+    "revision",
+    "teammate",
+    "title",
+  ]);
+});
 
 for (const row of fixture.cases) {
   test(`session detail read carries the teammate identity: ${row.name}`, () => {
@@ -52,6 +68,18 @@ for (const row of fixture.cases) {
       assert.equal(data.teammate, null, `${row.name} changed an own null teammate`);
       return;
     }
-    assert.deepEqual(data.teammate, expected.teammate, `${row.name} lost or changed the teammate identity`);
+    if (expected.teammate !== undefined) {
+      assert.deepEqual(data.teammate, expected.teammate, `${row.name} lost or changed the teammate identity`);
+    }
+    for (const [key, want] of Object.entries(expected.fields ?? {})) {
+      assert.deepEqual(data[key], want, `${row.name} lost or changed local read field ${key}`);
+    }
+    for (const key of expected.nulls ?? []) {
+      assert.equal(Object.hasOwn(data, key), true, `${row.name} dropped own null field ${key}`);
+      assert.equal(data[key], null, `${row.name} changed own null field ${key}`);
+    }
+    for (const key of expected.absent ?? []) {
+      assert.equal(Object.hasOwn(data, key), false, `${row.name} fabricated omitted field ${key}`);
+    }
   });
 }
