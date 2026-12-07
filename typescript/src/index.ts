@@ -542,6 +542,16 @@ function rejectWireAliases(value: unknown, descriptor: WireAliasShape | string):
   }
 }
 
+const SESSION_DETAIL_READ_ADDITIONS = [
+  "adapterVersion",
+  "medians",
+  "owner",
+  "relationshipNavigation",
+  "revision",
+  "teammate",
+  "title",
+] as const;
+
 function parseSessionDetailReadPayloadValue(value: unknown): import("./internal/generated/contract/zod.gen.js").SessionDetailReadPayload {
   rejectExplicitNullEvidence(value);
   if (!isRecord(value)) failSemantic("session detail read payload is not an object");
@@ -549,13 +559,18 @@ function parseSessionDetailReadPayloadValue(value: unknown): import("./internal/
   // durable parser, which refuses unknown members, then restore each one the
   // incoming value carries as an OWN property: absence stays absent and an own
   // null stays null, so a fixture cannot be satisfied by truthiness alone.
-  const durable = {...value}; delete durable.relationshipNavigation; delete durable.teammate;
+  const durable: Record<string, unknown> = {...value};
+  for (const key of SESSION_DETAIL_READ_ADDITIONS) {
+    delete durable[key];
+  }
   const normalized = parseSessionDetailPayloadValue(durable);
-  return zSessionDetailReadPayload.parse({
-    ...normalized,
-    ...(Object.hasOwn(value, "relationshipNavigation") ? {relationshipNavigation: value.relationshipNavigation} : {}),
-    ...(Object.hasOwn(value, "teammate") ? {teammate: value.teammate} : {}),
-  });
+  const restored: Record<string, unknown> = {...normalized};
+  for (const key of SESSION_DETAIL_READ_ADDITIONS) {
+    if (Object.hasOwn(value, key)) {
+      restored[key] = value[key];
+    }
+  }
+  return zSessionDetailReadPayload.parse(restored);
 }
 
 function validateRelationships(payload: Detail): void {
