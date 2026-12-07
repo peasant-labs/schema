@@ -3,6 +3,10 @@
 All notable changes to the `github.com/peasant-labs/schema` contract module are
 documented here. This project adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.68.1
+
+- preserve local read fields in parseSessionDetailReadPayloadValue (#324)
+
 ## 0.68.0
 
 - add optional subagentStubs to positioned transcript segment rows (#318)
