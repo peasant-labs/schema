@@ -1,6 +1,6 @@
 base_detail: '{"id":"11111111-1111-4111-8111-111111111111","harness":"claude-code","startTime":"2026-01-01T00:00:00Z","endTime":"2026-01-01T00:00:00Z","durationMins":0,"totalTokens":0,"tokensIn":0,"tokensOut":0,"turnCount":0,"toolCallCount":0,"turns":[],"diagnostics":{"partial":true}}'
 base_record: '{"sourceRef":"source-0","recordIndex":2,"position":4,"pointer":"","namespace":"record","kind":"future_kind","payload":"{\"type\":\"future_kind\",\"secret\":\"[REDACTED]\",\"big\":9007199254740993}"}'
-required_harnesses: [claude-code, codex, cursor, strike, opencode, pi, gemini-cli]
+required_harnesses: [claude-code, codex, cursor, strike, opencode, pi, gemini-cli, antigravity-cli]
 required_names:
   - absent_legacy
   - claude_code
@@ -10,6 +10,7 @@ required_names:
   - opencode
   - pi
   - gemini_cli
+  - antigravity_cli
   - unknown_block
   - future_kind_open
   - extra_known_fields
@@ -93,6 +94,9 @@ cases:
   - <<: *valid
     name: gemini_cli
     input: {harness: gemini-cli}
+  - <<: *valid
+    name: antigravity_cli
+    input: {harness: antigravity-cli}
   - <<: *valid
     name: absent_legacy
     input: {drop_retention: true, drop_diagnostics: true}

@@ -360,7 +360,7 @@ const (
 // harvest is owned by that build's adapter registry, not by this module.
 var AllHarnesses = []Harness{
 	HarnessClaudeCode, HarnessGeminiCLI, HarnessCodex, HarnessOpenCode, HarnessCursor,
-	HarnessStrike, HarnessPi,
+	HarnessStrike, HarnessPi, HarnessAntigravityCLI,
 }
 
 // Harnesses returns every harness value the contract recognises: the known

@@ -752,7 +752,7 @@ export type Harness = (typeof Harness)[keyof typeof Harness];
  * Peasant build's adapter registry owns which harnesses it can harvest. Every
  * Harness member remains individually valid and accepted by isHarness.
  */
-export const AllHarnesses = /*#__PURE__*/ Object.freeze([Harness.ClaudeCode, Harness.GeminiCLI, Harness.Codex, Harness.OpenCode, Harness.Cursor, Harness.Strike, Harness.Pi]) as readonly Harness[];
+export const AllHarnesses = /*#__PURE__*/ Object.freeze([Harness.ClaudeCode, Harness.GeminiCLI, Harness.Codex, Harness.OpenCode, Harness.Cursor, Harness.Strike, Harness.Pi, Harness.AntigravityCLI]) as readonly Harness[];
 export function isHarness(value: unknown): value is Harness {
   return zHarness.safeParse(value).success;
 }
