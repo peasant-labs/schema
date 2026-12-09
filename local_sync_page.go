@@ -28,14 +28,17 @@ func (LocalSyncPublicationFilter) JSONSchema() (jsonschema.Schema, error) {
 }
 
 // LocalSyncSessionsQuery is the sync resource's query. The omitted view is
-// Home: it serves the same bounded offset page as view=home. An explicit
-// grouped or project-options read keeps its legacy envelope and refuses paging
-// fields. pageToken is retained only so an old client receives an actionable
-// refusal; no reader consumes a token.
+// Home: it serves the same bounded offset page as view=home, sized by maxItems.
+// A grouped read is an offset page of top-level units, chosen by page and sized
+// by perPage, the same two fields the helper member read takes; it refuses
+// maxItems and the root filters. A project-options read is not paged and
+// refuses every paging and filter field. pageToken is retained only so an old
+// client receives an actionable refusal; no reader consumes a token.
 type LocalSyncSessionsQuery struct {
 	View            string                      `query:"view" enum:"grouped,home,project-options" description:"Omit for the Home offset page; grouped retains helper groups; home selects forward pages; project-options selects metadata-only root projects"`
 	MaxItems        *int                        `query:"maxItems" nullable:"false" minimum:"0" default:"25" description:"Home only: omitted or zero defaults to 25; 25, 50, and 100 are accepted; 26, 101, and negative values are refused"`
-	Page            *int                        `query:"page" nullable:"false" minimum:"1" description:"Home only: one-based page number; omitted defaults to 1"`
+	Page            *int                        `query:"page" nullable:"false" minimum:"1" description:"Home and grouped: one-based page number; omitted defaults to 1"`
+	PerPage         *PageSize                   `query:"perPage" nullable:"false" description:"Grouped only: top-level units per page, 25, 50, or 100; omitted defaults to 25; zero and any other value are refused"`
 	PageToken       *string                     `query:"pageToken" nullable:"false" maxLength:"4096" description:"Home only: retired continuation; omitted or empty is absent; a nonempty value is refused so an old client can recover"`
 	ParentSessionID *string                     `query:"parentSessionId" nullable:"false" minLength:"1"`
 	ProjectHash     *ProjectHash                `query:"projectHash" nullable:"false"`
@@ -59,6 +62,12 @@ func (q LocalSyncSessionsQuery) Home() bool {
 	return q.View == "" || localSyncSessionsView(q.View) == localSyncSessionsViewHome
 }
 
+// Grouped reports whether the query selects the grouped read, which keeps
+// helper groups and their member scopes.
+func (q LocalSyncSessionsQuery) Grouped() bool {
+	return localSyncSessionsView(q.View) == localSyncSessionsViewGrouped
+}
+
 // HasPageToken reports whether a non-empty retired continuation was supplied.
 // An empty pageToken is absent, exactly as an omitted one is.
 func (q LocalSyncSessionsQuery) HasPageToken() bool { return q.PageToken != nil && *q.PageToken != "" }
@@ -75,8 +84,21 @@ func (q LocalSyncSessionsQuery) Validate() error {
 	if q.HasPageToken() {
 		return syncPageError("LocalSyncSessionsQuery", "pageToken is retired; no reader consumes a continuation token; omit pageToken and request the one-based page instead")
 	}
-	if !q.Home() && (q.MaxItems != nil || q.Page != nil || q.ParentSessionID != nil || q.ProjectHash != nil || q.Publication != nil) {
-		return syncPageError("LocalSyncSessionsQuery", "paging or root filters require view=home or an omitted view; remove them for grouped or project-options reads")
+	rootFields := q.MaxItems != nil || q.ParentSessionID != nil || q.ProjectHash != nil || q.Publication != nil
+	switch {
+	case q.Grouped():
+		if rootFields {
+			return syncPageError("LocalSyncSessionsQuery", "maxItems, parentSessionId, projectHash, and publication require view=home or an omitted view; a grouped read takes only page and perPage, so remove them")
+		}
+	case !q.Home():
+		if rootFields || q.Page != nil || q.PerPage != nil {
+			return syncPageError("LocalSyncSessionsQuery", "paging or root filters require view=home or an omitted view; a project-options read is not paged, so remove them")
+		}
+	case q.PerPage != nil:
+		return syncPageError("LocalSyncSessionsQuery", "perPage requires view=grouped; a Home read sizes its page with maxItems, so send maxItems instead")
+	}
+	if q.PerPage != nil && !q.PerPage.IsValid() {
+		return syncPageError("LocalSyncSessionsQuery", "perPage is outside the closed set; use 25, 50, or 100, or omit it for the default of 25")
 	}
 	if q.MaxItems != nil {
 		if *q.MaxItems < 0 {
@@ -108,11 +130,18 @@ func (q LocalSyncSessionsQuery) Validate() error {
 	return nil
 }
 
-// EffectivePageSize applies the Home transport's default after validation. An
-// omitted or zero maxItems maps to 25; any other value is re-parsed through the
-// constructor and its error is returned, so an unvalidated non-member can never
-// silently become page size zero.
+// EffectivePageSize applies the read's page-size default after validation. A
+// grouped read is sized by perPage, and an omitted perPage maps to 25. Every
+// other read is sized by maxItems, and an omitted or zero maxItems maps to 25.
+// A present value is re-parsed through the constructor and its error is
+// returned, so an unvalidated non-member can never silently become a page size.
 func (q LocalSyncSessionsQuery) EffectivePageSize() (PageSize, error) {
+	if q.Grouped() {
+		if q.PerPage == nil {
+			return PageSize25, nil
+		}
+		return NewPageSize(int(*q.PerPage))
+	}
 	if q.MaxItems == nil || *q.MaxItems == 0 {
 		return PageSize25, nil
 	}
@@ -133,7 +162,7 @@ func ParseLocalSyncSessionsQuery(values url.Values) (LocalSyncSessionsQuery, err
 	var q LocalSyncSessionsQuery
 	for name, entries := range values {
 		switch name {
-		case "view", "maxItems", "page", "pageToken", "parentSessionId", "projectHash", "publication":
+		case "view", "maxItems", "page", "perPage", "pageToken", "parentSessionId", "projectHash", "publication":
 			if len(entries) != 1 {
 				return q, syncPageError("ParseLocalSyncSessionsQuery", name+" is repeated; supply it once so no page is chosen ambiguously")
 			}
@@ -153,6 +182,17 @@ func ParseLocalSyncSessionsQuery(values url.Values) (LocalSyncSessionsQuery, err
 			return q, syncPageError("ParseLocalSyncSessionsQuery", "page is malformed; supply a one-based integer, or omit it for the first page")
 		}
 		q.Page = &n
+	}
+	if raw, ok := values["perPage"]; ok {
+		n, err := strconv.Atoi(raw[0])
+		if err != nil {
+			return q, syncPageError("ParseLocalSyncSessionsQuery", "perPage is malformed; supply 25, 50, or 100, or omit it for the default of 25")
+		}
+		size, err := NewPageSize(n)
+		if err != nil {
+			return q, syncPageError("ParseLocalSyncSessionsQuery", "perPage is outside the closed set; use 25, 50, or 100, or omit it for the default of 25")
+		}
+		q.PerPage = &size
 	}
 	if raw, ok := values["pageToken"]; ok {
 		token := raw[0]

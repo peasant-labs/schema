@@ -1,4 +1,4 @@
-required_names: [legacy, grouped, project-options, defaults, zero-default, positive-cap, accept-50, reject-oversized, children, child-project-refused, child-all-refused, empty-parent, reject-negative, malformed-max, repeated-max, repeated-token, token-with-page, oversized-token, omitted-view-is-home, empty-token-absent, options-filter-refused, unknown-view, unknown-filter, malformed-project, continuation, reject-26, grouped-max-refused, token-4096-alone, options-max-refused, reject-page-zero, reject-page-malformed]
+required_names: [legacy, grouped, project-options, defaults, zero-default, positive-cap, accept-50, reject-oversized, children, child-project-refused, child-all-refused, empty-parent, reject-negative, malformed-max, repeated-max, repeated-token, token-with-page, oversized-token, omitted-view-is-home, empty-token-absent, options-filter-refused, unknown-view, unknown-filter, malformed-project, continuation, reject-26, grouped-max-refused, token-4096-alone, options-max-refused, reject-page-zero, reject-page-malformed, grouped-paged, grouped-per-page-100, grouped-per-page-zero-refused, grouped-per-page-26-refused, grouped-per-page-malformed, repeated-per-page, grouped-page-zero-refused, grouped-page-malformed, grouped-parent-refused, grouped-project-refused, grouped-publication-refused, home-per-page-refused, omitted-view-per-page-refused, options-page-refused, options-per-page-refused]
 cases:
   - name: legacy
     input: {query: ""}
@@ -8,10 +8,10 @@ cases:
     mutation: {description: "an omitted view is Home and defaults to page one of twenty-five rows"}
   - name: grouped
     input: {query: "view=grouped"}
-    expected: {valid: true}
+    expected: {valid: true, per_page: 25, page: 1}
     classification: must-pass
     provenance: {source: requirement, ref: "grouped sync compatibility"}
-    mutation: {description: "retain shipped grouped view"}
+    mutation: {description: "an unpaged grouped read is the first page of twenty-five units"}
   - name: project-options
     input: {query: "view=project-options"}
     expected: {valid: true}
@@ -160,8 +160,8 @@ cases:
     input: {query: "view=grouped&maxItems=25"}
     expected: {valid: false, error_contains: "require view=home"}
     classification: must-fail
-    provenance: {source: requirement, ref: "grouped reads keep their legacy envelope"}
-    mutation: {description: "paging fields are refused on the grouped read"}
+    provenance: {source: requirement, ref: "a grouped read is sized by perPage, not maxItems"}
+    mutation: {description: "the Home page size is refused on the grouped read"}
   - name: token-4096-alone
     input: {query: "view=home", token_bytes: 4096}
     expected: {valid: false, error_contains: retired}
@@ -186,3 +186,93 @@ cases:
     classification: must-fail
     provenance: {source: boundary, ref: "integer page number"}
     mutation: {description: "a noninteger page number is refused"}
+  - name: grouped-paged
+    input: {query: "view=grouped&page=2&perPage=25"}
+    expected: {valid: true, per_page: 25, page: 2}
+    classification: must-pass
+    provenance: {source: bug, ref: "peasant-labs/peasant#1319 the share chooser follows the grouped pager past the first page"}
+    mutation: {description: "a grouped read names a later page and its size"}
+  - name: grouped-per-page-100
+    input: {query: "view=grouped&page=1&perPage=100"}
+    expected: {valid: true, per_page: 100, page: 1}
+    classification: must-pass
+    provenance: {source: boundary, ref: "largest grouped page size"}
+    mutation: {description: "the largest member of the closed page-size set sizes a grouped page"}
+  - name: grouped-per-page-zero-refused
+    input: {query: "view=grouped&perPage=0"}
+    expected: {valid: false, error_contains: "perPage is outside the closed set"}
+    classification: must-fail
+    provenance: {source: boundary, ref: "zero is not a page size"}
+    mutation: {description: "zero perPage is refused, unlike the Home zero maxItems default"}
+  - name: grouped-per-page-26-refused
+    input: {query: "view=grouped&perPage=26"}
+    expected: {valid: false, error_contains: "perPage is outside the closed set"}
+    classification: must-fail
+    provenance: {source: boundary, ref: "closed page sizes"}
+    mutation: {description: "a non-member perPage is refused rather than clamped"}
+  - name: grouped-per-page-malformed
+    input: {query: "view=grouped&perPage=many"}
+    expected: {valid: false, error_contains: "perPage is malformed"}
+    classification: must-fail
+    provenance: {source: boundary, ref: "integer page size"}
+    mutation: {description: "a noninteger perPage is refused"}
+  - name: repeated-per-page
+    input: {query: "view=grouped&perPage=25&perPage=50"}
+    expected: {valid: false, error_contains: "perPage is repeated"}
+    classification: must-fail
+    provenance: {source: boundary, ref: "ambiguous repeated page size"}
+    mutation: {description: "two perPage values cannot choose one page"}
+  - name: grouped-page-zero-refused
+    input: {query: "view=grouped&page=0"}
+    expected: {valid: false, error_contains: "below one"}
+    classification: must-fail
+    provenance: {source: boundary, ref: "one-based grouped page number"}
+    mutation: {description: "grouped page zero is refused rather than clamped"}
+  - name: grouped-page-malformed
+    input: {query: "view=grouped&page=two"}
+    expected: {valid: false, error_contains: "page is malformed"}
+    classification: must-fail
+    provenance: {source: boundary, ref: "integer grouped page number"}
+    mutation: {description: "a noninteger grouped page number is refused"}
+  - name: grouped-parent-refused
+    input: {query: "view=grouped&parentSessionId=parent"}
+    expected: {valid: false, error_contains: "require view=home"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "child pages are a Home read"}
+    mutation: {description: "a parent filter is refused on the grouped read"}
+  - name: grouped-project-refused
+    input: {query: "view=grouped&projectHash=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+    expected: {valid: false, error_contains: "require view=home"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "root filters are a Home read"}
+    mutation: {description: "a root project filter is refused on the grouped read"}
+  - name: grouped-publication-refused
+    input: {query: "view=grouped&page=2&publication=all"}
+    expected: {valid: false, error_contains: "require view=home"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "root filters are a Home read"}
+    mutation: {description: "an explicit publication filter is refused on a paged grouped read"}
+  - name: home-per-page-refused
+    input: {query: "view=home&perPage=25"}
+    expected: {valid: false, error_contains: "perPage requires view=grouped"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "a Home page is sized by maxItems"}
+    mutation: {description: "the grouped page size is refused on an explicit Home read"}
+  - name: omitted-view-per-page-refused
+    input: {query: "perPage=50"}
+    expected: {valid: false, error_contains: "perPage requires view=grouped"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "the omitted view is Home"}
+    mutation: {description: "the grouped page size is refused when the view is omitted"}
+  - name: options-page-refused
+    input: {query: "view=project-options&page=2"}
+    expected: {valid: false, error_contains: "require view=home"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "metadata-only project picker"}
+    mutation: {description: "a page number is refused on project-options"}
+  - name: options-per-page-refused
+    input: {query: "view=project-options&perPage=25"}
+    expected: {valid: false, error_contains: "require view=home"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "metadata-only project picker"}
+    mutation: {description: "a grouped page size is refused on project-options"}
