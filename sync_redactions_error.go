@@ -9,13 +9,16 @@ import (
 // field of the shared LocalErrorResponse body, whose code stays an open string
 // for every other local route.
 //
-// On this route the code is a closed set, not a free-form token. The publish
-// popup chooses its line by the code, never by the message: that is how it
-// tells a session too big to publish from one that needs a re-index.
-// A code the server sends and the client does not know would fall back to a
-// generic failure, so a new code is a contract change that ships to both sides
-// in one release. Each code answers with exactly one HTTP status, and the Local
-// API document derives the route's error statuses from HTTPStatus.
+// On this route the code of a refused scan is a closed set, not a free-form
+// token. The publish popup chooses its line by the code, never by the message:
+// that is how it tells a session too big to publish from one that needs a
+// re-index. A new code is therefore a contract change that ships to both sides
+// in one release. The body's code field stays a string, so a client parses it
+// against AllSyncRedactionsErrorCodes and reads a code it does not know as a
+// generic failure. Each code answers with exactly one HTTP status, and the
+// Local API document derives the route's error statuses from HTTPStatus. A
+// request refused before any scan (400) and a server with no store (503) carry
+// no code from this set.
 type SyncRedactionsErrorCode string
 
 const (

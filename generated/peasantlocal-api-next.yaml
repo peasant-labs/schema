@@ -2365,11 +2365,14 @@ paths:
         the server does not offer is refused. A refused scan answers with the shared
         local error body: 404 when no stored session has the id, 422 when the session
         exists but cannot be published as stored, and 500 when the scan could not
-        run. On this route the error code is a closed set, SyncRedactionsErrorCode,
+        run. These refusals carry a code from the closed SyncRedactionsErrorCode set,
         not a free-form token: the publish popup chooses its line by the code, never
-        by the message, so a code the client does not know reads as a generic failure,
-        and a new code is a contract change that reaches the server and the client
-        in one release.'
+        by the message, so a new code is a contract change that reaches the server
+        and the client in one release. The body''s code field stays a string, so a
+        client parses it against the set and reads a code it does not know as a generic
+        failure. A request refused before any scan, for a missing session_id or a
+        level the server does not offer, answers 400, and a server with no store answers
+        503; neither carries a code from this set.'
       operationId: getSyncRedactions
       parameters:
       - description: Local session to scan

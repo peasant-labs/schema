@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"reflect"
+	"sort"
 	"strings"
 
 	schema "github.com/peasant-labs/schema"
@@ -912,6 +913,35 @@ func addLocalOperations(r *openapi31.Reflector, operations []localOperationSpec)
 		}
 	}
 	return nil
+}
+
+// statusedErrorCode is a closed error-code set whose every member answers with
+// one HTTP status.
+type statusedErrorCode interface {
+	~string
+	HTTPStatus() int
+}
+
+// withErrorCodes declares a route's error statuses from the codes it can
+// answer. Each code carries its own status through HTTPStatus, so a route
+// cannot place a code under a status the code does not answer with. Every
+// status answers with body. The codes of one status keep the order given.
+func withErrorCodes[C statusedErrorCode](op localOperationSpec, body interface{}, summaries map[int]string, codes ...C) localOperationSpec {
+	byStatus := map[int][]string{}
+	for _, code := range codes {
+		status := code.HTTPStatus()
+		byStatus[status] = append(byStatus[status], string(code))
+	}
+	statuses := make([]int, 0, len(byStatus))
+	for status := range byStatus {
+		statuses = append(statuses, status)
+	}
+	sort.Ints(statuses)
+	op.errorStatuses = statuses
+	op.errorCodes = byStatus
+	op.errorSummaries = summaries
+	op.errorResponse = body
+	return op
 }
 
 // checkErrorCodes fails when errorCodes and errorStatuses disagree, when a
