@@ -1,8 +1,11 @@
 package schema_test
 
 import (
+	"bytes"
 	_ "embed"
 	"encoding/json"
+	"io"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -39,8 +42,17 @@ type annotationIdentityRevisionFixtures struct {
 func loadAnnotationIdentityRevisionFixtures(t *testing.T) annotationIdentityRevisionFixtures {
 	t.Helper()
 	var f annotationIdentityRevisionFixtures
-	if err := yaml.Unmarshal(annotationIdentityRevisionFixtureYAML, &f); err != nil {
+	decoder := yaml.NewDecoder(bytes.NewReader(annotationIdentityRevisionFixtureYAML))
+	decoder.KnownFields(true)
+	if err := decoder.Decode(&f); err != nil {
 		t.Fatalf("load annotation identity revision fixtures: %v", err)
+	}
+	var trailing any
+	if err := decoder.Decode(&trailing); err != io.EOF {
+		if err != nil {
+			t.Fatalf("load annotation identity revision fixtures: %v", err)
+		}
+		t.Fatal("load annotation identity revision fixtures: multiple YAML documents are not allowed")
 	}
 	assertcase.RequireMin(t, f.Revisions, 4)
 	assertcase.RequireValid(t, f.Revisions)
@@ -71,8 +83,8 @@ func TestPullTranscriptInfoAnnotationIdentityRevision(t *testing.T) {
 			if (err == nil) != c.Expected.Valid {
 				t.Fatalf("valid=%v error=%v", err == nil, err)
 			}
-			if err != nil && !strings.Contains(err.Error(), "annotationIdentityRevision") {
-				t.Fatalf("error does not name annotationIdentityRevision: %v", err)
+			if err != nil && (!strings.Contains(err.Error(), "annotationIdentityRevision") || !strings.Contains(err.Error(), "negative")) {
+				t.Fatalf("error does not name annotationIdentityRevision as negative: %v", err)
 			}
 			data, marshalErr := json.Marshal(info)
 			if marshalErr != nil {
@@ -96,8 +108,14 @@ func TestPullTranscriptInfoAnnotationIdentityRevision(t *testing.T) {
 				}
 				return
 			}
-			if decoded.AnnotationIdentityRevision == nil || *decoded.AnnotationIdentityRevision != *c.Expected.Value {
-				t.Fatalf("decoded revision %v, want %d", decoded.AnnotationIdentityRevision, *c.Expected.Value)
+			if c.Expected.Value == nil {
+				t.Fatal("fixture case pairs present true with a null value; give the case the served number")
+			}
+			if decoded.AnnotationIdentityRevision == nil {
+				t.Fatalf("decoded revision nil, want %d", *c.Expected.Value)
+			}
+			if *decoded.AnnotationIdentityRevision != *c.Expected.Value {
+				t.Fatalf("decoded revision %d, want %d", *decoded.AnnotationIdentityRevision, *c.Expected.Value)
 			}
 		})
 	}
@@ -147,6 +165,57 @@ func TestPullTranscriptInfoExactFields(t *testing.T) {
 	}
 	assertSameStrings(t, "PullTranscriptInfo fields always sent", fields.Required, mapKeysAny(minimalKeys))
 	assertSameStrings(t, "PullTranscriptInfo fields when set", append(append([]string{}, fields.Required...), fields.Optional...), mapKeysAny(fullKeys))
+
+	// Reflect over the struct so a future field cannot slip past the pin:
+	// every json field name must be classified by the fixture, required
+	// exactly when its tag carries no omitempty, optional exactly when it does.
+	typ := reflect.TypeOf(schema.PullTranscriptInfo{})
+	var structRequired, structOptional []string
+	for i := 0; i < typ.NumField(); i++ {
+		field := typ.Field(i)
+		tag := field.Tag.Get("json")
+		if tag == "" || tag == "-" {
+			t.Fatalf("PullTranscriptInfo field %s carries no json name to pin", field.Name)
+		}
+		parts := strings.Split(tag, ",")
+		name := parts[0]
+		if name == "" {
+			name = field.Name
+		}
+		omitempty := false
+		for _, opt := range parts[1:] {
+			if opt == "omitempty" {
+				omitempty = true
+			}
+		}
+		if omitempty {
+			structOptional = append(structOptional, name)
+		} else {
+			structRequired = append(structRequired, name)
+		}
+	}
+	assertSameStrings(t, "PullTranscriptInfo struct json fields without omitempty", fields.Required, structRequired)
+	assertSameStrings(t, "PullTranscriptInfo struct json fields with omitempty", fields.Optional, structOptional)
+	assertSameStrings(t, "PullTranscriptInfo struct json fields, every field classified", append(append([]string{}, fields.Required...), fields.Optional...), append(append([]string{}, structRequired...), structOptional...))
+}
+
+// TestPullTranscriptInfoExplicitNullRevisionDecodesToNil pins the Go-side
+// read of an explicit JSON null: encoding/json decodes it to a nil pointer,
+// indistinguishable from an omitted field, and Validate accepts it. The
+// generated schema no longer permits null on the wire (nullable false);
+// this pins only the Go decode behavior for bytes already in hand.
+func TestPullTranscriptInfoExplicitNullRevisionDecodesToNil(t *testing.T) {
+	raw := []byte(`{"transcriptId":"99d59925-36bc-424c-a789-8be54d9702ba","owner":{"kind":"anonymous"},"visibility":"group","publishedAt":1,"updatedAt":1,"annotationCount":0,"annotationIdentityRevision":null}`)
+	var info schema.PullTranscriptInfo
+	if err := json.Unmarshal(raw, &info); err != nil {
+		t.Fatalf("unmarshal explicit-null revision: %v", err)
+	}
+	if info.AnnotationIdentityRevision != nil {
+		t.Fatalf("an explicit null decoded to %d, want nil", *info.AnnotationIdentityRevision)
+	}
+	if err := info.Validate(); err != nil {
+		t.Fatalf("an explicit-null revision is refused Go-side: %v", err)
+	}
 }
 
 // TestLegacyPullDropsAnnotationIdentityRevision requires the frozen 0.2.0

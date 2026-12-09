@@ -19,25 +19,25 @@ revisions:
       expected: {valid: true, present: true, value: 0}
       classification: must-pass
       provenance: {source: boundary, ref: annotationIdentityRevision}
-      mutation: {description: serves revision 0, a legitimate value distinct from an absent field}
+      mutation: {description: "serves revision 0, a legitimate value distinct from an absent field"}
     - name: served-positive
       input: {revision: 7}
       expected: {valid: true, present: true, value: 7}
       classification: must-pass
       provenance: {source: requirement, ref: annotationIdentityRevision}
-      mutation: {description: serves a positive revision a client compares only for equality against its stored value}
+      mutation: {description: "serves a positive revision a client compares only for equality against its stored value"}
     - name: absent-unknown
       input: {revision: null}
       expected: {valid: true, present: false}
       classification: must-pass
       provenance: {source: requirement, ref: annotationIdentityRevision}
-      mutation: {description: omits the revision, so the JSON key is absent and the decoded pointer is nil}
+      mutation: {description: "omits the revision, so the JSON key is absent and the decoded pointer is nil"}
     - name: negative-refused
       input: {revision: -1}
       expected: {valid: false, present: true, value: -1}
       classification: must-fail
       provenance: {source: boundary, ref: annotationIdentityRevision}
-      mutation: {description: replaces a nonnegative revision with -1, which Validate refuses}
+      mutation: {description: "replaces a nonnegative revision with -1, which Validate refuses"}
 
 required_names:
   revisions: [served-zero, served-positive, absent-unknown, negative-refused]

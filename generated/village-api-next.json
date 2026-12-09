@@ -17589,17 +17589,8 @@
             "type": "integer"
           },
           "annotationIdentityRevision": {
-            "anyOf": [
-              {
-                "type": [
-                  "null",
-                  "integer"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "minimum": 0,
+            "type": "integer"
           },
           "contentHash": {
             "type": "string"

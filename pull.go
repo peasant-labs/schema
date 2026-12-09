@@ -101,8 +101,13 @@ type PullTranscriptInfo struct {
 	// not serve it, or a server that does not yet know it) is distinguishable
 	// from a legitimate served 0: absent means unknown and must fail closed,
 	// by treating the stored view as stale, rather than compare equal to any
-	// stored revision. Negative values are invalid.
-	AnnotationIdentityRevision *int64 `json:"annotationIdentityRevision,omitempty"`
+	// stored revision. Negative values are invalid. The counter starts at 0
+	// and must never reset or reuse a previous value: a reset could land on
+	// the exact value a client already stored and falsely compare equal.
+	// Bumps track transcript-level identity and visibility changes, not
+	// per-viewer resolution: the same counter is served to every viewer,
+	// regardless of which annotation authors that viewer may see.
+	AnnotationIdentityRevision *int64 `json:"annotationIdentityRevision,omitempty" minimum:"0" nullable:"false"`
 }
 
 // Validate checks the owner, that an anonymous owner's project name is

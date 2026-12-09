@@ -7368,7 +7368,7 @@ export type AuthoritativePublishResponse = z.infer<typeof zAuthoritativePublishR
 
 export const zPullTranscriptInfo = z.object({
     annotationCount: z.number().refine(Number.isInteger).gte(-9223372036854775808).lte(9223372036854775808),
-    annotationIdentityRevision: z.number().refine(Number.isInteger).gte(-9223372036854775808).lte(9223372036854775808).nullish(),
+    annotationIdentityRevision: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808).optional(),
     contentHash: z.string().optional(),
     contractVersion: z.string().optional(),
     harness: zHarness.optional(),
