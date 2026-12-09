@@ -92,7 +92,7 @@ func (q LocalSyncSessionsQuery) Validate() error {
 		}
 	case !q.Home():
 		if rootFields || q.Page != nil || q.PerPage != nil {
-			return syncPageError("LocalSyncSessionsQuery", "paging or root filters require view=home or an omitted view; a project-options read is not paged, so remove them")
+			return syncPageError("LocalSyncSessionsQuery", "a project-options read is not paged and takes no filters; remove maxItems, page, perPage, parentSessionId, projectHash, and publication")
 		}
 	case q.PerPage != nil:
 		return syncPageError("LocalSyncSessionsQuery", "perPage requires view=grouped; a Home read sizes its page with maxItems, so send maxItems instead")
@@ -188,10 +188,11 @@ func ParseLocalSyncSessionsQuery(values url.Values) (LocalSyncSessionsQuery, err
 		if err != nil {
 			return q, syncPageError("ParseLocalSyncSessionsQuery", "perPage is malformed; supply 25, 50, or 100, or omit it for the default of 25")
 		}
-		size, err := NewPageSize(n)
-		if err != nil {
-			return q, syncPageError("ParseLocalSyncSessionsQuery", "perPage is outside the closed set; use 25, 50, or 100, or omit it for the default of 25")
-		}
+		// Validate owns both rules for perPage: first whether the view takes
+		// it, then whether the size is in the closed set. Parsing only reads
+		// the integer, so a Home read with perPage=26 is told to use maxItems
+		// rather than to pick another size it cannot send either.
+		size := PageSize(n)
 		q.PerPage = &size
 	}
 	if raw, ok := values["pageToken"]; ok {

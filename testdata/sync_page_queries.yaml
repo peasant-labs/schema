@@ -1,4 +1,4 @@
-required_names: [legacy, grouped, project-options, defaults, zero-default, positive-cap, accept-50, reject-oversized, children, child-project-refused, child-all-refused, empty-parent, reject-negative, malformed-max, repeated-max, repeated-token, token-with-page, oversized-token, omitted-view-is-home, empty-token-absent, options-filter-refused, unknown-view, unknown-filter, malformed-project, continuation, reject-26, grouped-max-refused, token-4096-alone, options-max-refused, reject-page-zero, reject-page-malformed, grouped-paged, grouped-per-page-100, grouped-per-page-zero-refused, grouped-per-page-26-refused, grouped-per-page-malformed, repeated-per-page, grouped-page-zero-refused, grouped-page-malformed, grouped-parent-refused, grouped-project-refused, grouped-publication-refused, home-per-page-refused, omitted-view-per-page-refused, options-page-refused, options-per-page-refused]
+required_names: [legacy, grouped, project-options, defaults, zero-default, positive-cap, accept-50, reject-oversized, children, child-project-refused, child-all-refused, empty-parent, reject-negative, malformed-max, repeated-max, repeated-token, token-with-page, oversized-token, omitted-view-is-home, empty-token-absent, options-filter-refused, unknown-view, unknown-filter, malformed-project, continuation, reject-26, grouped-max-refused, token-4096-alone, options-max-refused, reject-page-zero, reject-page-malformed, grouped-paged, grouped-per-page-100, grouped-per-page-zero-refused, grouped-per-page-26-refused, grouped-per-page-malformed, repeated-per-page, grouped-page-zero-refused, grouped-page-malformed, grouped-parent-refused, grouped-project-refused, grouped-publication-refused, home-per-page-refused, home-per-page-26-refused, omitted-view-per-page-refused, options-page-refused, options-per-page-refused]
 cases:
   - name: legacy
     input: {query: ""}
@@ -122,7 +122,7 @@ cases:
     mutation: {description: "an explicit empty token is treated as omitted"}
   - name: options-filter-refused
     input: {query: "view=project-options&publication=published"}
-    expected: {valid: false, error_contains: "require view=home"}
+    expected: {valid: false, error_contains: "a project-options read is not paged"}
     classification: must-fail
     provenance: {source: requirement, ref: "complete project picker"}
     mutation: {description: "do not narrow metadata-only options with root filters"}
@@ -170,7 +170,7 @@ cases:
     mutation: {description: "the byte cap passes and the retired-token refusal answers"}
   - name: options-max-refused
     input: {query: "view=project-options&maxItems=25"}
-    expected: {valid: false, error_contains: "require view=home"}
+    expected: {valid: false, error_contains: "a project-options read is not paged"}
     classification: must-fail
     provenance: {source: requirement, ref: "metadata-only project picker"}
     mutation: {description: "paging fields are refused on project-options"}
@@ -258,6 +258,12 @@ cases:
     classification: must-fail
     provenance: {source: requirement, ref: "a Home page is sized by maxItems"}
     mutation: {description: "the grouped page size is refused on an explicit Home read"}
+  - name: home-per-page-26-refused
+    input: {query: "view=home&perPage=26"}
+    expected: {valid: false, error_contains: "perPage requires view=grouped"}
+    classification: must-fail
+    provenance: {source: boundary, ref: "a Home page is sized by maxItems"}
+    mutation: {description: "a Home read is told perPage does not apply before it is told the size is outside the set"}
   - name: omitted-view-per-page-refused
     input: {query: "perPage=50"}
     expected: {valid: false, error_contains: "perPage requires view=grouped"}
@@ -266,13 +272,13 @@ cases:
     mutation: {description: "the grouped page size is refused when the view is omitted"}
   - name: options-page-refused
     input: {query: "view=project-options&page=2"}
-    expected: {valid: false, error_contains: "require view=home"}
+    expected: {valid: false, error_contains: "a project-options read is not paged"}
     classification: must-fail
     provenance: {source: requirement, ref: "metadata-only project picker"}
     mutation: {description: "a page number is refused on project-options"}
   - name: options-per-page-refused
     input: {query: "view=project-options&perPage=25"}
-    expected: {valid: false, error_contains: "require view=home"}
+    expected: {valid: false, error_contains: "a project-options read is not paged"}
     classification: must-fail
     provenance: {source: requirement, ref: "metadata-only project picker"}
     mutation: {description: "a grouped page size is refused on project-options"}
