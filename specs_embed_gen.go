@@ -4,10 +4,10 @@ package schema
 
 import _ "embed"
 
-//go:embed generated/annotation-push-request-0.50.0.schema.json
+//go:embed generated/annotation-push-request-0.51.0.schema.json
 var embeddedAnnotationPushRequestSpec []byte
 
-//go:embed generated/publish-request-0.50.0.schema.json
+//go:embed generated/publish-request-0.51.0.schema.json
 var embeddedPublishRequestSpec []byte
 
 //go:embed generated/segmented-read-0.1.0.json
@@ -16,13 +16,13 @@ var embeddedSegmentedReadMinSpec []byte
 //go:embed generated/segmented-read-0.5.0.json
 var embeddedSegmentedReadSpec []byte
 
-//go:embed generated/village-api-0.50.0.json
+//go:embed generated/village-api-0.51.0.json
 var embeddedVillageAPISpec []byte
 
 var servedSpecs = map[string][]byte{
-	"generated/annotation-push-request-0.50.0.schema.json": embeddedAnnotationPushRequestSpec,
-	"generated/publish-request-0.50.0.schema.json":         embeddedPublishRequestSpec,
+	"generated/annotation-push-request-0.51.0.schema.json": embeddedAnnotationPushRequestSpec,
+	"generated/publish-request-0.51.0.schema.json":         embeddedPublishRequestSpec,
 	"generated/segmented-read-0.1.0.json":                  embeddedSegmentedReadMinSpec,
 	"generated/segmented-read-0.5.0.json":                  embeddedSegmentedReadSpec,
-	"generated/village-api-0.50.0.json":                    embeddedVillageAPISpec,
+	"generated/village-api-0.51.0.json":                    embeddedVillageAPISpec,
 }

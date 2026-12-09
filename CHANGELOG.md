@@ -3,6 +3,11 @@
 All notable changes to the `github.com/peasant-labs/schema` contract module are
 documented here. This project adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.70.0
+
+- declare annotation-identity revision on the pull listing (#329)
+- page the grouped sync read and declare the redaction scan refusals (#328)
+
 ## 0.69.0
 
 - declare antigravity-cli in AllHarnesses (#322)
