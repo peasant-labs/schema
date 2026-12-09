@@ -17,12 +17,25 @@ var kickstartStatusSummaries = map[int]string{
 	http.StatusServiceUnavailable:  "The setup service cannot take the request now.",
 }
 
-// withKickstartErrors declares a route's error statuses from the codes it can
-// answer. Each code carries its own status, schema.LocalKickstartErrorCode
-// .HTTPStatus, so a route cannot place a code under a status the code does not
-// answer with. Every status answers with the closed
-// LocalKickstartErrorResponse. The codes of one status keep the order given.
+// withKickstartErrors declares a kickstart route's error statuses from the
+// codes it can answer. Every status answers with the closed
+// LocalKickstartErrorResponse.
 func withKickstartErrors(op localOperationSpec, codes ...schema.LocalKickstartErrorCode) localOperationSpec {
+	return withErrorCodes(op, new(schema.LocalKickstartErrorResponse), kickstartStatusSummaries, codes...)
+}
+
+// statusedErrorCode is a closed error-code set whose every member answers with
+// one HTTP status.
+type statusedErrorCode interface {
+	~string
+	HTTPStatus() int
+}
+
+// withErrorCodes declares a route's error statuses from the codes it can
+// answer. Each code carries its own status through HTTPStatus, so a route
+// cannot place a code under a status the code does not answer with. Every
+// status answers with body. The codes of one status keep the order given.
+func withErrorCodes[C statusedErrorCode](op localOperationSpec, body interface{}, summaries map[int]string, codes ...C) localOperationSpec {
 	byStatus := map[int][]string{}
 	for _, code := range codes {
 		status := code.HTTPStatus()
@@ -35,8 +48,8 @@ func withKickstartErrors(op localOperationSpec, codes ...schema.LocalKickstartEr
 	sort.Ints(statuses)
 	op.errorStatuses = statuses
 	op.errorCodes = byStatus
-	op.errorSummaries = kickstartStatusSummaries
-	op.errorResponse = new(schema.LocalKickstartErrorResponse)
+	op.errorSummaries = summaries
+	op.errorResponse = body
 	return op
 }
 

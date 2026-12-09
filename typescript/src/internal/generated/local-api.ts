@@ -832,7 +832,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Preview what the redaction engine hides in one session before it leaves the machine, grouped by category and rule. Each item names its line and, when the match lies inside a turn, the entryIndex of the turn that shows it (the TurnDetail.index space) and, for a match in a tool call, its toolCallId. One item stands for every occurrence of the same text under the same rule and names the first. An omitted level uses the configured default; a level the server does not offer is refused. */
+        /** @description Preview what the redaction engine hides in one session before it leaves the machine, grouped by category and rule. Each item names its line and, when the match lies inside a turn, the entryIndex of the turn that shows it (the TurnDetail.index space) and, for a match in a tool call, its toolCallId. One item stands for every occurrence of the same text under the same rule and names the first. An omitted level uses the configured default; a level the server does not offer is refused. A refused scan answers with the shared local error body: 404 when no stored session has the id, 422 when the session exists but cannot be published as stored, and 500 when the scan could not run. On this route the error code is a closed set, SyncRedactionsErrorCode, not a free-form token: the publish popup chooses its line by the code, never by the message, so a code the client does not know reads as a generic failure, and a new code is a contract change that reaches the server and the client in one release. */
         get: operations["getSyncRedactions"];
         put?: never;
         post?: never;
@@ -4590,6 +4590,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SchemaSyncRedactionsResponse"];
+                };
+            };
+            /** @description No stored session has this id. The JSON error code is one of: session_not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+            /** @description The session exists, but its stored capture cannot be published as it is, so it was not scanned. The JSON error code is one of: too_large_to_publish, session_needs_reindex, no_model_reply. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+            /** @description The scan could not run. The JSON error code is one of: scan_failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
                 };
             };
         };

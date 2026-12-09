@@ -1,0 +1,86 @@
+package schema
+
+import (
+	jsonschema "github.com/swaggest/jsonschema-go"
+)
+
+// SyncRedactionsErrorCode is the machine-readable reason GET
+// /api/v1/sync/redactions refused to scan a session. It travels in the code
+// field of the shared LocalErrorResponse body, whose code stays an open string
+// for every other local route.
+//
+// On this route the code is a closed set, not a free-form token. The publish
+// popup chooses its line by the code, never by the message: that is how it
+// tells a session too big to publish from one that needs a re-index.
+// A code the server sends and the client does not know would fall back to a
+// generic failure, so a new code is a contract change that ships to both sides
+// in one release. Each code answers with exactly one HTTP status, and the Local
+// API document derives the route's error statuses from HTTPStatus.
+type SyncRedactionsErrorCode string
+
+const (
+	// 404: no stored session has the requested id.
+
+	// SyncRedactionsErrorSessionNotFound: no stored session has this id.
+	SyncRedactionsErrorSessionNotFound SyncRedactionsErrorCode = "session_not_found"
+
+	// 422: the session exists, but its stored capture cannot be published as it is.
+
+	// SyncRedactionsErrorTooLargeToPublish: the session's publication document
+	// is over the redaction input cap. No re-index makes it smaller.
+	SyncRedactionsErrorTooLargeToPublish SyncRedactionsErrorCode = "too_large_to_publish"
+	// SyncRedactionsErrorNeedsReindex: the publication reader refuses the
+	// stored index, and a re-index of this session can rewrite it.
+	SyncRedactionsErrorNeedsReindex SyncRedactionsErrorCode = "session_needs_reindex"
+	// SyncRedactionsErrorNoModelReply: the session never reached a model, and a
+	// re-index cannot add a reply, so the session stays unpublishable.
+	SyncRedactionsErrorNoModelReply SyncRedactionsErrorCode = "no_model_reply"
+
+	// 500: the scan could not run.
+
+	// SyncRedactionsErrorScanFailed: preparing or running the scan failed for
+	// any other reason. The message names the cause.
+	SyncRedactionsErrorScanFailed SyncRedactionsErrorCode = "scan_failed"
+)
+
+// AllSyncRedactionsErrorCodes is the canonical closed list, grouped by status.
+var AllSyncRedactionsErrorCodes = []SyncRedactionsErrorCode{
+	SyncRedactionsErrorSessionNotFound,
+	SyncRedactionsErrorTooLargeToPublish,
+	SyncRedactionsErrorNeedsReindex,
+	SyncRedactionsErrorNoModelReply,
+	SyncRedactionsErrorScanFailed,
+}
+
+// syncRedactionsErrorStatuses is the one table of the status each code answers
+// with. HTTPStatus reads it and the Local API document derives the route's
+// error statuses from it. testdata/local-api/sync_redactions_errors.yaml
+// states the same pairs independently, and a test holds the two equal.
+var syncRedactionsErrorStatuses = map[SyncRedactionsErrorCode]int{
+	SyncRedactionsErrorSessionNotFound:   404,
+	SyncRedactionsErrorTooLargeToPublish: 422,
+	SyncRedactionsErrorNeedsReindex:      422,
+	SyncRedactionsErrorNoModelReply:      422,
+	SyncRedactionsErrorScanFailed:        500,
+}
+
+// NewSyncRedactionsErrorCode refuses a token outside the closed set.
+func NewSyncRedactionsErrorCode(raw string) (SyncRedactionsErrorCode, error) {
+	code := SyncRedactionsErrorCode(raw)
+	if !code.IsValid() {
+		return "", enumInputError("SyncRedactionsErrorCode", raw, stringValues(AllSyncRedactionsErrorCodes))
+	}
+	return code, nil
+}
+
+// HTTPStatus is the status the code answers with: 404, 422, or 500. A value
+// outside the closed set returns 0, which is not a status to write, so a
+// caller that builds a code from untrusted input parses it with
+// NewSyncRedactionsErrorCode first.
+func (c SyncRedactionsErrorCode) HTTPStatus() int { return syncRedactionsErrorStatuses[c] }
+
+func (c SyncRedactionsErrorCode) IsValid() bool  { return inSet(c, AllSyncRedactionsErrorCodes) }
+func (c SyncRedactionsErrorCode) String() string { return string(c) }
+func (SyncRedactionsErrorCode) JSONSchema() (jsonschema.Schema, error) {
+	return closedStringEnumSchema("Sync Redactions Error Code", "Machine-readable reason the local redaction scan refused a session. Each token answers with one HTTP status", AllSyncRedactionsErrorCodes), nil
+}
