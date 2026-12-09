@@ -54,7 +54,8 @@ operations:
     method: get
     path: /api/v1/sync/redactions
     response: SyncRedactionsResponse
-    statuses: ["200"]
+    statuses: ["200", "404", "422", "500"]
+    error_responses: {"404": OpenapiLocalErrorResponse, "422": OpenapiLocalErrorResponse, "500": OpenapiLocalErrorResponse}
     parameters:
       - {name: session_id, in: query, required: true}
       - {name: level, in: query, required: false}
