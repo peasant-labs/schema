@@ -1591,6 +1591,7 @@ types:
   - {go_name: SyncRedactionRuleGroup, disposition: catalog, component: SyncRedactionRuleGroup, reason: local publishing sign-in and settings contract}
   - {go_name: SyncRedactionCategoryGroup, disposition: catalog, component: SyncRedactionCategoryGroup, reason: local publishing sign-in and settings contract}
   - {go_name: SyncRedactionsResponse, disposition: catalog, component: SyncRedactionsResponse, reason: local publishing sign-in and settings contract}
+  - {go_name: SyncRedactionsErrorCode, disposition: catalog, component: SyncRedactionsErrorCode, reason: redaction scan closed error-code menu}
   - {go_name: LocalPublication, disposition: catalog, component: LocalPublication, reason: local publishing sign-in and settings contract}
   - {go_name: LocalPublicationsResponse, disposition: catalog, component: LocalPublicationsResponse, reason: local publishing sign-in and settings contract}
   - {go_name: LocalVillageCollective, disposition: catalog, component: LocalVillageCollective, reason: local publishing sign-in and settings contract}
