@@ -1,0 +1,43 @@
+# Annotation identity revision on the current pull envelope's transcript row.
+#
+# exact_fields pins the row's JSON field set: required are always sent,
+# optional only when set. The revision is optional because an older server
+# that does not serve it omits it, and omission means unknown.
+
+exact_fields:
+  PullTranscriptInfo:
+    required: [transcriptId, owner, visibility, publishedAt, updatedAt, annotationCount]
+    optional: [localId, title, harness, projectName, license, contentHash, contractVersion, annotationIdentityRevision]
+
+# revisions: one served revision value checked by PullTranscriptInfo.Validate
+# and by its JSON wire shape. revision is null for an absent field. present
+# states whether the JSON key is sent; value is the served number when sent.
+revisions:
+  cases:
+    - name: served-zero
+      input: {revision: 0}
+      expected: {valid: true, present: true, value: 0}
+      classification: must-pass
+      provenance: {source: boundary, ref: annotationIdentityRevision}
+      mutation: {description: "serves revision 0, a legitimate value distinct from an absent field"}
+    - name: served-positive
+      input: {revision: 7}
+      expected: {valid: true, present: true, value: 7}
+      classification: must-pass
+      provenance: {source: requirement, ref: annotationIdentityRevision}
+      mutation: {description: "serves a positive revision a client compares only for equality against its stored value"}
+    - name: absent-unknown
+      input: {revision: null}
+      expected: {valid: true, present: false}
+      classification: must-pass
+      provenance: {source: requirement, ref: annotationIdentityRevision}
+      mutation: {description: "omits the revision, so the JSON key is absent and the decoded pointer is nil"}
+    - name: negative-refused
+      input: {revision: -1}
+      expected: {valid: false, present: true, value: -1}
+      classification: must-fail
+      provenance: {source: boundary, ref: annotationIdentityRevision}
+      mutation: {description: "replaces a nonnegative revision with -1, which Validate refuses"}
+
+required_names:
+  revisions: [served-zero, served-positive, absent-unknown, negative-refused]

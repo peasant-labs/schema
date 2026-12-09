@@ -11072,6 +11072,10 @@
           "annotationCount": {
             "type": "integer"
           },
+          "annotationIdentityRevision": {
+            "minimum": 0,
+            "type": "integer"
+          },
           "contentHash": {
             "type": "string"
           },
