@@ -64,6 +64,12 @@ func (TranscriptID) JSONSchema() (jsonschema.Schema, error) {
 // own profile, so Owner.IsAccount(callerID) is exactly "this is mine"; an
 // anonymous owner is never the caller. This envelope shape is pull contract
 // 0.3.0, which replaced the ownerUserId and ownerUsername strings.
+//
+// AnnotationIdentityRevision, described on the field, binds a client's stored
+// view of the transcript's annotation authors to the server state that
+// produced it: a client compares a newly served value only for equality
+// against the value it stored with that view, and treats an absent value as
+// unknown, never as equal.
 type PullTranscriptInfo struct {
 	TranscriptID TranscriptID       `json:"transcriptId"`
 	LocalID      string             `json:"localId,omitempty"` // peasant SessionID at publish — round-trip correlation
@@ -83,11 +89,28 @@ type PullTranscriptInfo struct {
 	PublishedAt     int64           `json:"publishedAt"`
 	UpdatedAt       int64           `json:"updatedAt"`
 	AnnotationCount int             `json:"annotationCount"`
+	// AnnotationIdentityRevision is a server-owned, per-transcript, monotone
+	// counter, opaque to clients. The server bumps it on every change to the
+	// identity or visibility of the transcript's annotation authors - a
+	// profile rename, a profile withdrawal or restoration, or an annotation
+	// add, remove or re-author - so a changed value tells a client that the
+	// annotation authors it stored may no longer be the authors it would be
+	// served now. Clients must only compare it for equality against a
+	// previously stored value, never order, increment or otherwise interpret
+	// it. It is a pointer so an absent value (nil: an older server that does
+	// not serve it, or a server that does not yet know it) is distinguishable
+	// from a legitimate served 0: absent means unknown and must fail closed,
+	// by treating the stored view as stale, rather than compare equal to any
+	// stored revision. Negative values are invalid.
+	AnnotationIdentityRevision *int64 `json:"annotationIdentityRevision,omitempty"`
 }
 
-// Validate checks the owner and that an anonymous owner's project name is
-// omitted.
+// Validate checks the owner, that an anonymous owner's project name is
+// omitted, and that a served annotation identity revision is not negative.
 func (p PullTranscriptInfo) Validate() error {
+	if p.AnnotationIdentityRevision != nil && *p.AnnotationIdentityRevision < 0 {
+		return fmt.Errorf("pull transcript validation failed at schema.PullTranscriptInfo.Validate: annotationIdentityRevision %d is negative; a revision is a nonnegative monotone counter; omit annotationIdentityRevision when unknown or send a nonnegative value", *p.AnnotationIdentityRevision)
+	}
 	return validateAnonymousRepository(p.Owner, presentFieldNames(p.repositoryFields()), "schema.PullTranscriptInfo.Validate")
 }
 

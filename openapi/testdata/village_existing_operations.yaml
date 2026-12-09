@@ -8,11 +8,12 @@
 # must be exactly the ones listed here. Once a later version is frozen, the
 # frozen document already carries these changes, so nothing may differ until a
 # change sets against_version to the then-current version and lists itself.
-against_version: 0.49.0
+against_version: 0.50.0
 allowed_changes:
   operations:
-    # Differ only through SchemaTranscriptSegmentRow, which gains optional subagentStubs.
-    - getTranscriptSegment
+    # Differ only through SchemaPullTranscriptInfo, which gains optional annotationIdentityRevision.
+    - getPullTranscript
+    - listPullableTranscripts
   components:
-    # Gains optional subagentStubs on TranscriptSegmentRow for server-resolved child subagent links.
-    - SchemaTranscriptSegmentRow
+    # Gains optional annotationIdentityRevision on PullTranscriptInfo, the server-owned per-transcript counter for annotation author identity and visibility changes.
+    - SchemaPullTranscriptInfo

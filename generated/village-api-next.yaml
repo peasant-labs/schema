@@ -12203,6 +12203,12 @@ components:
       properties:
         annotationCount:
           type: integer
+        annotationIdentityRevision:
+          anyOf:
+          - type:
+            - "null"
+            - integer
+          - type: "null"
         contentHash:
           type: string
         contractVersion:
