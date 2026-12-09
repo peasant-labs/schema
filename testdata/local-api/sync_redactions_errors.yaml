@@ -1,0 +1,36 @@
+# The coded refusals of the local redaction scan, GET /api/v1/sync/redactions,
+# and the codes each carries. This is the independent record of the scan's
+# coded answers: the generated Local API document and the closed
+# SyncRedactionsErrorCode set are checked against it. The route's request
+# refusals (400) and its no-store answer (503) carry no code from the set and
+# are not declared here. It is not a publishing boundary corpus: it has no
+# cases key.
+#
+# The codes are a closed set on this route, carried in the shared
+# LocalErrorResponse body. The publish popup words its line from the code, so a
+# new code is a contract change. body names that component.
+#
+# code_status states the one status each code answers with. It is the
+# independent record of the unexported table behind
+# SyncRedactionsErrorCode.HTTPStatus: a test holds the two equal in both
+# directions, and the generated document derives the route's statuses from
+# HTTPStatus, so a code cannot be declared under a status it does not answer.
+# A scan the client left before it finished is logged by the server and never
+# answered, so it has no code here.
+required_routes:
+  - getSyncRedactions
+body: OpenapiLocalErrorResponse
+routes:
+  - operation_id: getSyncRedactions
+    method: get
+    path: /api/v1/sync/redactions
+    errors:
+      "404": [session_not_found]
+      "422": [too_large_to_publish, session_needs_reindex, no_model_reply]
+      "500": [scan_failed]
+code_status:
+  session_not_found: 404
+  too_large_to_publish: 422
+  session_needs_reindex: 422
+  no_model_reply: 422
+  scan_failed: 500

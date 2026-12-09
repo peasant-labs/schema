@@ -3435,6 +3435,21 @@ export const zSyncRedactionCategoryGroup = z.object({
 
 export type SyncRedactionCategoryGroup = z.infer<typeof zSyncRedactionCategoryGroup>;
 
+/**
+ * Sync Redactions Error Code
+ *
+ * Machine-readable reason the local redaction scan refused a session. Each token answers with one HTTP status
+ */
+export const zSyncRedactionsErrorCode = closedSet<ClosedSets.SyncRedactionsErrorCode>()(z.enum([
+    'session_not_found',
+    'too_large_to_publish',
+    'session_needs_reindex',
+    'no_model_reply',
+    'scan_failed'
+]));
+
+export type SyncRedactionsErrorCode = z.infer<typeof zSyncRedactionsErrorCode>;
+
 export const zSyncRedactionsResponse = z.object({
     categories: z.array(zSyncRedactionCategoryGroup),
     total: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808)

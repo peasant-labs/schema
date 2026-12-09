@@ -2,7 +2,6 @@ package openapi
 
 import (
 	"net/http"
-	"sort"
 
 	schema "github.com/peasant-labs/schema"
 	"github.com/swaggest/openapi-go/openapi31"
@@ -17,27 +16,11 @@ var kickstartStatusSummaries = map[int]string{
 	http.StatusServiceUnavailable:  "The setup service cannot take the request now.",
 }
 
-// withKickstartErrors declares a route's error statuses from the codes it can
-// answer. Each code carries its own status, schema.LocalKickstartErrorCode
-// .HTTPStatus, so a route cannot place a code under a status the code does not
-// answer with. Every status answers with the closed
-// LocalKickstartErrorResponse. The codes of one status keep the order given.
+// withKickstartErrors declares a kickstart route's error statuses from the
+// codes it can answer. Every status answers with the closed
+// LocalKickstartErrorResponse.
 func withKickstartErrors(op localOperationSpec, codes ...schema.LocalKickstartErrorCode) localOperationSpec {
-	byStatus := map[int][]string{}
-	for _, code := range codes {
-		status := code.HTTPStatus()
-		byStatus[status] = append(byStatus[status], string(code))
-	}
-	statuses := make([]int, 0, len(byStatus))
-	for status := range byStatus {
-		statuses = append(statuses, status)
-	}
-	sort.Ints(statuses)
-	op.errorStatuses = statuses
-	op.errorCodes = byStatus
-	op.errorSummaries = kickstartStatusSummaries
-	op.errorResponse = new(schema.LocalKickstartErrorResponse)
-	return op
+	return withErrorCodes(op, new(schema.LocalKickstartErrorResponse), kickstartStatusSummaries, codes...)
 }
 
 // addKickstartOperations declares the local setup routes. Every method other

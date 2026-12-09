@@ -9812,6 +9812,23 @@ components:
       - count
       - items
       type: object
+    SyncRedactionsErrorCode:
+      description: Machine-readable reason the local redaction scan refused a session.
+        Each token answers with one HTTP status
+      enum:
+      - session_not_found
+      - too_large_to_publish
+      - session_needs_reindex
+      - no_model_reply
+      - scan_failed
+      examples:
+      - session_not_found
+      - too_large_to_publish
+      - session_needs_reindex
+      - no_model_reply
+      - scan_failed
+      title: Sync Redactions Error Code
+      type: string
     SyncRedactionsResponse:
       properties:
         categories:

@@ -1008,6 +1008,15 @@ enums:
       - {name: ConfigBusy, value: "kickstart_config_busy"}
       - {name: ConfigChanging, value: "kickstart_config_changing"}
     all_values: ["kickstart_body_missing", "kickstart_body_invalid", "kickstart_scope_invalid", "kickstart_answers_invalid", "kickstart_session_committing", "kickstart_revision_ahead", "kickstart_answer_refused", "kickstart_scan_not_done", "kickstart_field_unknown", "kickstart_field_out_of_scope", "kickstart_field_hidden", "kickstart_tree_answer_shape", "kickstart_connect_out_of_scope", "kickstart_connect_not_connected", "kickstart_connect_unknown", "kickstart_commit_refused", "kickstart_session_not_found", "kickstart_preview_row_not_found", "kickstart_preview_capture_not_found", "kickstart_preview_source_changed", "kickstart_preview_late_result", "kickstart_preview_capacity", "kickstart_preview_out_of_order", "kickstart_failed", "kickstart_status_unreadable", "kickstart_config_unreadable", "kickstart_config_unwritable", "kickstart_session_unbuildable", "kickstart_answer_unencodable", "kickstart_preview_unreadable", "publishing_contract_breach", "kickstart_unavailable", "kickstart_config_busy", "kickstart_config_changing"]
+  - name: SyncRedactionsErrorCode
+    all_name: AllSyncRedactionsErrorCodes
+    members:
+      - {name: SessionNotFound, value: "session_not_found"}
+      - {name: TooLargeToPublish, value: "too_large_to_publish"}
+      - {name: NeedsReindex, value: "session_needs_reindex"}
+      - {name: NoModelReply, value: "no_model_reply"}
+      - {name: ScanFailed, value: "scan_failed"}
+    all_values: ["session_not_found", "too_large_to_publish", "session_needs_reindex", "no_model_reply", "scan_failed"]
   - name: AutoPublishEvent
     all_name: AllAutoPublishEvents
     members:

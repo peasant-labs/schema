@@ -143,6 +143,7 @@ import { zLocalKickstartPreviewCloseReason } from "./contract/zod.gen.js";
 import { zLocalKickstartCloseReason } from "./contract/zod.gen.js";
 import { zLocalKickstartConnectAnswer } from "./contract/zod.gen.js";
 import { zLocalKickstartErrorCode } from "./contract/zod.gen.js";
+import { zSyncRedactionsErrorCode } from "./contract/zod.gen.js";
 import { zAutoPublishEvent } from "./contract/zod.gen.js";
 import { zAutoPublishHookStatus } from "./contract/zod.gen.js";
 import { zAutoPublishRuleKind } from "./contract/zod.gen.js";
@@ -1907,6 +1908,19 @@ export type LocalKickstartErrorCode = (typeof LocalKickstartErrorCode)[keyof typ
 export const AllLocalKickstartErrorCodes = /*#__PURE__*/ Object.freeze([LocalKickstartErrorCode.BodyMissing, LocalKickstartErrorCode.BodyInvalid, LocalKickstartErrorCode.ScopeInvalid, LocalKickstartErrorCode.AnswersInvalid, LocalKickstartErrorCode.SessionCommitting, LocalKickstartErrorCode.RevisionAhead, LocalKickstartErrorCode.AnswerRefused, LocalKickstartErrorCode.ScanNotDone, LocalKickstartErrorCode.FieldUnknown, LocalKickstartErrorCode.FieldOutOfScope, LocalKickstartErrorCode.FieldHidden, LocalKickstartErrorCode.TreeAnswerShape, LocalKickstartErrorCode.ConnectOutOfScope, LocalKickstartErrorCode.ConnectNotConnected, LocalKickstartErrorCode.ConnectUnknown, LocalKickstartErrorCode.CommitRefused, LocalKickstartErrorCode.SessionNotFound, LocalKickstartErrorCode.PreviewRowNotFound, LocalKickstartErrorCode.PreviewCaptureNotFound, LocalKickstartErrorCode.PreviewSourceChanged, LocalKickstartErrorCode.PreviewLateResult, LocalKickstartErrorCode.PreviewCapacity, LocalKickstartErrorCode.PreviewOutOfOrder, LocalKickstartErrorCode.Failed, LocalKickstartErrorCode.StatusUnreadable, LocalKickstartErrorCode.ConfigUnreadable, LocalKickstartErrorCode.ConfigUnwritable, LocalKickstartErrorCode.SessionUnbuildable, LocalKickstartErrorCode.AnswerUnencodable, LocalKickstartErrorCode.PreviewUnreadable, LocalKickstartErrorCode.ContractBreach, LocalKickstartErrorCode.Unavailable, LocalKickstartErrorCode.ConfigBusy, LocalKickstartErrorCode.ConfigChanging]) as readonly LocalKickstartErrorCode[];
 export function isLocalKickstartErrorCode(value: unknown): value is LocalKickstartErrorCode {
   return zLocalKickstartErrorCode.safeParse(value).success;
+}
+
+export const SyncRedactionsErrorCode = /*#__PURE__*/ Object.freeze({
+  SessionNotFound: "session_not_found",
+  TooLargeToPublish: "too_large_to_publish",
+  NeedsReindex: "session_needs_reindex",
+  NoModelReply: "no_model_reply",
+  ScanFailed: "scan_failed",
+} as const);
+export type SyncRedactionsErrorCode = (typeof SyncRedactionsErrorCode)[keyof typeof SyncRedactionsErrorCode];
+export const AllSyncRedactionsErrorCodes = /*#__PURE__*/ Object.freeze([SyncRedactionsErrorCode.SessionNotFound, SyncRedactionsErrorCode.TooLargeToPublish, SyncRedactionsErrorCode.NeedsReindex, SyncRedactionsErrorCode.NoModelReply, SyncRedactionsErrorCode.ScanFailed]) as readonly SyncRedactionsErrorCode[];
+export function isSyncRedactionsErrorCode(value: unknown): value is SyncRedactionsErrorCode {
+  return zSyncRedactionsErrorCode.safeParse(value).success;
 }
 
 export const AutoPublishEvent = /*#__PURE__*/ Object.freeze({

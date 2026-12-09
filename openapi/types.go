@@ -313,6 +313,7 @@ func TypeCatalogEntries() []TypeCatalogEntry {
 		{"SyncLogoutResponse", new(schema.SyncLogoutResponse)}, {"SyncRedactionItem", new(schema.SyncRedactionItem)},
 		{"SyncRedactionRuleGroup", new(schema.SyncRedactionRuleGroup)}, {"SyncRedactionCategoryGroup", new(schema.SyncRedactionCategoryGroup)},
 		{"SyncRedactionsResponse", new(schema.SyncRedactionsResponse)},
+		{"SyncRedactionsErrorCode", new(schema.SyncRedactionsErrorCode)},
 		{"LocalPublicationState", new(schema.LocalPublicationState)}, {"LocalPublicationAttemptFailure", new(schema.LocalPublicationAttemptFailure)},
 		{"LocalPublicationAudienceMember", new(schema.LocalPublicationAudienceMember)}, {"LocalPublication", new(schema.LocalPublication)},
 		{"LocalPublicationsResponse", new(schema.LocalPublicationsResponse)},

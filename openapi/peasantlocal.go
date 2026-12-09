@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"reflect"
+	"sort"
 	"strings"
 
 	schema "github.com/peasant-labs/schema"
@@ -298,7 +299,7 @@ func BuildPeasantLocalAPISpec() (*openapi31.Spec, error) {
 	// Explicit views share the sync resource without changing legacy responses.
 	if err := addLocalOperations(r, []localOperationSpec{{
 		method: http.MethodGet, path: "/api/v1/sync/sessions", id: "listSyncSessionsGrouped", tag: "sync",
-		description:   "Omitted view serves the same bounded offset Home page as view=home; view=grouped preserves helper groups and their membership scopes. view=home returns items/nextItems offset pages of stored authoritative roots or general immediate children of parentSessionId, ordered by start time descending then local ID ascending. The saved ingestion selection is not applied as a direct browsing eligibility predicate: it excludes no root, child, or project option that the view's own eligibility rules admit, and counts and empty states derive from the eligible browsing set the caller's explicit filters select. Independent origin, index-readiness, publication, project, parent, and account rules still apply before paging, and an explicit publication=auto filter may reflect legitimate hook eligibility, so that filtered view can change with the selection while no unfiltered stored row is added or removed. Only empty nextItems means done: short or empty items may continue. maxItems omitted or zero defaults to 25; only 25, 50, and 100 are accepted, and negative, non-member, malformed or repeated values return 400. page is one-based and omitted defaults to 1. pageToken is retired: an empty value is absent, and a nonempty value returns 400 with recovery guidance to drop the continuation and request a page. Offset paging is not snapshot-stable; a new session can shift rows. Root project/publication filters apply before paging; child calls reject them. Unknown parents return 404 without child IDs. Page hydration is limited to returned IDs and includes stored titles, bounded redaction-safe previews and canonical publication state without audience. Auto filtering may inspect scanned candidate repositories. Paging/filter parameters require view=home or an omitted view and are rejected for grouped and project-options. view=project-options returns the complete metadata-only stored root project picker, sorted by name then hash, deduplicated by hash and independent of publication/current project filters; no counts, Git summaries or enrichment. Reauthorize every request. A hydrated row still needs the saved selection for its publication metadata: when that metadata cannot be determined the read returns 500 with an actionable cause instead of omitting the row or reporting a fabricated flag, while a selection that merely excludes a session neither fails the read nor omits the row. Store failures return 500 and unavailable readers 503, never empty success.",
+		description:   "Omitted view serves the same bounded offset Home page as view=home; view=grouped preserves helper groups and their membership scopes. view=grouped returns an offset page of top-level units, each an ordinary transcript with its helper groups or a context container. On view=grouped, perPage counts top-level units: 25, 50, or 100, omitted defaults to 25, and zero, any other value, and a malformed or repeated perPage return 400. The grouping is built over the whole eligible set before paging, so a helper group never splits across pages. view=home returns items/nextItems offset pages of stored authoritative roots or general immediate children of parentSessionId, ordered by start time descending then local ID ascending. The saved ingestion selection is not applied as a direct browsing eligibility predicate: it excludes no root, child, or project option that the view's own eligibility rules admit, and counts and empty states derive from the eligible browsing set the caller's explicit filters select. Independent origin, index-readiness, publication, project, parent, and account rules still apply before paging, and an explicit publication=auto filter may reflect legitimate hook eligibility, so that filtered view can change with the selection while no unfiltered stored row is added or removed. For Home (view=home or an omitted view) and view=grouped, page is one-based and omitted defaults to 1, a page below 1 or a malformed or repeated page returns 400, and only empty nextItems means done: short or empty items may continue. For Home, maxItems omitted or zero defaults to 25; only 25, 50, and 100 are accepted, and negative, non-member, malformed or repeated values return 400. pageToken is retired: an empty value is absent, and a nonempty value returns 400 with recovery guidance to drop the continuation and request a page. Offset paging is not snapshot-stable; a new session can shift rows. Root project/publication filters apply before paging; child calls reject them. Unknown parents return 404 without child IDs. Page hydration is limited to returned IDs and includes stored titles, bounded redaction-safe previews and canonical publication state without audience. Auto filtering may inspect scanned candidate repositories. maxItems, parentSessionId, projectHash, and publication require view=home or an omitted view and are rejected for grouped and project-options; perPage requires view=grouped and is rejected for Home; project-options also rejects page and perPage. view=project-options returns the complete metadata-only stored root project picker, sorted by name then hash, deduplicated by hash and independent of publication/current project filters; no counts, Git summaries or enrichment. Reauthorize every request. A hydrated row still needs the saved selection for its publication metadata: when that metadata cannot be determined the read returns 500 with an actionable cause instead of omitting the row or reporting a fabricated flag, while a selection that merely excludes a session neither fails the read nor omits the row. Store failures return 500 and unavailable readers 503, never empty success.",
 		requests:      []interface{}{new(schema.LocalSyncSessionsQuery)},
 		response:      new(schema.LocalSyncSessionPage),
 		errorStatuses: []int{http.StatusBadRequest, http.StatusNotFound, http.StatusInternalServerError, http.StatusServiceUnavailable},
@@ -912,6 +913,35 @@ func addLocalOperations(r *openapi31.Reflector, operations []localOperationSpec)
 		}
 	}
 	return nil
+}
+
+// statusedErrorCode is a closed error-code set whose every member answers with
+// one HTTP status.
+type statusedErrorCode interface {
+	~string
+	HTTPStatus() int
+}
+
+// withErrorCodes declares a route's error statuses from the codes it can
+// answer. Each code carries its own status through HTTPStatus, so a route
+// cannot place a code under a status the code does not answer with. Every
+// status answers with body. The codes of one status keep the order given.
+func withErrorCodes[C statusedErrorCode](op localOperationSpec, body interface{}, summaries map[int]string, codes ...C) localOperationSpec {
+	byStatus := map[int][]string{}
+	for _, code := range codes {
+		status := code.HTTPStatus()
+		byStatus[status] = append(byStatus[status], string(code))
+	}
+	statuses := make([]int, 0, len(byStatus))
+	for status := range byStatus {
+		statuses = append(statuses, status)
+	}
+	sort.Ints(statuses)
+	op.errorStatuses = statuses
+	op.errorCodes = byStatus
+	op.errorSummaries = summaries
+	op.errorResponse = body
+	return op
 }
 
 // checkErrorCodes fails when errorCodes and errorStatuses disagree, when a

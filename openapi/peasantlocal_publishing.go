@@ -7,6 +7,14 @@ import (
 	"github.com/swaggest/openapi-go/openapi31"
 )
 
+// syncRedactionsStatusSummaries is the first sentence of each redaction scan
+// error status's description. The codes follow it.
+var syncRedactionsStatusSummaries = map[int]string{
+	http.StatusNotFound:            "No stored session has this id.",
+	http.StatusUnprocessableEntity: "The session exists, but its stored capture cannot be published as it is, so it was not scanned.",
+	http.StatusInternalServerError: "The scan could not run.",
+}
+
 // addLocalPublishingOperations declares the local web's publishing surface:
 // the publication read, the typed push, the collectives proxy, the Village
 // sign-in routes, the redaction preview, and the settings routes.
@@ -58,15 +66,18 @@ func addLocalPublishingOperations(r *openapi31.Reflector) error {
 			description: "End this computer's Village sign-in by removing its stored Village credential. This route changes local state only. Logging out a computer that holds no credential returns already_logged_out.",
 			response:    new(schema.SyncLogoutResponse),
 		},
-		{
+		withErrorCodes(localOperationSpec{
 			method: http.MethodGet, path: "/api/v1/sync/redactions", id: "getSyncRedactions", tag: "sync",
-			description: "Preview what the redaction engine hides in one session before it leaves the machine, grouped by category and rule. Each item names its line and, when the match lies inside a turn, the entryIndex of the turn that shows it (the TurnDetail.index space) and, for a match in a tool call, its toolCallId. One item stands for every occurrence of the same text under the same rule and names the first. An omitted level uses the configured default; a level the server does not offer is refused.",
+			description: "Preview what the redaction engine hides in one session before it leaves the machine, grouped by category and rule. Each item names its line and, when the match lies inside a turn, the entryIndex of the turn that shows it (the TurnDetail.index space) and, for a match in a tool call, its toolCallId. One item stands for every occurrence of the same text under the same rule and names the first. An omitted level uses the configured default; a level the server does not offer is refused. " +
+				"A refused scan answers with the shared local error body: 404 when no stored session has the id, 422 when the session exists but cannot be published as stored, and 500 when the scan could not run. " +
+				"These refusals carry a code from the closed SyncRedactionsErrorCode set, not a free-form token: the publish popup chooses its line by the code, never by the message, so a new code is a contract change that reaches the server and the client in one release. The body's code field stays a string, so a client parses it against the set and reads a code it does not know as a generic failure. " +
+				"A request refused before any scan, for a session_id that is missing or is not a valid SessionID, or a level the server does not offer, answers 400, and a server with no store answers 503; neither carries a code from this set.",
 			requests: []interface{}{new(struct {
 				SessionID string `query:"session_id" required:"true" minLength:"1" description:"Local session to scan"`
 				Level     string `query:"level" description:"Requested redaction level; omit to use the configured default"`
 			})},
 			response: new(schema.SyncRedactionsResponse),
-		},
+		}, new(LocalErrorResponse), syncRedactionsStatusSummaries, schema.AllSyncRedactionsErrorCodes...),
 		{
 			method: http.MethodGet, path: "/api/v1/settings", id: "getSettings", tag: "settings",
 			description:   "Read every setting the local settings page shows, with each key's kind, its value in the configuration file (null when unset), the effective value that applies, and metadata, and every auto-publish rule with the recorded repositories it matches and their hook state per event. 500 when the configuration file, a setting, or the auto-publish rules cannot be read, or a saved value has not been applied; 503 when this server runs without a configuration file, or without the session store the auto-publish rules need. A refused read changes nothing.",

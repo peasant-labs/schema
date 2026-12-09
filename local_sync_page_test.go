@@ -23,8 +23,11 @@ type syncPageQueryInput struct {
 type syncPageQueryExpected struct {
 	Valid         bool   `yaml:"valid"`
 	ErrorContains string `yaml:"error_contains"`
-	MaxItems      int    `yaml:"max_items"`
-	Page          int    `yaml:"page"`
+	// MaxItems is a Home read's effective page size and PerPage a grouped
+	// read's; each is asserted only for its own view.
+	MaxItems int `yaml:"max_items"`
+	PerPage  int `yaml:"per_page"`
+	Page     int `yaml:"page"`
 }
 
 func TestLocalSyncPageQueries(t *testing.T) {
@@ -67,13 +70,17 @@ func TestLocalSyncPageQueries(t *testing.T) {
 			if c.Expected.ErrorContains != "" && (err == nil || !strings.Contains(err.Error(), c.Expected.ErrorContains)) {
 				t.Fatalf("want %q, got %v", c.Expected.ErrorContains, err)
 			}
-			if err == nil && q.Home() {
+			if err == nil && (q.Home() || q.Grouped()) {
+				want := c.Expected.MaxItems
+				if q.Grouped() {
+					want = c.Expected.PerPage
+				}
 				size, sizeErr := q.EffectivePageSize()
 				if sizeErr != nil {
 					t.Fatalf("effective page size: %v", sizeErr)
 				}
-				if int(size) != c.Expected.MaxItems {
-					t.Fatalf("perPage=%d want %d", size, c.Expected.MaxItems)
+				if int(size) != want {
+					t.Fatalf("perPage=%d want %d", size, want)
 				}
 				if q.EffectivePage() != c.Expected.Page {
 					t.Fatalf("page=%d want %d", q.EffectivePage(), c.Expected.Page)
