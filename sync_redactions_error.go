@@ -35,8 +35,9 @@ const (
 	// SyncRedactionsErrorNeedsReindex: the publication reader refuses the
 	// stored index, and a re-index of this session can rewrite it.
 	SyncRedactionsErrorNeedsReindex SyncRedactionsErrorCode = "session_needs_reindex"
-	// SyncRedactionsErrorNoModelReply: the session never reached a model, and a
-	// re-index cannot add a reply, so the session stays unpublishable.
+	// SyncRedactionsErrorNoModelReply: the session has not reached a model yet.
+	// It stays unpublishable until a model reply exists: a later turn in a live
+	// session can add one, but re-indexing alone cannot.
 	SyncRedactionsErrorNoModelReply SyncRedactionsErrorCode = "no_model_reply"
 
 	// 500: the scan could not run.
