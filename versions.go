@@ -266,7 +266,7 @@ const (
 	// Bumped to 0.38.0 on 2026-11-12 when Harness gained the separate
 	// antigravity-cli and antigravity-ide identities (additive = minor bump).
 	// Bumped for the connection-owned preview stream.
-	PeasantLocalAPIVersion = "0.47.0"
+	PeasantLocalAPIVersion = "0.48.0"
 	// TypesVersion is the info.version of the types spec (the foundational shared
 	// domain types catalog; formerly "shared-types").
 	// Bumped to 0.2.0 when the catalog became the comprehensive canonical
