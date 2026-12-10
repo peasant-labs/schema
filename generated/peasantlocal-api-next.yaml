@@ -1224,6 +1224,7 @@ paths:
         in: query
         name: page
         schema:
+          default: 1
           description: One-based page number; omitted defaults to 1; a value below
             1, or an empty, malformed, or repeated value, is refused with 400
           minimum: 1
@@ -1235,6 +1236,7 @@ paths:
         name: perPage
         schema:
           $ref: '#/components/schemas/SchemaPageSize'
+          default: 25
           description: Page size from the closed set 25, 50, or 100; omitted defaults
             to 25; zero, any other value, or an empty, malformed, or repeated value
             is refused with 400
@@ -1349,6 +1351,7 @@ paths:
         in: query
         name: page
         schema:
+          default: 1
           description: One-based page number; omitted defaults to 1; a value below
             1, or an empty, malformed, or repeated value, is refused with 400
           minimum: 1
@@ -1360,6 +1363,7 @@ paths:
         name: perPage
         schema:
           $ref: '#/components/schemas/SchemaPageSize'
+          default: 25
           description: Page size from the closed set 25, 50, or 100; omitted defaults
             to 25; zero, any other value, or an empty, malformed, or repeated value
             is refused with 400
@@ -2545,6 +2549,7 @@ paths:
         in: query
         name: page
         schema:
+          default: 1
           description: One-based page number; omitted defaults to 1; a value below
             1, or an empty, malformed, or repeated value, is refused with 400
           minimum: 1
@@ -2556,6 +2561,7 @@ paths:
         name: perPage
         schema:
           $ref: '#/components/schemas/SchemaPageSize'
+          default: 25
           description: Page size from the closed set 25, 50, or 100; omitted defaults
             to 25; zero, any other value, or an empty, malformed, or repeated value
             is refused with 400

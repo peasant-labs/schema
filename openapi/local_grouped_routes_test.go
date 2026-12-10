@@ -3,9 +3,11 @@ package openapi_test
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -55,9 +57,11 @@ type offsetPageSingleDefInput struct {
 }
 
 // offsetPageSingleDefExpected names the routes that must declare those
-// parameters identically, from the one schema.OffsetPageQuery definition.
+// parameters identically, from the one schema.OffsetPageQuery definition, and
+// each parameter's declared default.
 type offsetPageSingleDefExpected struct {
-	SharedBy []string `yaml:"sharedBy"`
+	SharedBy []string       `yaml:"sharedBy"`
+	Defaults map[string]int `yaml:"defaults"`
 }
 
 type localRouteFixtures struct {
@@ -269,6 +273,10 @@ func TestLocalGroupedRouteContract(t *testing.T) {
 					if !reflect.DeepEqual(declared, reference) {
 						t.Fatalf("route %s declares %q as %v, want the shared definition %v", route, name, declared, reference)
 					}
+				}
+				want, ok := singleDef.Expected.Defaults[name]
+				if got := fmt.Sprint(reference.Schema["default"]); !ok || got != strconv.Itoa(want) {
+					t.Fatalf("shared %q default=%s, want %d", name, got, want)
 				}
 			}
 		})
