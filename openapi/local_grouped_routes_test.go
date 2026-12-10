@@ -266,6 +266,12 @@ func TestLocalGroupedRouteContract(t *testing.T) {
 						t.Fatalf("route %s does not declare %q", route, name)
 					}
 					if reference == nil {
+						// The defaults live in the description: an operation
+						// that refuses the parameter on some views cannot
+						// truthfully declare one (see schema.OffsetPageQuery).
+						if _, declaresDefault := declared.Schema["default"]; declaresDefault {
+							t.Fatalf("route %s declares an OpenAPI default for %q; state it in the description", route, name)
+						}
 						reference = declared
 						continue
 					}

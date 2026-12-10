@@ -1196,8 +1196,8 @@ paths:
         malformed, or repeated page or perPage return 400, the same rules as the grouped
         sync read. page and perPage apply only to view=grouped; the flat response
         is not paged. On view=grouped, only the limit highest-ranked matches (default
-        20) are grouped, and the page is taken from those groups, so a later page
-        stays empty until limit admits enough matches to fill it.
+        20) are grouped, so total and every page count only the units those matches
+        form; raise limit to reach units beyond them.
       operationId: searchMessages
       parameters:
       - description: Search query (min 2 chars; whitespace tokens ANDed)
