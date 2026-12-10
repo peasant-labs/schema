@@ -23,12 +23,11 @@ offset_page_single_definition:
     - name: offset-page-params-stated-once
       input:
         parameterNames: [page, perPage]
-        routeNames: [grouped-session-list, grouped-search, grouped-sync]
       expected:
-        defaults: {page: 1, perPage: 25}
+        sharedBy: [grouped-session-list, grouped-search, grouped-sync]
       classification: must-pass
       provenance: {source: requirement, ref: "peasant-labs/schema#331: one page and perPage definition for the grouped sessions, search, and sync reads"}
-      mutation: {description: "fails if any of the three routes declares page or perPage with its own schema, description, or default"}
+      mutation: {description: "fails if any of the three routes declares page or perPage with its own schema or description"}
 routes:
   cases:
   - name: grouped-session-list

@@ -14,6 +14,7 @@ import (
 	"github.com/peasant-labs/schema/testcase"
 	testassert "github.com/peasant-labs/schema/testcase/assert"
 	"github.com/swaggest/openapi-go/openapi3"
+	"github.com/swaggest/openapi-go/openapi31"
 	"gopkg.in/yaml.v3"
 )
 
@@ -48,15 +49,15 @@ type positionedSingleDefExpected struct {
 	PositionedResponseRefs []string `yaml:"positionedResponseRefs"`
 }
 
-// offsetPageSingleDefInput names the shared page parameters and the routes
-// that must declare them from the one schema.OffsetPageQuery definition.
+// offsetPageSingleDefInput names the shared page parameters.
 type offsetPageSingleDefInput struct {
 	ParameterNames []string `yaml:"parameterNames"`
-	RouteNames     []string `yaml:"routeNames"`
 }
 
+// offsetPageSingleDefExpected names the routes that must declare those
+// parameters identically, from the one schema.OffsetPageQuery definition.
 type offsetPageSingleDefExpected struct {
-	Defaults map[string]int `yaml:"defaults"`
+	SharedBy []string `yaml:"sharedBy"`
 }
 
 type localRouteFixtures struct {
@@ -247,17 +248,17 @@ func TestLocalGroupedRouteContract(t *testing.T) {
 	}
 	for _, singleDef := range fixtures.OffsetPageSingleDefinition.Cases {
 		t.Run(singleDef.Name, func(t *testing.T) {
-			if len(singleDef.Input.RouteNames) < 2 {
-				t.Fatalf("a shared definition needs at least two routes, got %v", singleDef.Input.RouteNames)
+			if len(singleDef.Expected.SharedBy) < 2 {
+				t.Fatalf("a shared definition needs at least two routes, got %v", singleDef.Expected.SharedBy)
 			}
 			for _, name := range singleDef.Input.ParameterNames {
-				var reference map[string]any
-				for _, route := range singleDef.Input.RouteNames {
+				var reference *openapi31.Parameter
+				for _, route := range singleDef.Expected.SharedBy {
 					path, ok := routePaths[route]
 					if !ok {
 						t.Fatalf("route %q is not a route case", route)
 					}
-					declared := localRouteParameter(paths, path, name)
+					declared := localRouteParameter(spec, path, name)
 					if declared == nil {
 						t.Fatalf("route %s does not declare %q", route, name)
 					}
@@ -268,11 +269,6 @@ func TestLocalGroupedRouteContract(t *testing.T) {
 					if !reflect.DeepEqual(declared, reference) {
 						t.Fatalf("route %s declares %q as %v, want the shared definition %v", route, name, declared, reference)
 					}
-				}
-				shape, _ := reference["schema"].(map[string]any)
-				want, ok := singleDef.Expected.Defaults[name]
-				if !ok || shape["default"] != float64(want) {
-					t.Fatalf("shared %q default=%v, want %d", name, shape["default"], want)
 				}
 			}
 		})
@@ -299,13 +295,16 @@ func localRouteJSONValue(t *testing.T, name string, value any) string {
 	return string(encoded)
 }
 
-// localRouteParameter returns the named query parameter of a GET route, or nil.
-func localRouteParameter(paths map[string]any, path, name string) map[string]any {
-	op := paths[path].(map[string]any)["get"].(map[string]any)
-	for _, raw := range op["parameters"].([]any) {
-		p := raw.(map[string]any)
-		if p["name"] == name && p["in"] == "query" {
-			return p
+// localRouteParameter returns the named query parameter of a GET route, read
+// from the typed document, or nil.
+func localRouteParameter(spec *openapi31.Spec, path, name string) *openapi31.Parameter {
+	item, ok := spec.Paths.MapOfPathItemValues[path]
+	if !ok || item.Get == nil {
+		return nil
+	}
+	for _, declared := range item.Get.Parameters {
+		if declared.Parameter != nil && declared.Parameter.Name == name && declared.Parameter.In == openapi31.ParameterInQuery {
+			return declared.Parameter
 		}
 	}
 	return nil

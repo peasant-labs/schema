@@ -61,9 +61,15 @@ func (PageSize) JSONSchema() (jsonschema.Schema, error) {
 // perPage is 25. An empty, malformed, repeated, below-one, or out-of-set value
 // is refused, never clamped or defaulted. Each operation that embeds it states
 // which views take the two parameters and what one page counts.
+//
+// The defaults are stated in the parameter descriptions and applied by
+// EffectivePage and EffectivePerPage, not declared as OpenAPI default values:
+// the sync read declared these parameters without one, and adding a default
+// to an existing parameter is reported as a breaking change although no
+// request changes meaning.
 type OffsetPageQuery struct {
-	Page    *int      `query:"page" nullable:"false" minimum:"1" default:"1" description:"One-based page number; omitted defaults to 1; a value below 1, or an empty, malformed, or repeated value, is refused with 400"`
-	PerPage *PageSize `query:"perPage" nullable:"false" default:"25" description:"Page size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any other value, or an empty, malformed, or repeated value is refused with 400"`
+	Page    *int      `query:"page" nullable:"false" minimum:"1" description:"One-based page number; omitted defaults to 1; a value below 1, or an empty, malformed, or repeated value, is refused with 400"`
+	PerPage *PageSize `query:"perPage" nullable:"false" description:"Page size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any other value, or an empty, malformed, or repeated value is refused with 400"`
 }
 
 // ParseOffsetPageQuery reads page and perPage from a query string and
