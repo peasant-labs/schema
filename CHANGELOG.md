@@ -3,6 +3,10 @@
 All notable changes to the `github.com/peasant-labs/schema` contract module are
 documented here. This project adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.71.0
+
+- declare the grouped page parameters once and drop the unserved flat sync list (#332) (BREAKING)
+
 ## 0.70.0
 
 - declare annotation-identity revision on the pull listing (#329)
