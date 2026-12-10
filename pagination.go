@@ -2,6 +2,7 @@ package schema
 
 import (
 	"fmt"
+	"net/url"
 	"strconv"
 
 	jsonschema "github.com/swaggest/jsonschema-go"
@@ -52,6 +53,92 @@ func (PageSize) JSONSchema() (jsonschema.Schema, error) {
 	s.WithEnum(enum...)
 	s.WithExamples(enum...)
 	return s, nil
+}
+
+// OffsetPageQuery is the one definition of the page and perPage query
+// parameters, the request half of OffsetPage. page is one-based and an omitted
+// page is 1. perPage is a member of the closed PageSize set and an omitted
+// perPage is 25. An empty, malformed, repeated, below-one, or out-of-set value
+// is refused, never clamped or defaulted. Each operation that embeds it states
+// which views take the two parameters and what one page counts.
+type OffsetPageQuery struct {
+	Page    *int      `query:"page" nullable:"false" minimum:"1" default:"1" description:"One-based page number; omitted defaults to 1; a value below 1, or an empty, malformed, or repeated value, is refused with 400"`
+	PerPage *PageSize `query:"perPage" nullable:"false" default:"25" description:"Page size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any other value, or an empty, malformed, or repeated value is refused with 400"`
+}
+
+// ParseOffsetPageQuery reads page and perPage from a query string and
+// validates them. Other parameters are left to the caller.
+func ParseOffsetPageQuery(values url.Values) (OffsetPageQuery, error) {
+	q, err := readOffsetPageQuery(values)
+	if err != nil {
+		return q, err
+	}
+	return q, q.Validate()
+}
+
+// readOffsetPageQuery reads the two values without validating them, so a read
+// that embeds the query can apply its own per-view rules first. A present
+// parameter must carry exactly one value; an empty value is malformed, not
+// absent.
+func readOffsetPageQuery(values url.Values) (OffsetPageQuery, error) {
+	var q OffsetPageQuery
+	for _, name := range []string{"page", "perPage"} {
+		if entries, ok := values[name]; ok && len(entries) != 1 {
+			return q, offsetPageQueryError("ParseOffsetPageQuery", name+" is repeated; supply it once so no page is chosen ambiguously")
+		}
+	}
+	if raw, ok := values["page"]; ok {
+		n, err := strconv.Atoi(raw[0])
+		if err != nil {
+			return q, offsetPageQueryError("ParseOffsetPageQuery", "page is malformed; supply a one-based integer, or omit it for the first page")
+		}
+		q.Page = &n
+	}
+	if raw, ok := values["perPage"]; ok {
+		n, err := strconv.Atoi(raw[0])
+		if err != nil {
+			return q, offsetPageQueryError("ParseOffsetPageQuery", "perPage is malformed; supply 25, 50, or 100, or omit it for the default of 25")
+		}
+		// Reading keeps the integer as given. Validate owns the closed-set
+		// rule, so a read that refuses perPage on some views can say so
+		// before it says the size is outside the set.
+		size := PageSize(n)
+		q.PerPage = &size
+	}
+	return q, nil
+}
+
+// Validate refuses a perPage outside the closed set and a page below one.
+func (q OffsetPageQuery) Validate() error {
+	if q.PerPage != nil && !q.PerPage.IsValid() {
+		return offsetPageQueryError("OffsetPageQuery", "perPage is outside the closed set; use 25, 50, or 100, or omit it for the default of 25")
+	}
+	if q.Page != nil && *q.Page < 1 {
+		return offsetPageQueryError("OffsetPageQuery", "page is below one; supply a one-based page number or omit it for the first page")
+	}
+	return nil
+}
+
+// EffectivePage applies the one-based default after validation.
+func (q OffsetPageQuery) EffectivePage() int {
+	if q.Page == nil {
+		return 1
+	}
+	return *q.Page
+}
+
+// EffectivePerPage applies the default of 25 after validation. A present value
+// is re-parsed through the constructor and its error is returned, so an
+// unvalidated non-member can never silently become a page size.
+func (q OffsetPageQuery) EffectivePerPage() (PageSize, error) {
+	if q.PerPage == nil {
+		return PageSize25, nil
+	}
+	return NewPageSize(int(*q.PerPage))
+}
+
+func offsetPageQueryError(location, reason string) error {
+	return fmt.Errorf("offset page query validation failed at schema.%s: %s; no page is usable until the caller corrects the request", location, reason)
 }
 
 // OffsetPage is the one page shape every offset reader returns. Items is the

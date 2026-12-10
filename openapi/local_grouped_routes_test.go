@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -32,7 +33,6 @@ type localRouteExpected struct {
 	Positioned    bool              `yaml:"positioned"`
 	ResponseRefs  []string          `yaml:"responseRefs"`
 	PrimaryRef    string            `yaml:"primaryRef"`
-	LegacyBody    string            `yaml:"legacyBody"`
 	GroupedBody   string            `yaml:"groupedBody"`
 	RequiredRoot  []string          `yaml:"requiredRoot"`
 	ForbiddenRoot []string          `yaml:"forbiddenRoot"`
@@ -48,10 +48,22 @@ type positionedSingleDefExpected struct {
 	PositionedResponseRefs []string `yaml:"positionedResponseRefs"`
 }
 
+// offsetPageSingleDefInput names the shared page parameters and the routes
+// that must declare them from the one schema.OffsetPageQuery definition.
+type offsetPageSingleDefInput struct {
+	ParameterNames []string `yaml:"parameterNames"`
+	RouteNames     []string `yaml:"routeNames"`
+}
+
+type offsetPageSingleDefExpected struct {
+	Defaults map[string]int `yaml:"defaults"`
+}
+
 type localRouteFixtures struct {
 	RequiredNames              []string                                                               `yaml:"required_names"`
 	PositionedParameters       []localRouteParam                                                      `yaml:"positioned_parameters"`
 	PositionedSingleDefinition testcase.Corpus[positionedSingleDefInput, positionedSingleDefExpected] `yaml:"positioned_single_definition"`
+	OffsetPageSingleDefinition testcase.Corpus[offsetPageSingleDefInput, offsetPageSingleDefExpected] `yaml:"offset_page_single_definition"`
 	Routes                     testcase.Corpus[localRouteInput, localRouteExpected]                   `yaml:"routes"`
 }
 
@@ -71,6 +83,8 @@ func TestLocalGroupedRouteContract(t *testing.T) {
 	testassert.RequireValid(t, corpus)
 	testassert.RequireMin(t, fixtures.PositionedSingleDefinition, 1)
 	testassert.RequireValid(t, fixtures.PositionedSingleDefinition)
+	testassert.RequireMin(t, fixtures.OffsetPageSingleDefinition, 1)
+	testassert.RequireValid(t, fixtures.OffsetPageSingleDefinition)
 	if len(fixtures.RequiredNames) != len(corpus.Cases) {
 		t.Fatalf("route required-name manifest has %d names for %d cases", len(fixtures.RequiredNames), len(corpus.Cases))
 	}
@@ -216,15 +230,6 @@ func TestLocalGroupedRouteContract(t *testing.T) {
 					t.Fatalf("%s is not a non-null array", name)
 				}
 			}
-			if c.Expected.LegacyBody != "" {
-				var legacy schema.LocalSyncSessionsPayload
-				if err := json.Unmarshal([]byte(c.Expected.LegacyBody), &legacy); err != nil {
-					t.Fatal(err)
-				}
-				if legacy.Sessions == nil || len(legacy.Sessions) != 1 || legacy.Sessions[0].SyncStatus != schema.SyncStatusNew {
-					t.Fatalf("legacy sync body lost concrete row: %+v", legacy)
-				}
-			}
 			if c.Expected.GroupedBody != "" {
 				var grouped schema.LocalSessionListPayload
 				if err := json.Unmarshal([]byte(c.Expected.GroupedBody), &grouped); err != nil {
@@ -232,6 +237,42 @@ func TestLocalGroupedRouteContract(t *testing.T) {
 				}
 				if err := grouped.Validate(); err != nil {
 					t.Fatal(err)
+				}
+			}
+		})
+	}
+	routePaths := map[string]string{}
+	for _, c := range corpus.Cases {
+		routePaths[c.Name] = c.Input.Path
+	}
+	for _, singleDef := range fixtures.OffsetPageSingleDefinition.Cases {
+		t.Run(singleDef.Name, func(t *testing.T) {
+			if len(singleDef.Input.RouteNames) < 2 {
+				t.Fatalf("a shared definition needs at least two routes, got %v", singleDef.Input.RouteNames)
+			}
+			for _, name := range singleDef.Input.ParameterNames {
+				var reference map[string]any
+				for _, route := range singleDef.Input.RouteNames {
+					path, ok := routePaths[route]
+					if !ok {
+						t.Fatalf("route %q is not a route case", route)
+					}
+					declared := localRouteParameter(paths, path, name)
+					if declared == nil {
+						t.Fatalf("route %s does not declare %q", route, name)
+					}
+					if reference == nil {
+						reference = declared
+						continue
+					}
+					if !reflect.DeepEqual(declared, reference) {
+						t.Fatalf("route %s declares %q as %v, want the shared definition %v", route, name, declared, reference)
+					}
+				}
+				shape, _ := reference["schema"].(map[string]any)
+				want, ok := singleDef.Expected.Defaults[name]
+				if !ok || shape["default"] != float64(want) {
+					t.Fatalf("shared %q default=%v, want %d", name, shape["default"], want)
 				}
 			}
 		})
@@ -256,6 +297,18 @@ func localRouteJSONValue(t *testing.T, name string, value any) string {
 		t.Fatalf("parameter %q enum value %v cannot be encoded: %v", name, value, err)
 	}
 	return string(encoded)
+}
+
+// localRouteParameter returns the named query parameter of a GET route, or nil.
+func localRouteParameter(paths map[string]any, path, name string) map[string]any {
+	op := paths[path].(map[string]any)["get"].(map[string]any)
+	for _, raw := range op["parameters"].([]any) {
+		p := raw.(map[string]any)
+		if p["name"] == name && p["in"] == "query" {
+			return p
+		}
+	}
+	return nil
 }
 
 func mergePositionedParameters(routeParams, positioned []localRouteParam) []localRouteParam {

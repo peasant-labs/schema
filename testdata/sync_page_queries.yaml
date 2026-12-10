@@ -1,4 +1,4 @@
-required_names: [legacy, grouped, project-options, defaults, zero-default, positive-cap, accept-50, reject-oversized, children, child-project-refused, child-all-refused, empty-parent, reject-negative, malformed-max, repeated-max, repeated-token, token-with-page, oversized-token, omitted-view-is-home, empty-token-absent, options-filter-refused, unknown-view, unknown-filter, malformed-project, continuation, reject-26, grouped-max-refused, token-4096-alone, options-max-refused, reject-page-zero, reject-page-malformed, grouped-paged, grouped-per-page-100, grouped-per-page-zero-refused, grouped-per-page-26-refused, grouped-per-page-malformed, repeated-per-page, grouped-page-zero-refused, grouped-page-malformed, grouped-parent-refused, grouped-project-refused, grouped-publication-refused, home-per-page-refused, home-per-page-26-refused, omitted-view-per-page-refused, options-page-refused, options-per-page-refused]
+required_names: [legacy, grouped, project-options, defaults, zero-default, positive-cap, accept-50, reject-oversized, children, child-project-refused, child-all-refused, empty-parent, reject-negative, malformed-max, repeated-max, repeated-token, token-with-page, oversized-token, omitted-view-is-home, empty-token-absent, options-filter-refused, unknown-view, unknown-filter, malformed-project, continuation, reject-26, grouped-max-refused, token-4096-alone, options-max-refused, reject-page-zero, reject-page-malformed, grouped-paged, grouped-per-page-100, grouped-per-page-zero-refused, grouped-per-page-26-refused, grouped-per-page-malformed, repeated-per-page, grouped-page-zero-refused, grouped-page-malformed, grouped-parent-refused, grouped-project-refused, grouped-publication-refused, home-per-page-refused, home-per-page-26-refused, omitted-view-per-page-refused, options-page-refused, options-per-page-refused, repeated-page, omitted-view-page-zero-refused]
 cases:
   - name: legacy
     input: {query: ""}
@@ -282,3 +282,15 @@ cases:
     classification: must-fail
     provenance: {source: requirement, ref: "metadata-only project picker"}
     mutation: {description: "a grouped page size is refused on project-options"}
+  - name: repeated-page
+    input: {query: "view=grouped&page=2&page=3"}
+    expected: {valid: false, error_contains: "page is repeated"}
+    classification: must-fail
+    provenance: {source: boundary, ref: "ambiguous repeated page number"}
+    mutation: {description: "the parser takes the first of two page values instead of refusing them"}
+  - name: omitted-view-page-zero-refused
+    input: {query: "page=0"}
+    expected: {valid: false, error_contains: "page is below one"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "the omitted view is Home and takes the one-based page rule"}
+    mutation: {description: "the page-below-one refusal runs only for an explicit view, so an omitted view serves page zero"}

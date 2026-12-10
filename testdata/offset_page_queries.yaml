@@ -1,0 +1,91 @@
+# The shared page and perPage query (schema.OffsetPageQuery). The grouped
+# sessions, search and sync reads all take this one definition, so a client
+# and a server read the same rules on every route: page is one-based and
+# defaults to 1, perPage is 25, 50, or 100 and defaults to 25, and an empty,
+# malformed, repeated, below-one or out-of-set value is refused. Each case runs
+# through schema.ParseOffsetPageQuery.
+cases:
+  - name: omitted-defaults
+    input: {query: ""}
+    expected: {valid: true, page: 1, per_page: 25}
+    classification: must-pass
+    provenance: {source: requirement, ref: "omitted page is 1 and omitted perPage is 25"}
+    mutation: {description: "neither parameter is sent"}
+  - name: explicit-page-and-size
+    input: {query: "page=3&perPage=50"}
+    expected: {valid: true, page: 3, per_page: 50}
+    classification: must-pass
+    provenance: {source: requirement, ref: "a client names a later page and its size"}
+    mutation: {description: "both parameters carry accepted values"}
+  - name: largest-size
+    input: {query: "perPage=100"}
+    expected: {valid: true, page: 1, per_page: 100}
+    classification: must-pass
+    provenance: {source: boundary, ref: "largest member of the closed page-size set"}
+    mutation: {description: "the largest size with the default page"}
+  - name: other-parameters-ignored
+    input: {query: "view=grouped&q=ab&limit=20&page=2&project=x&project=y"}
+    expected: {valid: true, page: 2, per_page: 25}
+    classification: must-pass
+    provenance: {source: requirement, ref: "the shared reader owns page and perPage only; each route owns its other parameters"}
+    mutation: {description: "route-specific parameters, even repeated ones, are left to the caller"}
+  - name: page-zero-refused
+    input: {query: "page=0"}
+    expected: {valid: false, error_contains: "page is below one"}
+    classification: must-fail
+    provenance: {source: boundary, ref: "one-based page number"}
+    mutation: {description: "page zero is refused rather than clamped to the first page"}
+  - name: page-negative-refused
+    input: {query: "page=-1&perPage=25"}
+    expected: {valid: false, error_contains: "page is below one"}
+    classification: must-fail
+    provenance: {source: boundary, ref: "one-based page number"}
+    mutation: {description: "a negative page is refused beside a valid size"}
+  - name: page-empty-refused
+    input: {query: "page="}
+    expected: {valid: false, error_contains: "page is malformed"}
+    classification: must-fail
+    provenance: {source: bug, ref: "peasant-labs/peasant#1339 item 5: the grouped sessions and search reads took an empty page as the default"}
+    mutation: {description: "an empty page is malformed, not absent"}
+  - name: page-malformed-refused
+    input: {query: "page=two"}
+    expected: {valid: false, error_contains: "page is malformed"}
+    classification: must-fail
+    provenance: {source: boundary, ref: "integer page number"}
+    mutation: {description: "a noninteger page is refused"}
+  - name: page-repeated-refused
+    input: {query: "page=1&page=2"}
+    expected: {valid: false, error_contains: "page is repeated"}
+    classification: must-fail
+    provenance: {source: bug, ref: "peasant-labs/peasant#1339 item 5: the grouped sessions and search reads took the first of two pages"}
+    mutation: {description: "two page values cannot choose one page"}
+  - name: per-page-26-refused
+    input: {query: "perPage=26"}
+    expected: {valid: false, error_contains: "perPage is outside the closed set"}
+    classification: must-fail
+    provenance: {source: boundary, ref: "closed page sizes"}
+    mutation: {description: "a non-member size between two members is refused rather than clamped"}
+  - name: per-page-zero-refused
+    input: {query: "perPage=0"}
+    expected: {valid: false, error_contains: "perPage is outside the closed set"}
+    classification: must-fail
+    provenance: {source: boundary, ref: "zero is not a page size"}
+    mutation: {description: "zero perPage is refused, not read as the default"}
+  - name: per-page-empty-refused
+    input: {query: "perPage="}
+    expected: {valid: false, error_contains: "perPage is malformed"}
+    classification: must-fail
+    provenance: {source: bug, ref: "peasant-labs/peasant#1339 item 5: the grouped sessions and search reads took an empty perPage as the default"}
+    mutation: {description: "an empty perPage is malformed, not absent"}
+  - name: per-page-malformed-refused
+    input: {query: "perPage=many"}
+    expected: {valid: false, error_contains: "perPage is malformed"}
+    classification: must-fail
+    provenance: {source: boundary, ref: "integer page size"}
+    mutation: {description: "a noninteger perPage is refused"}
+  - name: per-page-repeated-refused
+    input: {query: "perPage=25&perPage=25"}
+    expected: {valid: false, error_contains: "perPage is repeated"}
+    classification: must-fail
+    provenance: {source: bug, ref: "peasant-labs/peasant#1339 item 5: the grouped sessions and search reads took the first of two sizes"}
+    mutation: {description: "a repeated perPage is refused even when both values agree"}

@@ -1,0 +1,15 @@
+requiredNames:
+  - omitted-defaults
+  - explicit-page-and-size
+  - largest-size
+  - other-parameters-ignored
+  - page-zero-refused
+  - page-negative-refused
+  - page-empty-refused
+  - page-malformed-refused
+  - page-repeated-refused
+  - per-page-26-refused
+  - per-page-zero-refused
+  - per-page-empty-refused
+  - per-page-malformed-refused
+  - per-page-repeated-refused

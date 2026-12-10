@@ -1188,7 +1188,14 @@ paths:
       description: Full-text search across recorded (redacted) message entries; matches
         the first ~2000 chars of each turn plus truncated tool input/output. The saved
         ingestion selection never excludes an indexed entry that matches the query.
-        The search index and the query bounds above still apply.
+        The search index and the query bounds above still apply. On view=grouped,
+        the response is an offset page of top-level units, each an ordinary transcript
+        with its helper groups or a context container. page is one-based and omitted
+        defaults to 1; perPage counts top-level units, 25, 50, or 100, and omitted
+        defaults to 25. A page below 1, a perPage outside that set, and an empty,
+        malformed, or repeated page or perPage return 400, the same rules as the grouped
+        sync read. page and perPage apply only to view=grouped; the flat response
+        is not paged.
       operationId: searchMessages
       parameters:
       - description: Search query (min 2 chars; whitespace tokens ANDed)
@@ -1212,6 +1219,27 @@ paths:
           enum:
           - grouped
           type: string
+      - description: One-based page number; omitted defaults to 1; a value below 1,
+          or an empty, malformed, or repeated value, is refused with 400
+        in: query
+        name: page
+        schema:
+          default: 1
+          description: One-based page number; omitted defaults to 1; a value below
+            1, or an empty, malformed, or repeated value, is refused with 400
+          minimum: 1
+          type: integer
+      - description: Page size from the closed set 25, 50, or 100; omitted defaults
+          to 25; zero, any other value, or an empty, malformed, or repeated value
+          is refused with 400
+        in: query
+        name: perPage
+        schema:
+          $ref: '#/components/schemas/SchemaPageSize'
+          default: 25
+          description: Page size from the closed set 25, 50, or 100; omitted defaults
+            to 25; zero, any other value, or an empty, malformed, or repeated value
+            is refused with 400
       responses:
         "200":
           content:
@@ -1300,7 +1328,14 @@ paths:
       description: 'List session summaries. The saved ingestion selection never narrows
         this read: a stored session is not withheld because that selection would leave
         it out of a future ingest. Independent origin, index-readiness, and query
-        rules still apply, so the list holds every eligible stored session.'
+        rules still apply, so the list holds every eligible stored session. On view=grouped,
+        the response is an offset page of top-level units, each an ordinary transcript
+        with its helper groups or a context container. page is one-based and omitted
+        defaults to 1; perPage counts top-level units, 25, 50, or 100, and omitted
+        defaults to 25. A page below 1, a perPage outside that set, and an empty,
+        malformed, or repeated page or perPage return 400, the same rules as the grouped
+        sync read. page and perPage apply only to view=grouped; the flat response
+        is not paged.'
       operationId: listSessions
       parameters:
       - description: Set to grouped to return owner-nested helper groups
@@ -1311,6 +1346,27 @@ paths:
           enum:
           - grouped
           type: string
+      - description: One-based page number; omitted defaults to 1; a value below 1,
+          or an empty, malformed, or repeated value, is refused with 400
+        in: query
+        name: page
+        schema:
+          default: 1
+          description: One-based page number; omitted defaults to 1; a value below
+            1, or an empty, malformed, or repeated value, is refused with 400
+          minimum: 1
+          type: integer
+      - description: Page size from the closed set 25, 50, or 100; omitted defaults
+          to 25; zero, any other value, or an empty, malformed, or repeated value
+          is refused with 400
+        in: query
+        name: perPage
+        schema:
+          $ref: '#/components/schemas/SchemaPageSize'
+          default: 25
+          description: Page size from the closed set 25, 50, or 100; omitted defaults
+            to 25; zero, any other value, or an empty, malformed, or repeated value
+            is refused with 400
       responses:
         "200":
           content:
@@ -2488,23 +2544,27 @@ paths:
             are accepted; 26, 101, and negative values are refused'
           minimum: 0
           type: integer
-      - description: 'Home and grouped: one-based page number; omitted defaults to
-          1'
+      - description: One-based page number; omitted defaults to 1; a value below 1,
+          or an empty, malformed, or repeated value, is refused with 400
         in: query
         name: page
         schema:
-          description: 'Home and grouped: one-based page number; omitted defaults
-            to 1'
+          default: 1
+          description: One-based page number; omitted defaults to 1; a value below
+            1, or an empty, malformed, or repeated value, is refused with 400
           minimum: 1
           type: integer
-      - description: 'Grouped only: top-level units per page, 25, 50, or 100; omitted
-          defaults to 25; zero and any other value are refused'
+      - description: Page size from the closed set 25, 50, or 100; omitted defaults
+          to 25; zero, any other value, or an empty, malformed, or repeated value
+          is refused with 400
         in: query
         name: perPage
         schema:
           $ref: '#/components/schemas/SchemaPageSize'
-          description: 'Grouped only: top-level units per page, 25, 50, or 100; omitted
-            defaults to 25; zero and any other value are refused'
+          default: 25
+          description: Page size from the closed set 25, 50, or 100; omitted defaults
+            to 25; zero, any other value, or an empty, malformed, or repeated value
+            is refused with 400
       - description: 'Home only: retired continuation; omitted or empty is absent;
           a nonempty value is refused so an old client can recover'
         in: query
@@ -2538,7 +2598,6 @@ paths:
             application/json:
               schema:
                 oneOf:
-                - $ref: '#/components/schemas/LocalSyncSessionsPayload'
                 - $ref: '#/components/schemas/SchemaLocalSessionListPayload'
                 - $ref: '#/components/schemas/LocalSyncSessionPage'
                 - $ref: '#/components/schemas/LocalSyncProjectOptions'
@@ -3319,15 +3378,6 @@ components:
       - perPage
       - total
       - revision
-      type: object
-    LocalSyncSessionsPayload:
-      properties:
-        sessions:
-          items:
-            $ref: '#/components/schemas/SchemaLocalSyncSummary'
-          type: array
-      required:
-      - sessions
       type: object
     OpenapiLocalErrorResponse:
       properties:
