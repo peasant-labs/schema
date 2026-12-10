@@ -25,10 +25,9 @@ offset_page_single_definition:
         parameterNames: [page, perPage]
       expected:
         sharedBy: [grouped-session-list, grouped-search, grouped-sync]
-        defaults: {page: 1, perPage: 25}
       classification: must-pass
-      provenance: {source: requirement, ref: "peasant-labs/schema#331: one page and perPage definition, page defaulting to 1 and perPage to 25, for the grouped sessions, search, and sync reads"}
-      mutation: {description: "fails if any of the three routes declares page or perPage with its own schema, description, or default"}
+      provenance: {source: requirement, ref: "peasant-labs/schema#331: one page and perPage definition for the grouped sessions, search, and sync reads"}
+      mutation: {description: "fails if the three routes do not declare page and perPage identically in every field, or if parameterNames stops matching the query tags of schema.OffsetPageQuery; identical declarations copied by hand would still pass, so the embedding itself is held by review"}
 routes:
   cases:
   - name: grouped-session-list

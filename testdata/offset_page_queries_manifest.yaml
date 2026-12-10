@@ -13,3 +13,5 @@ requiredNames:
   - per-page-empty-refused
   - per-page-malformed-refused
   - per-page-repeated-refused
+  - page-present-without-value-refused
+  - per-page-present-without-value-refused

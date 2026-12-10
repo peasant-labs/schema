@@ -137,7 +137,7 @@ func (q LocalSyncSessionsQuery) Validate() error {
 // returned, so an unvalidated non-member can never silently become a page size.
 func (q LocalSyncSessionsQuery) EffectivePageSize() (PageSize, error) {
 	if q.Grouped() {
-		return q.EffectivePerPage()
+		return q.OffsetPageQuery.EffectivePageSize()
 	}
 	if q.MaxItems == nil || *q.MaxItems == 0 {
 		return PageSize25, nil

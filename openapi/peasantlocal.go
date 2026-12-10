@@ -571,7 +571,7 @@ func BuildPeasantLocalAPISpec() (*openapi31.Spec, error) {
 
 	// GET /api/v1/search?q=<query>&limit=<n>
 	if err := addRESTOp(r, http.MethodGet, "/api/v1/search",
-		"searchMessages", "Full-text search across recorded (redacted) message entries; matches the first ~2000 chars of each turn plus truncated tool input/output. The saved ingestion selection never excludes an indexed entry that matches the query. The search index and the query bounds above still apply. "+groupedPageDescription, []string{"search"},
+		"searchMessages", "Full-text search across recorded (redacted) message entries; matches the first ~2000 chars of each turn plus truncated tool input/output. The saved ingestion selection never excludes an indexed entry that matches the query. The search index and the query bounds above still apply. "+groupedPageDescription+" On view=grouped, only the limit highest-ranked matches (default 20) are grouped, and the page is taken from those groups, so a later page stays empty until limit admits enough matches to fill it.", []string{"search"},
 		new(struct {
 			Q     string `query:"q" required:"true" description:"Search query (min 2 chars; whitespace tokens ANDed)"`
 			Limit int    `query:"limit" description:"Max results (default 20, capped at 500)"`

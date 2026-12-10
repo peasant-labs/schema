@@ -3,11 +3,9 @@ package openapi_test
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
 	"os"
 	"reflect"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -57,11 +55,9 @@ type offsetPageSingleDefInput struct {
 }
 
 // offsetPageSingleDefExpected names the routes that must declare those
-// parameters identically, from the one schema.OffsetPageQuery definition, and
-// each parameter's declared default.
+// parameters identically, as schema.OffsetPageQuery defines them.
 type offsetPageSingleDefExpected struct {
-	SharedBy []string       `yaml:"sharedBy"`
-	Defaults map[string]int `yaml:"defaults"`
+	SharedBy []string `yaml:"sharedBy"`
 }
 
 type localRouteFixtures struct {
@@ -255,6 +251,9 @@ func TestLocalGroupedRouteContract(t *testing.T) {
 			if len(singleDef.Expected.SharedBy) < 2 {
 				t.Fatalf("a shared definition needs at least two routes, got %v", singleDef.Expected.SharedBy)
 			}
+			if tags := offsetPageQueryTags(); !slices.Equal(singleDef.Input.ParameterNames, tags) {
+				t.Fatalf("parameterNames=%v, want the query tags of schema.OffsetPageQuery %v", singleDef.Input.ParameterNames, tags)
+			}
 			for _, name := range singleDef.Input.ParameterNames {
 				var reference *openapi31.Parameter
 				for _, route := range singleDef.Expected.SharedBy {
@@ -273,10 +272,6 @@ func TestLocalGroupedRouteContract(t *testing.T) {
 					if !reflect.DeepEqual(declared, reference) {
 						t.Fatalf("route %s declares %q as %v, want the shared definition %v", route, name, declared, reference)
 					}
-				}
-				want, ok := singleDef.Expected.Defaults[name]
-				if got := fmt.Sprint(reference.Schema["default"]); !ok || got != strconv.Itoa(want) {
-					t.Fatalf("shared %q default=%s, want %d", name, got, want)
 				}
 			}
 		})
@@ -301,6 +296,18 @@ func localRouteJSONValue(t *testing.T, name string, value any) string {
 		t.Fatalf("parameter %q enum value %v cannot be encoded: %v", name, value, err)
 	}
 	return string(encoded)
+}
+
+// offsetPageQueryTags lists the query parameter names schema.OffsetPageQuery
+// declares, in field order, so the fixture cannot name fewer parameters than
+// the shared definition carries.
+func offsetPageQueryTags() []string {
+	typ := reflect.TypeFor[schema.OffsetPageQuery]()
+	names := make([]string, 0, typ.NumField())
+	for i := range typ.NumField() {
+		names = append(names, typ.Field(i).Tag.Get("query"))
+	}
+	return names
 }
 
 // localRouteParameter returns the named query parameter of a GET route, read

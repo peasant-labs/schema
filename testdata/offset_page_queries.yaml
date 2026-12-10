@@ -89,3 +89,15 @@ cases:
     classification: must-fail
     provenance: {source: bug, ref: "peasant-labs/peasant#1339 item 5: the grouped sessions and search reads took the first of two sizes"}
     mutation: {description: "a repeated perPage is refused even when both values agree"}
+  - name: page-present-without-value-refused
+    input: {query: "", present_without_value: [page]}
+    expected: {valid: false, error_contains: "page is present with no value"}
+    classification: must-fail
+    provenance: {source: boundary, ref: "a hand-built url.Values can name page with an empty value list"}
+    mutation: {description: "a page with no value is refused and named as such, neither read as absent nor reported as repeated"}
+  - name: per-page-present-without-value-refused
+    input: {query: "page=2", present_without_value: [perPage]}
+    expected: {valid: false, error_contains: "perPage is present with no value"}
+    classification: must-fail
+    provenance: {source: boundary, ref: "a hand-built url.Values can name perPage with an empty value list"}
+    mutation: {description: "a perPage with no value is refused and named as such, neither read as absent nor reported as repeated"}

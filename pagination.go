@@ -55,15 +55,24 @@ func (PageSize) JSONSchema() (jsonschema.Schema, error) {
 	return s, nil
 }
 
-// OffsetPageQuery is the one definition of the page and perPage query
-// parameters, the request half of OffsetPage. page is one-based and an omitted
-// page is 1. perPage is a member of the closed PageSize set and an omitted
-// perPage is 25. An empty, malformed, repeated, below-one, or out-of-set value
-// is refused, never clamped or defaulted. Each operation that embeds it states
-// which views take the two parameters and what one page counts.
+// OffsetPageQuery is the shared definition of the page and perPage query
+// parameters of the grouped Local reads (the sessions and search reads on
+// view=grouped, and the sync read), the request half of OffsetPage. page is
+// one-based and an omitted page is 1. perPage is a member of the closed
+// PageSize set and an omitted perPage is 25. An empty, malformed, repeated,
+// below-one, or out-of-set value is refused, never clamped or defaulted. Each
+// operation that embeds it states which views take the two parameters and what
+// one page counts.
+//
+// The defaults are stated in the parameter descriptions and applied by
+// EffectivePage and EffectivePageSize, not declared as OpenAPI default values.
+// An operation that embeds the query can refuse a parameter on some of its
+// views: the sync read refuses perPage on Home and both parameters on
+// project-options. A default declared for the whole operation would be false
+// for those requests, and a tool that sends declared defaults would get a 400.
 type OffsetPageQuery struct {
-	Page    *int      `query:"page" nullable:"false" minimum:"1" default:"1" description:"One-based page number; omitted defaults to 1; a value below 1, or an empty, malformed, or repeated value, is refused with 400"`
-	PerPage *PageSize `query:"perPage" nullable:"false" default:"25" description:"Page size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any other value, or an empty, malformed, or repeated value is refused with 400"`
+	Page    *int      `query:"page" nullable:"false" minimum:"1" description:"Taken only on the views the operation description names. One-based page number; omitted defaults to 1; a value below 1, or an empty, malformed, or repeated value, is refused with 400"`
+	PerPage *PageSize `query:"perPage" nullable:"false" description:"Taken only on the views the operation description names. Page size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any other value, or an empty, malformed, or repeated value is refused with 400"`
 }
 
 // ParseOffsetPageQuery reads page and perPage from a query string and
@@ -83,7 +92,15 @@ func ParseOffsetPageQuery(values url.Values) (OffsetPageQuery, error) {
 func readOffsetPageQuery(values url.Values) (OffsetPageQuery, error) {
 	var q OffsetPageQuery
 	for _, name := range []string{"page", "perPage"} {
-		if entries, ok := values[name]; ok && len(entries) != 1 {
+		entries, ok := values[name]
+		switch {
+		case !ok:
+		case len(entries) == 0:
+			// A parsed query string never yields this; a caller that builds
+			// url.Values by hand can, and it is refused rather than read as
+			// absent.
+			return q, offsetPageQueryError("ParseOffsetPageQuery", name+" is present with no value; supply one value, or omit it for the default")
+		case len(entries) > 1:
 			return q, offsetPageQueryError("ParseOffsetPageQuery", name+" is repeated; supply it once so no page is chosen ambiguously")
 		}
 	}
@@ -127,10 +144,12 @@ func (q OffsetPageQuery) EffectivePage() int {
 	return *q.Page
 }
 
-// EffectivePerPage applies the default of 25 after validation. A present value
+// EffectivePageSize applies the default of 25 after validation. A present value
 // is re-parsed through the constructor and its error is returned, so an
-// unvalidated non-member can never silently become a page size.
-func (q OffsetPageQuery) EffectivePerPage() (PageSize, error) {
+// unvalidated non-member can never silently become a page size. A read whose
+// page size depends on its view, such as LocalSyncSessionsQuery, declares its
+// own EffectivePageSize, which shadows this one.
+func (q OffsetPageQuery) EffectivePageSize() (PageSize, error) {
 	if q.PerPage == nil {
 		return PageSize25, nil
 	}

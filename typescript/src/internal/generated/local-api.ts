@@ -452,7 +452,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Full-text search across recorded (redacted) message entries; matches the first ~2000 chars of each turn plus truncated tool input/output. The saved ingestion selection never excludes an indexed entry that matches the query. The search index and the query bounds above still apply. On view=grouped, the response is an offset page of top-level units, each an ordinary transcript with its helper groups or a context container. page is one-based and omitted defaults to 1; perPage counts top-level units, 25, 50, or 100, and omitted defaults to 25. A page below 1, a perPage outside that set, and an empty, malformed, or repeated page or perPage return 400, the same rules as the grouped sync read. page and perPage apply only to view=grouped; the flat response is not paged. */
+        /** @description Full-text search across recorded (redacted) message entries; matches the first ~2000 chars of each turn plus truncated tool input/output. The saved ingestion selection never excludes an indexed entry that matches the query. The search index and the query bounds above still apply. On view=grouped, the response is an offset page of top-level units, each an ordinary transcript with its helper groups or a context container. page is one-based and omitted defaults to 1; perPage counts top-level units, 25, 50, or 100, and omitted defaults to 25. A page below 1, a perPage outside that set, and an empty, malformed, or repeated page or perPage return 400, the same rules as the grouped sync read. page and perPage apply only to view=grouped; the flat response is not paged. On view=grouped, only the limit highest-ranked matches (default 20) are grouped, and the page is taken from those groups, so a later page stays empty until limit admits enough matches to fill it. */
         get: operations["searchMessages"];
         put?: never;
         post?: never;
@@ -3602,9 +3602,9 @@ export interface operations {
                 limit?: number;
                 /** @description Set to grouped to return owner-nested helper groups */
                 view?: "grouped";
-                /** @description One-based page number; omitted defaults to 1; a value below 1, or an empty, malformed, or repeated value, is refused with 400 */
+                /** @description Taken only on the views the operation description names. One-based page number; omitted defaults to 1; a value below 1, or an empty, malformed, or repeated value, is refused with 400 */
                 page?: number;
-                /** @description Page size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any other value, or an empty, malformed, or repeated value is refused with 400 */
+                /** @description Taken only on the views the operation description names. Page size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any other value, or an empty, malformed, or repeated value is refused with 400 */
                 perPage?: components["schemas"]["SchemaPageSize"];
             };
             header?: never;
@@ -3681,9 +3681,9 @@ export interface operations {
             query?: {
                 /** @description Set to grouped to return owner-nested helper groups */
                 view?: "grouped";
-                /** @description One-based page number; omitted defaults to 1; a value below 1, or an empty, malformed, or repeated value, is refused with 400 */
+                /** @description Taken only on the views the operation description names. One-based page number; omitted defaults to 1; a value below 1, or an empty, malformed, or repeated value, is refused with 400 */
                 page?: number;
-                /** @description Page size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any other value, or an empty, malformed, or repeated value is refused with 400 */
+                /** @description Taken only on the views the operation description names. Page size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any other value, or an empty, malformed, or repeated value is refused with 400 */
                 perPage?: components["schemas"]["SchemaPageSize"];
             };
             header?: never;
@@ -4635,9 +4635,9 @@ export interface operations {
                 view?: "grouped" | "home" | "project-options";
                 /** @description Home only: omitted or zero defaults to 25; 25, 50, and 100 are accepted; 26, 101, and negative values are refused */
                 maxItems?: number;
-                /** @description One-based page number; omitted defaults to 1; a value below 1, or an empty, malformed, or repeated value, is refused with 400 */
+                /** @description Taken only on the views the operation description names. One-based page number; omitted defaults to 1; a value below 1, or an empty, malformed, or repeated value, is refused with 400 */
                 page?: number;
-                /** @description Page size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any other value, or an empty, malformed, or repeated value is refused with 400 */
+                /** @description Taken only on the views the operation description names. Page size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any other value, or an empty, malformed, or repeated value is refused with 400 */
                 perPage?: components["schemas"]["SchemaPageSize"];
                 /** @description Home only: retired continuation; omitted or empty is absent; a nonempty value is refused so an old client can recover */
                 pageToken?: string;

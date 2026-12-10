@@ -17,8 +17,12 @@ var offsetPageQueriesYAML []byte
 //go:embed testdata/offset_page_queries_manifest.yaml
 var offsetPageQueriesManifestYAML []byte
 
+// offsetPageQueryInput is a query string. PresentWithoutValue names
+// parameters set to an empty value list after parsing, a shape only a
+// hand-built url.Values can carry.
 type offsetPageQueryInput struct {
-	Query string `yaml:"query"`
+	Query               string   `yaml:"query"`
+	PresentWithoutValue []string `yaml:"present_without_value"`
 }
 
 type offsetPageQueryExpected struct {
@@ -49,6 +53,9 @@ func TestOffsetPageQueries(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			for _, name := range c.Input.PresentWithoutValue {
+				values[name] = []string{}
+			}
 			q, err := schema.ParseOffsetPageQuery(values)
 			if (err == nil) != c.Expected.Valid {
 				t.Fatalf("valid=%v, want %v: %v", err == nil, c.Expected.Valid, err)
@@ -59,7 +66,7 @@ func TestOffsetPageQueries(t *testing.T) {
 				}
 				return
 			}
-			size, err := q.EffectivePerPage()
+			size, err := q.EffectivePageSize()
 			if err != nil {
 				t.Fatalf("effective perPage: %v", err)
 			}
