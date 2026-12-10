@@ -142,6 +142,7 @@ types:
   - {go_name: LocalSyncProjectOption, disposition: catalog, component: LocalSyncProjectOption, reason: stored root project identity}
   - {go_name: LocalSyncProjectOptions, disposition: catalog, component: LocalSyncProjectOptions, reason: complete metadata-only root picker}
   - {go_name: LocalSyncSessionsQuery, disposition: runtime-only, reason: Local operation query parameters rather than a JSON body}
+  - {go_name: OffsetPageQuery, disposition: runtime-only, reason: shared page and perPage query parameters of the grouped Local reads rather than a JSON body}
   - {go_name: AuthoritativeCommitInfo, disposition: catalog, component: AuthoritativeCommitInfo, reason: successor recursive strictness}
   - {go_name: AuthoritativeDiagnosticEntry, disposition: catalog, component: AuthoritativeDiagnosticEntry, reason: successor recursive strictness}
   - {go_name: AuthoritativeDiagnosticsInfo, disposition: catalog, component: AuthoritativeDiagnosticsInfo, reason: successor recursive strictness}

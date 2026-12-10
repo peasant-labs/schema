@@ -21,6 +21,14 @@ const (
 	localSessionChildrenPath    = "/api/v1/sessions/{id}/children"           // unstring-allow: go-endpoint-literal — OpenAPI route declaration source of truth
 )
 
+// groupedPageDescription states how the grouped sessions and search reads take
+// the shared offset page query. The parameter schemas come from
+// schema.OffsetPageQuery, the definition the grouped sync read also embeds.
+const groupedPageDescription = "On view=grouped, the response is an offset page of top-level units, each an ordinary transcript with its helper groups or a context container. " +
+	"page is one-based and omitted defaults to 1; perPage counts top-level units, 25, 50, or 100, and omitted defaults to 25. " +
+	"A page below 1, a perPage outside that set, and an empty, malformed, or repeated page or perPage return 400, the same rules as the grouped sync read. " +
+	"page and perPage apply only to view=grouped; the flat response is not paged."
+
 // BuildPeasantLocalAPISpec builds an OpenAPI 3.1 specification for the local web dashboard API v1.0.
 // It includes REST routes (/health, /sessions, /config/mock, /shutdown),
 // WebSocket channel message schemas (DashboardPayload, SessionsPayload,
@@ -49,11 +57,13 @@ func BuildPeasantLocalAPISpec() (*openapi31.Spec, error) {
 	}
 
 	// GET /api/v1/sessions. The view parameter is opt-in; consumers that omit it
-	// continue to receive SessionsPayload from existing servers.
+	// continue to receive SessionsPayload from existing servers. page and
+	// perPage are the shared offset page query the grouped sync read takes.
 	if err := addRESTOp(r, http.MethodGet, "/api/v1/sessions",
-		"listSessions", "List session summaries. The saved ingestion selection never narrows this read: a stored session is not withheld because that selection would leave it out of a future ingest. Independent origin, index-readiness, and query rules still apply, so the list holds every eligible stored session.", []string{"sessions"},
+		"listSessions", "List session summaries. The saved ingestion selection never narrows this read: a stored session is not withheld because that selection would leave it out of a future ingest. Independent origin, index-readiness, and query rules still apply, so the list holds every eligible stored session. "+groupedPageDescription, []string{"sessions"},
 		new(struct {
 			View string `query:"view" description:"Set to grouped to return owner-nested helper groups" enum:"grouped"`
+			schema.OffsetPageQuery
 		}), new(schema.LocalSessionListPayload)); err != nil {
 		return nil, err
 	}
@@ -296,7 +306,7 @@ func BuildPeasantLocalAPISpec() (*openapi31.Spec, error) {
 		}), new(schema.SessionPullRequestsResponse)); err != nil {
 		return nil, err
 	}
-	// Explicit views share the sync resource without changing legacy responses.
+	// Explicit views share the sync resource; the omitted view is Home.
 	if err := addLocalOperations(r, []localOperationSpec{{
 		method: http.MethodGet, path: "/api/v1/sync/sessions", id: "listSyncSessionsGrouped", tag: "sync",
 		description:   "Omitted view serves the same bounded offset Home page as view=home; view=grouped preserves helper groups and their membership scopes. view=grouped returns an offset page of top-level units, each an ordinary transcript with its helper groups or a context container. On view=grouped, perPage counts top-level units: 25, 50, or 100, omitted defaults to 25, and zero, any other value, and a malformed or repeated perPage return 400. The grouping is built over the whole eligible set before paging, so a helper group never splits across pages. view=home returns items/nextItems offset pages of stored authoritative roots or general immediate children of parentSessionId, ordered by start time descending then local ID ascending. The saved ingestion selection is not applied as a direct browsing eligibility predicate: it excludes no root, child, or project option that the view's own eligibility rules admit, and counts and empty states derive from the eligible browsing set the caller's explicit filters select. Independent origin, index-readiness, publication, project, parent, and account rules still apply before paging, and an explicit publication=auto filter may reflect legitimate hook eligibility, so that filtered view can change with the selection while no unfiltered stored row is added or removed. For Home (view=home or an omitted view) and view=grouped, page is one-based and omitted defaults to 1, a page below 1 or a malformed or repeated page returns 400, and only empty nextItems means done: short or empty items may continue. For Home, maxItems omitted or zero defaults to 25; only 25, 50, and 100 are accepted, and negative, non-member, malformed or repeated values return 400. pageToken is retired: an empty value is absent, and a nonempty value returns 400 with recovery guidance to drop the continuation and request a page. Offset paging is not snapshot-stable; a new session can shift rows. Root project/publication filters apply before paging; child calls reject them. Unknown parents return 404 without child IDs. Page hydration is limited to returned IDs and includes stored titles, bounded redaction-safe previews and canonical publication state without audience. Auto filtering may inspect scanned candidate repositories. maxItems, parentSessionId, projectHash, and publication require view=home or an omitted view and are rejected for grouped and project-options; perPage requires view=grouped and is rejected for Home; project-options also rejects page and perPage. view=project-options returns the complete metadata-only stored root project picker, sorted by name then hash, deduplicated by hash and independent of publication/current project filters; no counts, Git summaries or enrichment. Reauthorize every request. A hydrated row still needs the saved selection for its publication metadata: when that metadata cannot be determined the read returns 500 with an actionable cause instead of omitting the row or reporting a fabricated flag, while a selection that merely excludes a session neither fails the read nor omits the row. Store failures return 500 and unavailable readers 503, never empty success.",
@@ -561,11 +571,12 @@ func BuildPeasantLocalAPISpec() (*openapi31.Spec, error) {
 
 	// GET /api/v1/search?q=<query>&limit=<n>
 	if err := addRESTOp(r, http.MethodGet, "/api/v1/search",
-		"searchMessages", "Full-text search across recorded (redacted) message entries; matches the first ~2000 chars of each turn plus truncated tool input/output. The saved ingestion selection never excludes an indexed entry that matches the query. The search index and the query bounds above still apply.", []string{"search"},
+		"searchMessages", "Full-text search across recorded (redacted) message entries; matches the first ~2000 chars of each turn plus truncated tool input/output. The saved ingestion selection never excludes an indexed entry that matches the query. The search index and the query bounds above still apply. "+groupedPageDescription+" On view=grouped, only the limit highest-ranked matches (default 20) are grouped, so total and every page count only the units those matches form; raise limit to reach units beyond them.", []string{"search"},
 		new(struct {
 			Q     string `query:"q" required:"true" description:"Search query (min 2 chars; whitespace tokens ANDed)"`
 			Limit int    `query:"limit" description:"Max results (default 20, capped at 500)"`
 			View  string `query:"view" description:"Set to grouped to return owner-nested helper groups" enum:"grouped"`
+			schema.OffsetPageQuery
 		}),
 		new(schema.LocalSessionListPayload)); err != nil {
 		return nil, err
@@ -614,9 +625,6 @@ func BuildPeasantLocalAPISpec() (*openapi31.Spec, error) {
 		return nil, err
 	}
 	if err := addComponentSchema(r, "SearchPayload", new(schema.SearchPayload)); err != nil {
-		return nil, err
-	}
-	if err := addComponentSchema(r, "LocalSyncSessionsPayload", new(schema.LocalSyncSessionsPayload)); err != nil {
 		return nil, err
 	}
 	if err := addComponentSchema(r, "LocalSyncSessionPage", new(schema.LocalSyncSessionPage)); err != nil {
@@ -668,10 +676,12 @@ func BuildPeasantLocalAPISpec() (*openapi31.Spec, error) {
 	}
 	// The list and search routes retain their established flat response when
 	// view is omitted and return the grouped response only for view=grouped.
-	// Express that wire-compatible conditional as a response union.
+	// Express that wire-compatible conditional as a response union. The sync
+	// route answers its three views: grouped, Home (also the omitted view),
+	// and project-options; no request selects the retired flat sync list.
 	setResponseOneOf(r.Spec, "/api/v1/sessions", "get", "#/components/schemas/SchemaSessionsPayload", "#/components/schemas/SchemaLocalSessionListPayload")
 	setResponseOneOf(r.Spec, "/api/v1/search", "get", "#/components/schemas/SearchPayload", "#/components/schemas/SchemaLocalSessionListPayload")
-	setResponseOneOf(r.Spec, "/api/v1/sync/sessions", "get", "#/components/schemas/LocalSyncSessionsPayload", "#/components/schemas/SchemaLocalSessionListPayload", "#/components/schemas/LocalSyncSessionPage", "#/components/schemas/LocalSyncProjectOptions")
+	setResponseOneOf(r.Spec, "/api/v1/sync/sessions", "get", "#/components/schemas/SchemaLocalSessionListPayload", "#/components/schemas/LocalSyncSessionPage", "#/components/schemas/LocalSyncProjectOptions")
 	if err := declareAttachmentImageResponse(r.Spec); err != nil {
 		return nil, err
 	}

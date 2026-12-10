@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -13,6 +14,7 @@ import (
 	"github.com/peasant-labs/schema/testcase"
 	testassert "github.com/peasant-labs/schema/testcase/assert"
 	"github.com/swaggest/openapi-go/openapi3"
+	"github.com/swaggest/openapi-go/openapi31"
 	"gopkg.in/yaml.v3"
 )
 
@@ -32,7 +34,6 @@ type localRouteExpected struct {
 	Positioned    bool              `yaml:"positioned"`
 	ResponseRefs  []string          `yaml:"responseRefs"`
 	PrimaryRef    string            `yaml:"primaryRef"`
-	LegacyBody    string            `yaml:"legacyBody"`
 	GroupedBody   string            `yaml:"groupedBody"`
 	RequiredRoot  []string          `yaml:"requiredRoot"`
 	ForbiddenRoot []string          `yaml:"forbiddenRoot"`
@@ -48,10 +49,22 @@ type positionedSingleDefExpected struct {
 	PositionedResponseRefs []string `yaml:"positionedResponseRefs"`
 }
 
+// offsetPageSingleDefInput names the shared page parameters.
+type offsetPageSingleDefInput struct {
+	ParameterNames []string `yaml:"parameterNames"`
+}
+
+// offsetPageSingleDefExpected names the routes that must declare those
+// parameters identically, as schema.OffsetPageQuery defines them.
+type offsetPageSingleDefExpected struct {
+	SharedBy []string `yaml:"sharedBy"`
+}
+
 type localRouteFixtures struct {
 	RequiredNames              []string                                                               `yaml:"required_names"`
 	PositionedParameters       []localRouteParam                                                      `yaml:"positioned_parameters"`
 	PositionedSingleDefinition testcase.Corpus[positionedSingleDefInput, positionedSingleDefExpected] `yaml:"positioned_single_definition"`
+	OffsetPageSingleDefinition testcase.Corpus[offsetPageSingleDefInput, offsetPageSingleDefExpected] `yaml:"offset_page_single_definition"`
 	Routes                     testcase.Corpus[localRouteInput, localRouteExpected]                   `yaml:"routes"`
 }
 
@@ -71,6 +84,8 @@ func TestLocalGroupedRouteContract(t *testing.T) {
 	testassert.RequireValid(t, corpus)
 	testassert.RequireMin(t, fixtures.PositionedSingleDefinition, 1)
 	testassert.RequireValid(t, fixtures.PositionedSingleDefinition)
+	testassert.RequireMin(t, fixtures.OffsetPageSingleDefinition, 1)
+	testassert.RequireValid(t, fixtures.OffsetPageSingleDefinition)
 	if len(fixtures.RequiredNames) != len(corpus.Cases) {
 		t.Fatalf("route required-name manifest has %d names for %d cases", len(fixtures.RequiredNames), len(corpus.Cases))
 	}
@@ -216,15 +231,6 @@ func TestLocalGroupedRouteContract(t *testing.T) {
 					t.Fatalf("%s is not a non-null array", name)
 				}
 			}
-			if c.Expected.LegacyBody != "" {
-				var legacy schema.LocalSyncSessionsPayload
-				if err := json.Unmarshal([]byte(c.Expected.LegacyBody), &legacy); err != nil {
-					t.Fatal(err)
-				}
-				if legacy.Sessions == nil || len(legacy.Sessions) != 1 || legacy.Sessions[0].SyncStatus != schema.SyncStatusNew {
-					t.Fatalf("legacy sync body lost concrete row: %+v", legacy)
-				}
-			}
 			if c.Expected.GroupedBody != "" {
 				var grouped schema.LocalSessionListPayload
 				if err := json.Unmarshal([]byte(c.Expected.GroupedBody), &grouped); err != nil {
@@ -232,6 +238,46 @@ func TestLocalGroupedRouteContract(t *testing.T) {
 				}
 				if err := grouped.Validate(); err != nil {
 					t.Fatal(err)
+				}
+			}
+		})
+	}
+	routePaths := map[string]string{}
+	for _, c := range corpus.Cases {
+		routePaths[c.Name] = c.Input.Path
+	}
+	for _, singleDef := range fixtures.OffsetPageSingleDefinition.Cases {
+		t.Run(singleDef.Name, func(t *testing.T) {
+			if len(singleDef.Expected.SharedBy) < 2 {
+				t.Fatalf("a shared definition needs at least two routes, got %v", singleDef.Expected.SharedBy)
+			}
+			if tags := offsetPageQueryTags(); !slices.Equal(singleDef.Input.ParameterNames, tags) {
+				t.Fatalf("parameterNames=%v, want the query tags of schema.OffsetPageQuery %v", singleDef.Input.ParameterNames, tags)
+			}
+			for _, name := range singleDef.Input.ParameterNames {
+				var reference *openapi31.Parameter
+				for _, route := range singleDef.Expected.SharedBy {
+					path, ok := routePaths[route]
+					if !ok {
+						t.Fatalf("route %q is not a route case", route)
+					}
+					declared := localRouteParameter(spec, path, name)
+					if declared == nil {
+						t.Fatalf("route %s does not declare %q", route, name)
+					}
+					if reference == nil {
+						// The defaults live in the description: an operation
+						// that refuses the parameter on some views cannot
+						// truthfully declare one (see schema.OffsetPageQuery).
+						if _, declaresDefault := declared.Schema["default"]; declaresDefault {
+							t.Fatalf("route %s declares an OpenAPI default for %q; state it in the description", route, name)
+						}
+						reference = declared
+						continue
+					}
+					if !reflect.DeepEqual(declared, reference) {
+						t.Fatalf("route %s declares %q as %v, want the shared definition %v", route, name, declared, reference)
+					}
 				}
 			}
 		})
@@ -256,6 +302,33 @@ func localRouteJSONValue(t *testing.T, name string, value any) string {
 		t.Fatalf("parameter %q enum value %v cannot be encoded: %v", name, value, err)
 	}
 	return string(encoded)
+}
+
+// offsetPageQueryTags lists the query parameter names schema.OffsetPageQuery
+// declares, in field order, so the fixture cannot name fewer parameters than
+// the shared definition carries.
+func offsetPageQueryTags() []string {
+	typ := reflect.TypeFor[schema.OffsetPageQuery]()
+	names := make([]string, 0, typ.NumField())
+	for i := range typ.NumField() {
+		names = append(names, typ.Field(i).Tag.Get("query"))
+	}
+	return names
+}
+
+// localRouteParameter returns the named query parameter of a GET route, read
+// from the typed document, or nil.
+func localRouteParameter(spec *openapi31.Spec, path, name string) *openapi31.Parameter {
+	item, ok := spec.Paths.MapOfPathItemValues[path]
+	if !ok || item.Get == nil {
+		return nil
+	}
+	for _, declared := range item.Get.Parameters {
+		if declared.Parameter != nil && declared.Parameter.Name == name && declared.Parameter.In == openapi31.ParameterInQuery {
+			return declared.Parameter
+		}
+	}
+	return nil
 }
 
 func mergePositionedParameters(routeParams, positioned []localRouteParam) []localRouteParam {

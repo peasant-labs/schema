@@ -3,7 +3,10 @@
 # independent of the status. The chooser never reads an absent row as new.
 # A spawned child names its durable parent in parentSessionId, or marks it
 # parentUnresolved when the parent cannot be named; never both. The grouped
-# sync arm mirrors both fields of its session by value.
+# sync arm mirrors both fields of its session by value. No route serves the
+# flat LocalSyncSessionsPayload any more; its cases pin the row rules the
+# grouped arm shares until the type is removed, and the operation below binds
+# the grouped arm.
 required_names:
   - new-row-valid
   - updated-row-valid
@@ -30,7 +33,7 @@ operations:
   - api: local
     method: get
     path: /api/v1/sync/sessions
-    response: LocalSyncSessionsPayload
+    response: LocalSessionListPayload
     parameters:
       - {name: view, in: query, required: false, enum: [grouped, home, project-options]}
       - {name: maxItems, in: query, required: false}

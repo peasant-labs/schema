@@ -452,7 +452,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Full-text search across recorded (redacted) message entries; matches the first ~2000 chars of each turn plus truncated tool input/output. The saved ingestion selection never excludes an indexed entry that matches the query. The search index and the query bounds above still apply. */
+        /** @description Full-text search across recorded (redacted) message entries; matches the first ~2000 chars of each turn plus truncated tool input/output. The saved ingestion selection never excludes an indexed entry that matches the query. The search index and the query bounds above still apply. On view=grouped, the response is an offset page of top-level units, each an ordinary transcript with its helper groups or a context container. page is one-based and omitted defaults to 1; perPage counts top-level units, 25, 50, or 100, and omitted defaults to 25. A page below 1, a perPage outside that set, and an empty, malformed, or repeated page or perPage return 400, the same rules as the grouped sync read. page and perPage apply only to view=grouped; the flat response is not paged. On view=grouped, only the limit highest-ranked matches (default 20) are grouped, so total and every page count only the units those matches form; raise limit to reach units beyond them. */
         get: operations["searchMessages"];
         put?: never;
         post?: never;
@@ -503,7 +503,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description List session summaries. The saved ingestion selection never narrows this read: a stored session is not withheld because that selection would leave it out of a future ingest. Independent origin, index-readiness, and query rules still apply, so the list holds every eligible stored session. */
+        /** @description List session summaries. The saved ingestion selection never narrows this read: a stored session is not withheld because that selection would leave it out of a future ingest. Independent origin, index-readiness, and query rules still apply, so the list holds every eligible stored session. On view=grouped, the response is an offset page of top-level units, each an ordinary transcript with its helper groups or a context container. page is one-based and omitted defaults to 1; perPage counts top-level units, 25, 50, or 100, and omitted defaults to 25. A page below 1, a perPage outside that set, and an empty, malformed, or repeated page or perPage return 400, the same rules as the grouped sync read. page and perPage apply only to view=grouped; the flat response is not paged. */
         get: operations["listSessions"];
         put?: never;
         post?: never;
@@ -989,7 +989,6 @@ export interface components {
         LocalSyncProjectOption: Schema.LocalSyncProjectOption;
         LocalSyncProjectOptions: Schema.LocalSyncProjectOptions;
         LocalSyncSessionPage: Schema.LocalSyncSessionPage;
-        LocalSyncSessionsPayload: Schema.LocalSyncSessionsPayload;
         OpenapiLocalErrorResponse: {
             code?: string;
             error: string;
@@ -3603,6 +3602,10 @@ export interface operations {
                 limit?: number;
                 /** @description Set to grouped to return owner-nested helper groups */
                 view?: "grouped";
+                /** @description Taken only on the views the operation description names. One-based page number; omitted defaults to 1; a value below 1, or an empty, malformed, or repeated value, is refused with 400 */
+                page?: number;
+                /** @description Taken only on the views the operation description names. Page size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any other value, or an empty, malformed, or repeated value is refused with 400 */
+                perPage?: components["schemas"]["SchemaPageSize"];
             };
             header?: never;
             path?: never;
@@ -3678,6 +3681,10 @@ export interface operations {
             query?: {
                 /** @description Set to grouped to return owner-nested helper groups */
                 view?: "grouped";
+                /** @description Taken only on the views the operation description names. One-based page number; omitted defaults to 1; a value below 1, or an empty, malformed, or repeated value, is refused with 400 */
+                page?: number;
+                /** @description Taken only on the views the operation description names. Page size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any other value, or an empty, malformed, or repeated value is refused with 400 */
+                perPage?: components["schemas"]["SchemaPageSize"];
             };
             header?: never;
             path?: never;
@@ -4628,9 +4635,9 @@ export interface operations {
                 view?: "grouped" | "home" | "project-options";
                 /** @description Home only: omitted or zero defaults to 25; 25, 50, and 100 are accepted; 26, 101, and negative values are refused */
                 maxItems?: number;
-                /** @description Home and grouped: one-based page number; omitted defaults to 1 */
+                /** @description Taken only on the views the operation description names. One-based page number; omitted defaults to 1; a value below 1, or an empty, malformed, or repeated value, is refused with 400 */
                 page?: number;
-                /** @description Grouped only: top-level units per page, 25, 50, or 100; omitted defaults to 25; zero and any other value are refused */
+                /** @description Taken only on the views the operation description names. Page size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any other value, or an empty, malformed, or repeated value is refused with 400 */
                 perPage?: components["schemas"]["SchemaPageSize"];
                 /** @description Home only: retired continuation; omitted or empty is absent; a nonempty value is refused so an old client can recover */
                 pageToken?: string;
@@ -4651,7 +4658,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LocalSyncSessionsPayload"] | components["schemas"]["SchemaLocalSessionListPayload"] | components["schemas"]["LocalSyncSessionPage"] | components["schemas"]["LocalSyncProjectOptions"];
+                    "application/json": components["schemas"]["SchemaLocalSessionListPayload"] | components["schemas"]["LocalSyncSessionPage"] | components["schemas"]["LocalSyncProjectOptions"];
                 };
             };
             /** @description Bad Request */

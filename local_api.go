@@ -349,10 +349,12 @@ type LocalSyncSummary struct {
 	AdapterVersion *int `json:"adapterVersion,omitempty" minimum:"1" nullable:"false" description:"Successful Peasant adapter/parser revision for this local artifact, not the native harness release. Omit when unknown; a present revision must be positive."`
 }
 
-// LocalSyncSessionsPayload is the exact omitted-view response produced by the
-// existing local sync chooser. Every row carries its status; a session absent
-// from the response has no status here, and a client must not read absence as
-// new.
+// LocalSyncSessionsPayload is the retired flat sync list. No route serves it:
+// an omitted view on GET /api/v1/sync/sessions is the Home offset page,
+// LocalSyncSessionPage, and the Local API document no longer lists this type
+// as a response. It stays exported only until consumers stop importing it.
+// Every row carries its status; a session absent from the list has no status
+// here, and a client must not read absence as new.
 type LocalSyncSessionsPayload struct {
 	Sessions []LocalSyncSummary `json:"sessions" nullable:"false"`
 }

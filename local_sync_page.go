@@ -30,15 +30,16 @@ func (LocalSyncPublicationFilter) JSONSchema() (jsonschema.Schema, error) {
 // LocalSyncSessionsQuery is the sync resource's query. The omitted view is
 // Home: it serves the same bounded offset page as view=home, sized by maxItems.
 // A grouped read is an offset page of top-level units, chosen by page and sized
-// by perPage, the same two fields the helper member read takes; it refuses
-// maxItems and the root filters. A project-options read is not paged and
-// refuses every paging and filter field. pageToken is retained only so an old
-// client receives an actionable refusal; no reader consumes a token.
+// by perPage; it refuses maxItems and the root filters. page and perPage are
+// the shared OffsetPageQuery, the same definition the grouped sessions and
+// search reads take. Home takes page but refuses perPage. A project-options
+// read is not paged and refuses every paging and filter field. pageToken is
+// retained only so an old client receives an actionable refusal; no reader
+// consumes a token.
 type LocalSyncSessionsQuery struct {
-	View            string                      `query:"view" enum:"grouped,home,project-options" description:"Omit for the Home offset page; grouped retains helper groups; home selects forward pages; project-options selects metadata-only root projects"`
-	MaxItems        *int                        `query:"maxItems" nullable:"false" minimum:"0" default:"25" description:"Home only: omitted or zero defaults to 25; 25, 50, and 100 are accepted; 26, 101, and negative values are refused"`
-	Page            *int                        `query:"page" nullable:"false" minimum:"1" description:"Home and grouped: one-based page number; omitted defaults to 1"`
-	PerPage         *PageSize                   `query:"perPage" nullable:"false" description:"Grouped only: top-level units per page, 25, 50, or 100; omitted defaults to 25; zero and any other value are refused"`
+	View     string `query:"view" enum:"grouped,home,project-options" description:"Omit for the Home offset page; grouped retains helper groups; home selects forward pages; project-options selects metadata-only root projects"`
+	MaxItems *int   `query:"maxItems" nullable:"false" minimum:"0" default:"25" description:"Home only: omitted or zero defaults to 25; 25, 50, and 100 are accepted; 26, 101, and negative values are refused"`
+	OffsetPageQuery
 	PageToken       *string                     `query:"pageToken" nullable:"false" maxLength:"4096" description:"Home only: retired continuation; omitted or empty is absent; a nonempty value is refused so an old client can recover"`
 	ParentSessionID *string                     `query:"parentSessionId" nullable:"false" minLength:"1"`
 	ProjectHash     *ProjectHash                `query:"projectHash" nullable:"false"`
@@ -97,9 +98,6 @@ func (q LocalSyncSessionsQuery) Validate() error {
 	case q.PerPage != nil:
 		return syncPageError("LocalSyncSessionsQuery", "perPage requires view=grouped; a Home read sizes its page with maxItems, so send maxItems instead")
 	}
-	if q.PerPage != nil && !q.PerPage.IsValid() {
-		return syncPageError("LocalSyncSessionsQuery", "perPage is outside the closed set; use 25, 50, or 100, or omit it for the default of 25")
-	}
 	if q.MaxItems != nil {
 		if *q.MaxItems < 0 {
 			return syncPageError("LocalSyncSessionsQuery", "maxItems is negative; use zero/default or one of 25, 50, or 100")
@@ -110,8 +108,10 @@ func (q LocalSyncSessionsQuery) Validate() error {
 			}
 		}
 	}
-	if q.Page != nil && *q.Page < 1 {
-		return syncPageError("LocalSyncSessionsQuery", "page is below one; supply a one-based page number or omit it for the first page")
+	// The shared page and perPage rules. Only a grouped read reaches here with
+	// perPage, and a grouped read has already refused maxItems.
+	if err := q.OffsetPageQuery.Validate(); err != nil {
+		return err
 	}
 	if q.ParentSessionID != nil {
 		if strings.TrimSpace(*q.ParentSessionID) == "" {
@@ -137,10 +137,7 @@ func (q LocalSyncSessionsQuery) Validate() error {
 // returned, so an unvalidated non-member can never silently become a page size.
 func (q LocalSyncSessionsQuery) EffectivePageSize() (PageSize, error) {
 	if q.Grouped() {
-		if q.PerPage == nil {
-			return PageSize25, nil
-		}
-		return NewPageSize(int(*q.PerPage))
+		return q.OffsetPageQuery.EffectivePageSize()
 	}
 	if q.MaxItems == nil || *q.MaxItems == 0 {
 		return PageSize25, nil
@@ -148,21 +145,15 @@ func (q LocalSyncSessionsQuery) EffectivePageSize() (PageSize, error) {
 	return NewPageSize(*q.MaxItems)
 }
 
-// EffectivePage applies the one-based default after validation.
-func (q LocalSyncSessionsQuery) EffectivePage() int {
-	if q.Page == nil {
-		return 1
-	}
-	return *q.Page
-}
-
 // ParseLocalSyncSessionsQuery preserves parameter presence and rejects ambiguous
-// repeated values before handlers dispatch to a domain reader.
+// repeated values before handlers dispatch to a domain reader. page and perPage
+// are read by the shared OffsetPageQuery reader, which owns their repeated and
+// malformed refusals.
 func ParseLocalSyncSessionsQuery(values url.Values) (LocalSyncSessionsQuery, error) {
 	var q LocalSyncSessionsQuery
 	for name, entries := range values {
 		switch name {
-		case "view", "maxItems", "page", "perPage", "pageToken", "parentSessionId", "projectHash", "publication":
+		case "view", "maxItems", "pageToken", "parentSessionId", "projectHash", "publication":
 			if len(entries) != 1 {
 				return q, syncPageError("ParseLocalSyncSessionsQuery", name+" is repeated; supply it once so no page is chosen ambiguously")
 			}
@@ -176,25 +167,15 @@ func ParseLocalSyncSessionsQuery(values url.Values) (LocalSyncSessionsQuery, err
 		}
 		q.MaxItems = &n
 	}
-	if raw, ok := values["page"]; ok {
-		n, err := strconv.Atoi(raw[0])
-		if err != nil {
-			return q, syncPageError("ParseLocalSyncSessionsQuery", "page is malformed; supply a one-based integer, or omit it for the first page")
-		}
-		q.Page = &n
+	// Validate owns both rules for perPage: first whether the view takes it,
+	// then whether the size is in the closed set. Reading keeps the integer
+	// as given, so a Home read with perPage=26 is told to use maxItems rather
+	// than to pick another size it cannot send either.
+	page, err := readOffsetPageQuery(values)
+	if err != nil {
+		return q, err
 	}
-	if raw, ok := values["perPage"]; ok {
-		n, err := strconv.Atoi(raw[0])
-		if err != nil {
-			return q, syncPageError("ParseLocalSyncSessionsQuery", "perPage is malformed; supply 25, 50, or 100, or omit it for the default of 25")
-		}
-		// Validate owns both rules for perPage: first whether the view takes
-		// it, then whether the size is in the closed set. Parsing only reads
-		// the integer, so a Home read with perPage=26 is told to use maxItems
-		// rather than to pick another size it cannot send either.
-		size := PageSize(n)
-		q.PerPage = &size
-	}
+	q.OffsetPageQuery = page
 	if raw, ok := values["pageToken"]; ok {
 		token := raw[0]
 		q.PageToken = &token
