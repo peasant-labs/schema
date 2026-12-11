@@ -1,6 +1,7 @@
 package openapi
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"reflect"
@@ -19,6 +20,7 @@ const (
 	localTranscriptWindowPath   = "/api/v1/sessions/{id}/transcript/window"
 	localTranscriptOutlinePath  = "/api/v1/sessions/{id}/transcript/outline" // unstring-allow: go-endpoint-literal — OpenAPI route declaration source of truth
 	localSessionChildrenPath    = "/api/v1/sessions/{id}/children"           // unstring-allow: go-endpoint-literal — OpenAPI route declaration source of truth
+	localSyncSessionsPath       = "/api/v1/sync/sessions"                    // unstring-allow: go-endpoint-literal — OpenAPI route declaration source of truth
 )
 
 // groupedPageDescription states how the grouped sessions and search reads take
@@ -231,13 +233,12 @@ func BuildPeasantLocalAPISpec() (*openapi31.Spec, error) {
 		method: http.MethodGet, path: localSessionChildrenPath,
 		id: "listSessionChildren", tag: "sessions",
 		description: "List one bounded page of child (subagent) session summaries for a " +
-			"stored parent session. page is one-based and omitted defaults to 1. perPage " +
-			"accepts 25, 50, or 100 and omitted defaults to 25; any other value returns 400. " +
-			"The saved ingestion selection never narrows this stored read.",
+			"stored parent session. page and perPage are the shared offset page query, " +
+			"and perPage counts children. The saved ingestion selection never narrows " +
+			"this stored read.",
 		requests: []interface{}{new(struct {
-			ID      string          `path:"id"`
-			Page    int             `query:"page" description:"One-based page number; omitted defaults to 1" minimum:"1"`
-			PerPage schema.PageSize `query:"perPage" description:"Children per page: 25, 50, or 100 (default 25)"`
+			ID string `path:"id"`
+			schema.OffsetPageQuery
 		})},
 		response:      new(schema.ChildSessionPage),
 		errorStatuses: []int{http.StatusBadRequest, http.StatusNotFound, http.StatusInternalServerError, http.StatusServiceUnavailable},
@@ -308,7 +309,7 @@ func BuildPeasantLocalAPISpec() (*openapi31.Spec, error) {
 	}
 	// Explicit views share the sync resource; the omitted view is Home.
 	if err := addLocalOperations(r, []localOperationSpec{{
-		method: http.MethodGet, path: "/api/v1/sync/sessions", id: "listSyncSessionsGrouped", tag: "sync",
+		method: http.MethodGet, path: localSyncSessionsPath, id: "listSyncSessionsGrouped", tag: "sync",
 		description:   "Omitted view serves the same bounded offset Home page as view=home; view=grouped preserves helper groups and their membership scopes. view=grouped returns an offset page of top-level units, each an ordinary transcript with its helper groups or a context container. On view=grouped, perPage counts top-level units: 25, 50, or 100, omitted defaults to 25, and zero, any other value, and a malformed or repeated perPage return 400. The grouping is built over the whole eligible set before paging, so a helper group never splits across pages. view=home returns items/nextItems offset pages of stored authoritative roots or general immediate children of parentSessionId, ordered by start time descending then local ID ascending. The saved ingestion selection is not applied as a direct browsing eligibility predicate: it excludes no root, child, or project option that the view's own eligibility rules admit, and counts and empty states derive from the eligible browsing set the caller's explicit filters select. Independent origin, index-readiness, publication, project, parent, and account rules still apply before paging, and an explicit publication=auto filter may reflect legitimate hook eligibility, so that filtered view can change with the selection while no unfiltered stored row is added or removed. For Home (view=home or an omitted view) and view=grouped, page is one-based and omitted defaults to 1, a page below 1 or a malformed or repeated page returns 400, and only empty nextItems means done: short or empty items may continue. For Home, maxItems omitted or zero defaults to 25; only 25, 50, and 100 are accepted, and negative, non-member, malformed or repeated values return 400. pageToken is retired: an empty value is absent, and a nonempty value returns 400 with recovery guidance to drop the continuation and request a page. Offset paging is not snapshot-stable; a new session can shift rows. Root project/publication filters apply before paging; child calls reject them. Unknown parents return 404 without child IDs. Page hydration is limited to returned IDs and includes stored titles, bounded redaction-safe previews and canonical publication state without audience. Auto filtering may inspect scanned candidate repositories. maxItems, parentSessionId, projectHash, and publication require view=home or an omitted view and are rejected for grouped and project-options; perPage requires view=grouped and is rejected for Home; project-options also rejects page and perPage. view=project-options returns the complete metadata-only stored root project picker, sorted by name then hash, deduplicated by hash and independent of publication/current project filters; no counts, Git summaries or enrichment. Reauthorize every request. A hydrated row still needs the saved selection for its publication metadata: when that metadata cannot be determined the read returns 500 with an actionable cause instead of omitting the row or reporting a fabricated flag, while a selection that merely excludes a session neither fails the read nor omits the row. Store failures return 500 and unavailable readers 503, never empty success.",
 		requests:      []interface{}{new(schema.LocalSyncSessionsQuery)},
 		response:      new(schema.LocalSyncSessionPage),
@@ -320,12 +321,11 @@ func BuildPeasantLocalAPISpec() (*openapi31.Spec, error) {
 	// GET /api/v1/session-groups/{groupId}/members requires the opaque scope
 	// returned by the originating grouped list and accepts no route filters.
 	if err := addRESTOp(r, http.MethodGet, "/api/v1/session-groups/{groupId}/members",
-		"listLocalHelperGroupMembers", "List authorized saved helper sessions within the originating grouped query scope. The scope names that query, not a selection revision: the saved ingestion selection is not part of it, so changing that selection neither revokes an issued scope nor changes which members the originating rule admits. The originating grouped route's own eligibility and query predicate rules are kept, together with parent and group-scope integrity; this read adds no further browsing bound.", []string{"sessions"},
+		"listLocalHelperGroupMembers", "List authorized saved helper sessions within the originating grouped query scope. The scope names that query, not a selection revision: the saved ingestion selection is not part of it, so changing that selection neither revokes an issued scope nor changes which members the originating rule admits. The originating grouped route's own eligibility and query predicate rules are kept, together with parent and group-scope integrity; this read adds no further browsing bound. page and perPage are the shared offset page query, and perPage counts members.", []string{"sessions"},
 		new(struct {
-			GroupID string          `path:"groupId"`
-			Scope   string          `query:"scope" required:"true" description:"Opaque member scope from the originating grouped response"`
-			Page    int             `query:"page" description:"One-based member page" minimum:"1"`
-			PerPage schema.PageSize `query:"perPage" description:"Members per page: 25, 50, or 100"`
+			GroupID string `path:"groupId"`
+			Scope   string `query:"scope" required:"true" description:"Opaque member scope from the originating grouped response"`
+			schema.OffsetPageQuery
 		}), new(schema.LocalHelperMembersPayload)); err != nil {
 		return nil, err
 	}
@@ -681,7 +681,18 @@ func BuildPeasantLocalAPISpec() (*openapi31.Spec, error) {
 	// and project-options; no request selects the retired flat sync list.
 	setResponseOneOf(r.Spec, "/api/v1/sessions", "get", "#/components/schemas/SchemaSessionsPayload", "#/components/schemas/SchemaLocalSessionListPayload")
 	setResponseOneOf(r.Spec, "/api/v1/search", "get", "#/components/schemas/SearchPayload", "#/components/schemas/SchemaLocalSessionListPayload")
-	setResponseOneOf(r.Spec, "/api/v1/sync/sessions", "get", "#/components/schemas/SchemaLocalSessionListPayload", "#/components/schemas/LocalSyncSessionPage", "#/components/schemas/LocalSyncProjectOptions")
+	// The grouped and Home pages share every offset page field and neither
+	// component is closed, so an empty grouped page also satisfies a bare Home
+	// arm and a strict oneOf validator refuses a page the server sends. The
+	// Home arm refuses the totals every grouped page carries and no Home page
+	// does, so each served body matches exactly one arm; the payloads do not
+	// change.
+	syncHomeArm, err := oneOfArmExcluding(r.Spec, "#/components/schemas/LocalSyncSessionPage", "#/components/schemas/SchemaLocalSessionListPayload")
+	if err != nil {
+		return nil, fmt.Errorf("narrow the %s 200 response: %w", localSyncSessionsPath, err)
+	}
+	// unstring-allow: go-json-body-map — OpenAPI schema references are dynamic
+	setResponseOneOfArms(r.Spec, localSyncSessionsPath, map[string]any{"$ref": "#/components/schemas/SchemaLocalSessionListPayload"}, syncHomeArm, map[string]any{"$ref": "#/components/schemas/LocalSyncProjectOptions"})
 	if err := declareAttachmentImageResponse(r.Spec); err != nil {
 		return nil, err
 	}
@@ -766,26 +777,85 @@ func statusText(status int) string {
 }
 
 func setResponseOneOf(spec *openapi31.Spec, path, method string, refs ...string) {
-	item := spec.Paths.MapOfPathItemValues[path]
-	var operation *openapi31.Operation
-	switch method {
-	case "get":
-		operation = item.Get
-	default:
+	if method != "get" {
 		return
 	}
+	arms := make([]map[string]any, 0, len(refs))
+	for _, ref := range refs {
+		arms = append(arms, map[string]any{"$ref": ref})
+	}
+	setResponseOneOfArms(spec, path, arms...)
+}
+
+// setResponseOneOfArms sets the 200 JSON schema of a GET operation to a oneOf
+// over the given arms.
+func setResponseOneOfArms(spec *openapi31.Spec, path string, arms ...map[string]any) {
+	item := spec.Paths.MapOfPathItemValues[path]
+	operation := item.Get
 	if operation == nil {
 		return
 	}
 	response := operation.Responses.MapOfResponseOrReferenceValues["200"]
 	media := response.Response.Content["application/json"]
-	oneOf := make([]any, 0, len(refs))
-	for _, ref := range refs {
-		oneOf = append(oneOf, map[string]any{"$ref": ref})
+	oneOf := make([]any, 0, len(arms))
+	for _, arm := range arms {
+		oneOf = append(oneOf, arm)
 	}
 	media.Schema = map[string]any{"oneOf": oneOf}
 	response.Response.Content["application/json"] = media
 	operation.Responses.MapOfResponseOrReferenceValues["200"] = response
+}
+
+// componentShape is the part of a component schema that tells two oneOf arms
+// apart by property presence.
+type componentShape struct {
+	Properties map[string]json.RawMessage `json:"properties"`
+	Required   []string                   `json:"required"`
+}
+
+// oneOfArmExcluding returns a oneOf arm for armRef that refuses a body
+// carrying any property the otherRef component requires and the armRef
+// component does not declare. The names are read from the two components, so a
+// property added to either moves the exclusion with it.
+func oneOfArmExcluding(spec *openapi31.Spec, armRef, otherRef string) (map[string]any, error) {
+	shape := func(ref string) (componentShape, error) {
+		var decoded componentShape
+		found, ok := spec.ComponentsEns().Schemas[strings.TrimPrefix(ref, "#/components/schemas/")]
+		if !ok {
+			return decoded, fmt.Errorf("component %s is not in the document", ref)
+		}
+		raw, err := json.Marshal(found)
+		if err != nil {
+			return decoded, fmt.Errorf("encode component %s: %w", ref, err)
+		}
+		if err := json.Unmarshal(raw, &decoded); err != nil {
+			return decoded, fmt.Errorf("decode component %s: %w", ref, err)
+		}
+		return decoded, nil
+	}
+	arm, err := shape(armRef)
+	if err != nil {
+		return nil, err
+	}
+	other, err := shape(otherRef)
+	if err != nil {
+		return nil, err
+	}
+	if len(arm.Properties) == 0 {
+		return nil, fmt.Errorf("component %s declares no properties, so no exclusion can be read from it", armRef)
+	}
+	excluded := make([]any, 0, len(other.Required))
+	for _, name := range other.Required {
+		if _, declared := arm.Properties[name]; !declared {
+			// unstring-allow: go-json-body-map — OpenAPI schema keywords are dynamic
+			excluded = append(excluded, map[string]any{"required": []any{name}})
+		}
+	}
+	if len(excluded) == 0 {
+		return nil, fmt.Errorf("%s requires no property %s lacks, so the two arms cannot be told apart by presence", otherRef, armRef)
+	}
+	// unstring-allow: go-json-body-map — OpenAPI schema keywords are dynamic
+	return map[string]any{"$ref": armRef, "not": map[string]any{"anyOf": excluded}}, nil
 }
 
 // LocalErrorResponse is the JSON error body the local server writes when it

@@ -56,13 +56,14 @@ func (PageSize) JSONSchema() (jsonschema.Schema, error) {
 }
 
 // OffsetPageQuery is the shared definition of the page and perPage query
-// parameters of the grouped Local reads (the sessions and search reads on
-// view=grouped, and the sync read), the request half of OffsetPage. page is
-// one-based and an omitted page is 1. perPage is a member of the closed
-// PageSize set and an omitted perPage is 25. An empty, malformed, repeated,
-// below-one, or out-of-set value is refused, never clamped or defaulted. Each
-// operation that embeds it states which views take the two parameters and what
-// one page counts.
+// parameters of the offset-paged Local reads (the sessions and search reads on
+// view=grouped, the sync read, the helper group members read, and the child
+// sessions read), the request half of OffsetPage. page is one-based and an
+// omitted page is 1. perPage is a member of the closed PageSize set and an
+// omitted perPage is 25. An empty, malformed, repeated, below-one, or
+// out-of-set value is refused, never clamped or defaulted. Each operation that
+// embeds it states what one page counts and, when it has views, which views
+// take the two parameters.
 //
 // The defaults are stated in the parameter descriptions and applied by
 // EffectivePage and EffectivePageSize, not declared as OpenAPI default values.
@@ -71,8 +72,8 @@ func (PageSize) JSONSchema() (jsonschema.Schema, error) {
 // project-options. A default declared for the whole operation would be false
 // for those requests, and a tool that sends declared defaults would get a 400.
 type OffsetPageQuery struct {
-	Page    *int      `query:"page" nullable:"false" minimum:"1" description:"Taken only on the views the operation description names. One-based page number; omitted defaults to 1; a value below 1, or an empty, malformed, or repeated value, is refused with 400"`
-	PerPage *PageSize `query:"perPage" nullable:"false" description:"Taken only on the views the operation description names. Page size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any other value, or an empty, malformed, or repeated value is refused with 400"`
+	Page    *int      `query:"page" nullable:"false" minimum:"1" description:"One-based page number; omitted defaults to 1; a value below 1, or an empty, malformed, or repeated value, is refused with 400. An operation with views takes it only on the views its description names"`
+	PerPage *PageSize `query:"perPage" nullable:"false" description:"Page size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any other value, or an empty, malformed, or repeated value is refused with 400. An operation with views takes it only on the views its description names"`
 }
 
 // ParseOffsetPageQuery reads page and perPage from a query string and

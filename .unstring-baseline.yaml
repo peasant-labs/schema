@@ -90,7 +90,7 @@ rules:
     openapi/collective_observations_test.go: 2
     openapi/examples.go: 7
     openapi/examples_test.go: 1
-    openapi/peasantlocal.go: 33
+    openapi/peasantlocal.go: 31
     openapi/peasantlocal_kickstart.go: 8
     openapi/peasantlocal_publishing.go: 12
     openapi/peasantlocal_test.go: 9

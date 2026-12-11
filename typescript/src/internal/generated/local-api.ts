@@ -469,7 +469,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description List authorized saved helper sessions within the originating grouped query scope. The scope names that query, not a selection revision: the saved ingestion selection is not part of it, so changing that selection neither revokes an issued scope nor changes which members the originating rule admits. The originating grouped route's own eligibility and query predicate rules are kept, together with parent and group-scope integrity; this read adds no further browsing bound. */
+        /** @description List authorized saved helper sessions within the originating grouped query scope. The scope names that query, not a selection revision: the saved ingestion selection is not part of it, so changing that selection neither revokes an issued scope nor changes which members the originating rule admits. The originating grouped route's own eligibility and query predicate rules are kept, together with parent and group-scope integrity; this read adds no further browsing bound. page and perPage are the shared offset page query, and perPage counts members. */
         get: operations["listLocalHelperGroupMembers"];
         put?: never;
         post?: never;
@@ -537,7 +537,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description List one bounded page of child (subagent) session summaries for a stored parent session. page is one-based and omitted defaults to 1. perPage accepts 25, 50, or 100 and omitted defaults to 25; any other value returns 400. The saved ingestion selection never narrows this stored read. */
+        /** @description List one bounded page of child (subagent) session summaries for a stored parent session. page and perPage are the shared offset page query, and perPage counts children. The saved ingestion selection never narrows this stored read. */
         get: operations["listSessionChildren"];
         put?: never;
         post?: never;
@@ -3602,9 +3602,9 @@ export interface operations {
                 limit?: number;
                 /** @description Set to grouped to return owner-nested helper groups */
                 view?: "grouped";
-                /** @description Taken only on the views the operation description names. One-based page number; omitted defaults to 1; a value below 1, or an empty, malformed, or repeated value, is refused with 400 */
+                /** @description One-based page number; omitted defaults to 1; a value below 1, or an empty, malformed, or repeated value, is refused with 400. An operation with views takes it only on the views its description names */
                 page?: number;
-                /** @description Taken only on the views the operation description names. Page size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any other value, or an empty, malformed, or repeated value is refused with 400 */
+                /** @description Page size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any other value, or an empty, malformed, or repeated value is refused with 400. An operation with views takes it only on the views its description names */
                 perPage?: components["schemas"]["SchemaPageSize"];
             };
             header?: never;
@@ -3629,9 +3629,9 @@ export interface operations {
             query: {
                 /** @description Opaque member scope from the originating grouped response */
                 scope: string;
-                /** @description One-based member page */
+                /** @description One-based page number; omitted defaults to 1; a value below 1, or an empty, malformed, or repeated value, is refused with 400. An operation with views takes it only on the views its description names */
                 page?: number;
-                /** @description Members per page: 25, 50, or 100 */
+                /** @description Page size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any other value, or an empty, malformed, or repeated value is refused with 400. An operation with views takes it only on the views its description names */
                 perPage?: components["schemas"]["SchemaPageSize"];
             };
             header?: never;
@@ -3681,9 +3681,9 @@ export interface operations {
             query?: {
                 /** @description Set to grouped to return owner-nested helper groups */
                 view?: "grouped";
-                /** @description Taken only on the views the operation description names. One-based page number; omitted defaults to 1; a value below 1, or an empty, malformed, or repeated value, is refused with 400 */
+                /** @description One-based page number; omitted defaults to 1; a value below 1, or an empty, malformed, or repeated value, is refused with 400. An operation with views takes it only on the views its description names */
                 page?: number;
-                /** @description Taken only on the views the operation description names. Page size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any other value, or an empty, malformed, or repeated value is refused with 400 */
+                /** @description Page size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any other value, or an empty, malformed, or repeated value is refused with 400. An operation with views takes it only on the views its description names */
                 perPage?: components["schemas"]["SchemaPageSize"];
             };
             header?: never;
@@ -3728,9 +3728,9 @@ export interface operations {
     listSessionChildren: {
         parameters: {
             query?: {
-                /** @description One-based page number; omitted defaults to 1 */
+                /** @description One-based page number; omitted defaults to 1; a value below 1, or an empty, malformed, or repeated value, is refused with 400. An operation with views takes it only on the views its description names */
                 page?: number;
-                /** @description Children per page: 25, 50, or 100 (default 25) */
+                /** @description Page size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any other value, or an empty, malformed, or repeated value is refused with 400. An operation with views takes it only on the views its description names */
                 perPage?: components["schemas"]["SchemaPageSize"];
             };
             header?: never;
@@ -4635,9 +4635,9 @@ export interface operations {
                 view?: "grouped" | "home" | "project-options";
                 /** @description Home only: omitted or zero defaults to 25; 25, 50, and 100 are accepted; 26, 101, and negative values are refused */
                 maxItems?: number;
-                /** @description Taken only on the views the operation description names. One-based page number; omitted defaults to 1; a value below 1, or an empty, malformed, or repeated value, is refused with 400 */
+                /** @description One-based page number; omitted defaults to 1; a value below 1, or an empty, malformed, or repeated value, is refused with 400. An operation with views takes it only on the views its description names */
                 page?: number;
-                /** @description Taken only on the views the operation description names. Page size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any other value, or an empty, malformed, or repeated value is refused with 400 */
+                /** @description Page size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any other value, or an empty, malformed, or repeated value is refused with 400. An operation with views takes it only on the views its description names */
                 perPage?: components["schemas"]["SchemaPageSize"];
                 /** @description Home only: retired continuation; omitted or empty is absent; a nonempty value is refused so an old client can recover */
                 pageToken?: string;
