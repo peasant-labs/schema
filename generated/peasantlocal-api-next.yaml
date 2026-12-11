@@ -1263,10 +1263,8 @@ paths:
         revokes an issued scope nor changes which members the originating rule admits.
         The originating grouped route''s own eligibility and query predicate rules
         are kept, together with parent and group-scope integrity; this read adds no
-        further browsing bound. page and perPage are the shared offset page query:
-        page is one-based and omitted defaults to 1; perPage counts members, 25, 50,
-        or 100, and omitted defaults to 25; a page below 1, a perPage outside that
-        set, and an empty, malformed, or repeated page or perPage return 400.'
+        further browsing bound. page and perPage are the shared offset page query,
+        and perPage counts members.'
       operationId: listLocalHelperGroupMembers
       parameters:
       - description: Opaque member scope from the originating grouped response
@@ -1471,12 +1469,10 @@ paths:
       - sessions
   /api/v1/sessions/{id}/children:
     get:
-      description: 'List one bounded page of child (subagent) session summaries for
-        a stored parent session. page and perPage are the shared offset page query:
-        page is one-based and omitted defaults to 1; perPage counts children, 25,
-        50, or 100, and omitted defaults to 25; a page below 1, a perPage outside
-        that set, and an empty, malformed, or repeated page or perPage return 400.
-        The saved ingestion selection never narrows this stored read.'
+      description: List one bounded page of child (subagent) session summaries for
+        a stored parent session. page and perPage are the shared offset page query,
+        and perPage counts children. The saved ingestion selection never narrows this
+        stored read.
       operationId: listSessionChildren
       parameters:
       - description: One-based page number; omitted defaults to 1; a value below 1,

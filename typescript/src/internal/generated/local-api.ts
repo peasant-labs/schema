@@ -469,7 +469,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description List authorized saved helper sessions within the originating grouped query scope. The scope names that query, not a selection revision: the saved ingestion selection is not part of it, so changing that selection neither revokes an issued scope nor changes which members the originating rule admits. The originating grouped route's own eligibility and query predicate rules are kept, together with parent and group-scope integrity; this read adds no further browsing bound. page and perPage are the shared offset page query: page is one-based and omitted defaults to 1; perPage counts members, 25, 50, or 100, and omitted defaults to 25; a page below 1, a perPage outside that set, and an empty, malformed, or repeated page or perPage return 400. */
+        /** @description List authorized saved helper sessions within the originating grouped query scope. The scope names that query, not a selection revision: the saved ingestion selection is not part of it, so changing that selection neither revokes an issued scope nor changes which members the originating rule admits. The originating grouped route's own eligibility and query predicate rules are kept, together with parent and group-scope integrity; this read adds no further browsing bound. page and perPage are the shared offset page query, and perPage counts members. */
         get: operations["listLocalHelperGroupMembers"];
         put?: never;
         post?: never;
@@ -537,7 +537,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description List one bounded page of child (subagent) session summaries for a stored parent session. page and perPage are the shared offset page query: page is one-based and omitted defaults to 1; perPage counts children, 25, 50, or 100, and omitted defaults to 25; a page below 1, a perPage outside that set, and an empty, malformed, or repeated page or perPage return 400. The saved ingestion selection never narrows this stored read. */
+        /** @description List one bounded page of child (subagent) session summaries for a stored parent session. page and perPage are the shared offset page query, and perPage counts children. The saved ingestion selection never narrows this stored read. */
         get: operations["listSessionChildren"];
         put?: never;
         post?: never;

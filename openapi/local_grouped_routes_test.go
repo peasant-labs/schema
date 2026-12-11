@@ -126,7 +126,15 @@ func TestLocalResponseArmsAreExclusive(t *testing.T) {
 		t.Fatal(err)
 	}
 	var document struct {
-		Paths map[string]map[string]struct {
+		Paths map[string]map[string]json.RawMessage `json:"paths"`
+	}
+	if err := json.Unmarshal(raw, &document); err != nil {
+		t.Fatal(err)
+	}
+	// responseArms reads the 200 oneOf arm refs of one GET operation.
+	responseArms := func(t *testing.T, path string) []string {
+		t.Helper()
+		var operation struct {
 			Responses map[string]struct {
 				Content map[string]struct {
 					Schema struct {
@@ -136,10 +144,15 @@ func TestLocalResponseArmsAreExclusive(t *testing.T) {
 					} `json:"schema"`
 				} `json:"content"`
 			} `json:"responses"`
-		} `json:"paths"`
-	}
-	if err := json.Unmarshal(raw, &document); err != nil {
-		t.Fatal(err)
+		}
+		if err := json.Unmarshal(document.Paths[path]["get"], &operation); err != nil {
+			t.Fatalf("decode GET %s: %v", path, err)
+		}
+		refs := []string{}
+		for _, arm := range operation.Responses["200"].Content["application/json"].Schema.OneOf {
+			refs = append(refs, arm.Ref)
+		}
+		return refs
 	}
 	compiler := schema.NewJSONSchemaCompiler()
 	compiler.Draft = jsonschema.Draft2020
@@ -149,7 +162,7 @@ func TestLocalResponseArmsAreExclusive(t *testing.T) {
 	covered := map[string]map[string]bool{}
 	for _, c := range corpus.Cases {
 		t.Run(c.Name, func(t *testing.T) {
-			arms := document.Paths[c.Input.Path]["get"].Responses["200"].Content["application/json"].Schema.OneOf
+			arms := responseArms(t, c.Input.Path)
 			if len(arms) < 2 {
 				t.Fatalf("%s answers %d oneOf arms; a response union needs at least two", c.Input.Path, len(arms))
 			}
@@ -162,10 +175,10 @@ func TestLocalResponseArmsAreExclusive(t *testing.T) {
 			for i, arm := range arms {
 				compiled, err := compiler.Compile(pointer + "/oneOf/" + strconv.Itoa(i))
 				if err != nil {
-					t.Fatalf("compile arm %s: %v", arm.Ref, err)
+					t.Fatalf("compile arm %s: %v", arm, err)
 				}
 				if compiled.Validate(body) == nil {
-					matched = append(matched, arm.Ref)
+					matched = append(matched, arm)
 				}
 			}
 			union, err := compiler.Compile(pointer)
@@ -193,9 +206,9 @@ func TestLocalResponseArmsAreExclusive(t *testing.T) {
 		})
 	}
 	for path, armsSeen := range covered {
-		for _, arm := range document.Paths[path]["get"].Responses["200"].Content["application/json"].Schema.OneOf {
-			if !armsSeen[arm.Ref] {
-				t.Errorf("%s arm %s is the expected arm of no must-pass case", path, arm.Ref)
+		for _, arm := range responseArms(t, path) {
+			if !armsSeen[arm] {
+				t.Errorf("%s arm %s is the expected arm of no must-pass case", path, arm)
 			}
 		}
 	}
