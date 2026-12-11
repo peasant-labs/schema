@@ -1221,28 +1221,29 @@ paths:
           enum:
           - grouped
           type: string
-      - description: Taken only on the views the operation description names. One-based
-          page number; omitted defaults to 1; a value below 1, or an empty, malformed,
-          or repeated value, is refused with 400
+      - description: One-based page number; omitted defaults to 1; a value below 1,
+          or an empty, malformed, or repeated value, is refused with 400. An operation
+          with views takes it only on the views its description names
         in: query
         name: page
         schema:
-          description: Taken only on the views the operation description names. One-based
-            page number; omitted defaults to 1; a value below 1, or an empty, malformed,
-            or repeated value, is refused with 400
+          description: One-based page number; omitted defaults to 1; a value below
+            1, or an empty, malformed, or repeated value, is refused with 400. An
+            operation with views takes it only on the views its description names
           minimum: 1
           type: integer
-      - description: Taken only on the views the operation description names. Page
-          size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any
-          other value, or an empty, malformed, or repeated value is refused with 400
+      - description: Page size from the closed set 25, 50, or 100; omitted defaults
+          to 25; zero, any other value, or an empty, malformed, or repeated value
+          is refused with 400. An operation with views takes it only on the views
+          its description names
         in: query
         name: perPage
         schema:
           $ref: '#/components/schemas/SchemaPageSize'
-          description: Taken only on the views the operation description names. Page
-            size from the closed set 25, 50, or 100; omitted defaults to 25; zero,
-            any other value, or an empty, malformed, or repeated value is refused
-            with 400
+          description: Page size from the closed set 25, 50, or 100; omitted defaults
+            to 25; zero, any other value, or an empty, malformed, or repeated value
+            is refused with 400. An operation with views takes it only on the views
+            its description names
       responses:
         "200":
           content:
@@ -1262,7 +1263,10 @@ paths:
         revokes an issued scope nor changes which members the originating rule admits.
         The originating grouped route''s own eligibility and query predicate rules
         are kept, together with parent and group-scope integrity; this read adds no
-        further browsing bound.'
+        further browsing bound. page and perPage are the shared offset page query:
+        page is one-based and omitted defaults to 1; perPage counts members, 25, 50,
+        or 100, and omitted defaults to 25; a page below 1, a perPage outside that
+        set, and an empty, malformed, or repeated page or perPage return 400.'
       operationId: listLocalHelperGroupMembers
       parameters:
       - description: Opaque member scope from the originating grouped response
@@ -1272,19 +1276,29 @@ paths:
         schema:
           description: Opaque member scope from the originating grouped response
           type: string
-      - description: One-based member page
+      - description: One-based page number; omitted defaults to 1; a value below 1,
+          or an empty, malformed, or repeated value, is refused with 400. An operation
+          with views takes it only on the views its description names
         in: query
         name: page
         schema:
-          description: One-based member page
+          description: One-based page number; omitted defaults to 1; a value below
+            1, or an empty, malformed, or repeated value, is refused with 400. An
+            operation with views takes it only on the views its description names
           minimum: 1
           type: integer
-      - description: 'Members per page: 25, 50, or 100'
+      - description: Page size from the closed set 25, 50, or 100; omitted defaults
+          to 25; zero, any other value, or an empty, malformed, or repeated value
+          is refused with 400. An operation with views takes it only on the views
+          its description names
         in: query
         name: perPage
         schema:
           $ref: '#/components/schemas/SchemaPageSize'
-          description: 'Members per page: 25, 50, or 100'
+          description: Page size from the closed set 25, 50, or 100; omitted defaults
+            to 25; zero, any other value, or an empty, malformed, or repeated value
+            is refused with 400. An operation with views takes it only on the views
+            its description names
       - in: path
         name: groupId
         required: true
@@ -1349,28 +1363,29 @@ paths:
           enum:
           - grouped
           type: string
-      - description: Taken only on the views the operation description names. One-based
-          page number; omitted defaults to 1; a value below 1, or an empty, malformed,
-          or repeated value, is refused with 400
+      - description: One-based page number; omitted defaults to 1; a value below 1,
+          or an empty, malformed, or repeated value, is refused with 400. An operation
+          with views takes it only on the views its description names
         in: query
         name: page
         schema:
-          description: Taken only on the views the operation description names. One-based
-            page number; omitted defaults to 1; a value below 1, or an empty, malformed,
-            or repeated value, is refused with 400
+          description: One-based page number; omitted defaults to 1; a value below
+            1, or an empty, malformed, or repeated value, is refused with 400. An
+            operation with views takes it only on the views its description names
           minimum: 1
           type: integer
-      - description: Taken only on the views the operation description names. Page
-          size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any
-          other value, or an empty, malformed, or repeated value is refused with 400
+      - description: Page size from the closed set 25, 50, or 100; omitted defaults
+          to 25; zero, any other value, or an empty, malformed, or repeated value
+          is refused with 400. An operation with views takes it only on the views
+          its description names
         in: query
         name: perPage
         schema:
           $ref: '#/components/schemas/SchemaPageSize'
-          description: Taken only on the views the operation description names. Page
-            size from the closed set 25, 50, or 100; omitted defaults to 25; zero,
-            any other value, or an empty, malformed, or repeated value is refused
-            with 400
+          description: Page size from the closed set 25, 50, or 100; omitted defaults
+            to 25; zero, any other value, or an empty, malformed, or repeated value
+            is refused with 400. An operation with views takes it only on the views
+            its description names
       responses:
         "200":
           content:
@@ -1456,25 +1471,37 @@ paths:
       - sessions
   /api/v1/sessions/{id}/children:
     get:
-      description: List one bounded page of child (subagent) session summaries for
-        a stored parent session. page is one-based and omitted defaults to 1. perPage
-        accepts 25, 50, or 100 and omitted defaults to 25; any other value returns
-        400. The saved ingestion selection never narrows this stored read.
+      description: 'List one bounded page of child (subagent) session summaries for
+        a stored parent session. page and perPage are the shared offset page query:
+        page is one-based and omitted defaults to 1; perPage counts children, 25,
+        50, or 100, and omitted defaults to 25; a page below 1, a perPage outside
+        that set, and an empty, malformed, or repeated page or perPage return 400.
+        The saved ingestion selection never narrows this stored read.'
       operationId: listSessionChildren
       parameters:
-      - description: One-based page number; omitted defaults to 1
+      - description: One-based page number; omitted defaults to 1; a value below 1,
+          or an empty, malformed, or repeated value, is refused with 400. An operation
+          with views takes it only on the views its description names
         in: query
         name: page
         schema:
-          description: One-based page number; omitted defaults to 1
+          description: One-based page number; omitted defaults to 1; a value below
+            1, or an empty, malformed, or repeated value, is refused with 400. An
+            operation with views takes it only on the views its description names
           minimum: 1
           type: integer
-      - description: 'Children per page: 25, 50, or 100 (default 25)'
+      - description: Page size from the closed set 25, 50, or 100; omitted defaults
+          to 25; zero, any other value, or an empty, malformed, or repeated value
+          is refused with 400. An operation with views takes it only on the views
+          its description names
         in: query
         name: perPage
         schema:
           $ref: '#/components/schemas/SchemaPageSize'
-          description: 'Children per page: 25, 50, or 100 (default 25)'
+          description: Page size from the closed set 25, 50, or 100; omitted defaults
+            to 25; zero, any other value, or an empty, malformed, or repeated value
+            is refused with 400. An operation with views takes it only on the views
+            its description names
       - in: path
         name: id
         required: true
@@ -2548,28 +2575,29 @@ paths:
             are accepted; 26, 101, and negative values are refused'
           minimum: 0
           type: integer
-      - description: Taken only on the views the operation description names. One-based
-          page number; omitted defaults to 1; a value below 1, or an empty, malformed,
-          or repeated value, is refused with 400
+      - description: One-based page number; omitted defaults to 1; a value below 1,
+          or an empty, malformed, or repeated value, is refused with 400. An operation
+          with views takes it only on the views its description names
         in: query
         name: page
         schema:
-          description: Taken only on the views the operation description names. One-based
-            page number; omitted defaults to 1; a value below 1, or an empty, malformed,
-            or repeated value, is refused with 400
+          description: One-based page number; omitted defaults to 1; a value below
+            1, or an empty, malformed, or repeated value, is refused with 400. An
+            operation with views takes it only on the views its description names
           minimum: 1
           type: integer
-      - description: Taken only on the views the operation description names. Page
-          size from the closed set 25, 50, or 100; omitted defaults to 25; zero, any
-          other value, or an empty, malformed, or repeated value is refused with 400
+      - description: Page size from the closed set 25, 50, or 100; omitted defaults
+          to 25; zero, any other value, or an empty, malformed, or repeated value
+          is refused with 400. An operation with views takes it only on the views
+          its description names
         in: query
         name: perPage
         schema:
           $ref: '#/components/schemas/SchemaPageSize'
-          description: Taken only on the views the operation description names. Page
-            size from the closed set 25, 50, or 100; omitted defaults to 25; zero,
-            any other value, or an empty, malformed, or repeated value is refused
-            with 400
+          description: Page size from the closed set 25, 50, or 100; omitted defaults
+            to 25; zero, any other value, or an empty, malformed, or repeated value
+            is refused with 400. An operation with views takes it only on the views
+            its description names
       - description: 'Home only: retired continuation; omitted or empty is absent;
           a nonempty value is refused so an old client can recover'
         in: query
@@ -2605,6 +2633,12 @@ paths:
                 oneOf:
                 - $ref: '#/components/schemas/SchemaLocalSessionListPayload'
                 - $ref: '#/components/schemas/LocalSyncSessionPage'
+                  not:
+                    anyOf:
+                    - required:
+                      - ordinarySessionTotal
+                    - required:
+                      - helperThreadTotal
                 - $ref: '#/components/schemas/LocalSyncProjectOptions'
           description: OK
         "400":

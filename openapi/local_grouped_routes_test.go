@@ -6,6 +6,7 @@ import (
 	"os"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -13,6 +14,7 @@ import (
 	specpkg "github.com/peasant-labs/schema/openapi"
 	"github.com/peasant-labs/schema/testcase"
 	testassert "github.com/peasant-labs/schema/testcase/assert"
+	jsonschema "github.com/santhosh-tekuri/jsonschema/v5"
 	"github.com/swaggest/openapi-go/openapi3"
 	"github.com/swaggest/openapi-go/openapi31"
 	"gopkg.in/yaml.v3"
@@ -60,15 +62,30 @@ type offsetPageSingleDefExpected struct {
 	SharedBy []string `yaml:"sharedBy"`
 }
 
+// responseArmInput is one body a route serves, as JSON.
+type responseArmInput struct {
+	Path string `yaml:"path"`
+	Body string `yaml:"body"`
+}
+
+// responseArmExpected names the one oneOf arm the body matches; empty means
+// no arm matches.
+type responseArmExpected struct {
+	Arm string `yaml:"arm"`
+}
+
 type localRouteFixtures struct {
 	RequiredNames              []string                                                               `yaml:"required_names"`
+	ResponseArmRequiredNames   []string                                                               `yaml:"response_arm_required_names"`
 	PositionedParameters       []localRouteParam                                                      `yaml:"positioned_parameters"`
 	PositionedSingleDefinition testcase.Corpus[positionedSingleDefInput, positionedSingleDefExpected] `yaml:"positioned_single_definition"`
 	OffsetPageSingleDefinition testcase.Corpus[offsetPageSingleDefInput, offsetPageSingleDefExpected] `yaml:"offset_page_single_definition"`
 	Routes                     testcase.Corpus[localRouteInput, localRouteExpected]                   `yaml:"routes"`
+	ResponseArms               testcase.Corpus[responseArmInput, responseArmExpected]                 `yaml:"response_arms"`
 }
 
-func TestLocalGroupedRouteContract(t *testing.T) {
+func loadLocalRouteFixtures(t *testing.T) localRouteFixtures {
+	t.Helper()
 	data, err := os.ReadFile("testdata/local_grouped_routes.yaml")
 	if err != nil {
 		t.Fatal(err)
@@ -79,6 +96,113 @@ func TestLocalGroupedRouteContract(t *testing.T) {
 	if err := decoder.Decode(&fixtures); err != nil {
 		t.Fatal(err)
 	}
+	return fixtures
+}
+
+// TestLocalResponseArmsAreExclusive validates each served body against every
+// arm of its route's 200 oneOf, read from the built Local document, and
+// requires exactly the named arm to match. Two matching arms make a strict
+// oneOf validator refuse a body the server legitimately sends.
+func TestLocalResponseArmsAreExclusive(t *testing.T) {
+	fixtures := loadLocalRouteFixtures(t)
+	corpus := fixtures.ResponseArms
+	testassert.RequireMin(t, corpus, 1)
+	testassert.RequireValid(t, corpus)
+	present := map[string]bool{}
+	for _, c := range corpus.Cases {
+		present[c.Name] = true
+	}
+	for _, name := range fixtures.ResponseArmRequiredNames {
+		if !present[name] {
+			t.Fatalf("response arm case %q is required but missing", name)
+		}
+	}
+	spec, err := specpkg.BuildPeasantLocalAPISpec()
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var document struct {
+		Paths map[string]map[string]struct {
+			Responses map[string]struct {
+				Content map[string]struct {
+					Schema struct {
+						OneOf []struct {
+							Ref string `json:"$ref"`
+						} `json:"oneOf"`
+					} `json:"schema"`
+				} `json:"content"`
+			} `json:"responses"`
+		} `json:"paths"`
+	}
+	if err := json.Unmarshal(raw, &document); err != nil {
+		t.Fatal(err)
+	}
+	compiler := schema.NewJSONSchemaCompiler()
+	compiler.Draft = jsonschema.Draft2020
+	if err := compiler.AddResource("local.json", bytes.NewReader(raw)); err != nil {
+		t.Fatal(err)
+	}
+	covered := map[string]map[string]bool{}
+	for _, c := range corpus.Cases {
+		t.Run(c.Name, func(t *testing.T) {
+			arms := document.Paths[c.Input.Path]["get"].Responses["200"].Content["application/json"].Schema.OneOf
+			if len(arms) < 2 {
+				t.Fatalf("%s answers %d oneOf arms; a response union needs at least two", c.Input.Path, len(arms))
+			}
+			pointer := "local.json#/paths/" + strings.ReplaceAll(strings.ReplaceAll(c.Input.Path, "~", "~0"), "/", "~1") + "/get/responses/200/content/application~1json/schema"
+			var body any
+			if err := json.Unmarshal([]byte(c.Input.Body), &body); err != nil {
+				t.Fatal(err)
+			}
+			var matched []string
+			for i, arm := range arms {
+				compiled, err := compiler.Compile(pointer + "/oneOf/" + strconv.Itoa(i))
+				if err != nil {
+					t.Fatalf("compile arm %s: %v", arm.Ref, err)
+				}
+				if compiled.Validate(body) == nil {
+					matched = append(matched, arm.Ref)
+				}
+			}
+			union, err := compiler.Compile(pointer)
+			if err != nil {
+				t.Fatalf("compile the 200 schema: %v", err)
+			}
+			unionErr := union.Validate(body)
+			switch c.Classification {
+			case testcase.MustPass:
+				if len(matched) != 1 || matched[0] != c.Expected.Arm {
+					t.Fatalf("body matches arms %v, want exactly %s", matched, c.Expected.Arm)
+				}
+				if unionErr != nil {
+					t.Fatalf("the oneOf refuses a served body: %v", unionErr)
+				}
+				if covered[c.Input.Path] == nil {
+					covered[c.Input.Path] = map[string]bool{}
+				}
+				covered[c.Input.Path][c.Expected.Arm] = true
+			case testcase.MustFail:
+				if len(matched) != 0 || unionErr == nil {
+					t.Fatalf("body matches arms %v, want none", matched)
+				}
+			}
+		})
+	}
+	for path, armsSeen := range covered {
+		for _, arm := range document.Paths[path]["get"].Responses["200"].Content["application/json"].Schema.OneOf {
+			if !armsSeen[arm.Ref] {
+				t.Errorf("%s arm %s is the expected arm of no must-pass case", path, arm.Ref)
+			}
+		}
+	}
+}
+
+func TestLocalGroupedRouteContract(t *testing.T) {
+	fixtures := loadLocalRouteFixtures(t)
 	corpus := fixtures.Routes
 	testassert.RequireMin(t, corpus, 5)
 	testassert.RequireValid(t, corpus)
