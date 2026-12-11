@@ -3,6 +3,10 @@
 All notable changes to the `github.com/peasant-labs/schema` contract module are
 documented here. This project adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.71.1
+
+- make the empty grouped sync page match one response arm and share page parameters with the members and children reads (#335)
+
 ## 0.71.0
 
 - declare the grouped page parameters once and drop the unserved flat sync list (#332) (BREAKING)
