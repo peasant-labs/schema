@@ -165,3 +165,6 @@ specs:
   - name: peasantlocal-api-0.48.0
     json_sha256: 57ab86e1580171676328abad2651294a0a0041e2ded9394139a639b788df813c
     yaml_sha256: 94ba9384af9f2056682eb22780ca067e28e91048cdd8e7cd5fce795231e9a9bc
+  - name: peasantlocal-api-0.48.1
+    json_sha256: 7eace8889d50dbcc9ec6332db549b02d64227bba052289d52cc3a9ea0109704c
+    yaml_sha256: e99526b49faafec1d5205987edd783687e6ddfc48d518ede4b43c2b11794e797

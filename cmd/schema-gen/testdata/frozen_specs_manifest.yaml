@@ -54,3 +54,4 @@ requiredNames:
   - annotation-push-request-0.51.0.schema
   - peasantlocal-api-0.47.0
   - peasantlocal-api-0.48.0
+  - peasantlocal-api-0.48.1
