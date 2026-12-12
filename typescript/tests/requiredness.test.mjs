@@ -38,7 +38,9 @@ test("built root Zod schemas preserve the shared listed-property requiredness co
       const zComponent = schema[`z${testCase.input.component}`];
       assert.ok(zComponent !== undefined, `root facade does not export z${testCase.input.component}`);
       assert.equal(typeof zComponent, "object", `z${testCase.input.component} is not a Zod object schema`);
-      assert.ok(zComponent !== null && Object.hasOwn(zComponent, "shape"), `z${testCase.input.component} does not expose an object shape`);
+      // Zod 4.6 builds `shape` on first read (a prototype getter), so it is not an own property
+      // until something reads it; the check is that reading it yields the object's shape.
+      assert.ok(zComponent !== null && typeof zComponent.shape === "object" && zComponent.shape !== null, `z${testCase.input.component} does not expose an object shape`);
 
       const required = new Set(testCase.input.required);
       const optional = new Set(testCase.input.optional);
