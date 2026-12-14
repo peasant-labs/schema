@@ -214,7 +214,11 @@ func TestOlderCollectiveSetsAreUnchanged(t *testing.T) {
 			for _, v := range set.Values {
 				want[v] = true
 			}
-			for label, got := range map[string][]string{"Go": goCollectiveSet(t, set.Name), "Types OpenAPI enum": typesSpecEnum(t, set.Name)} {
+			for label, got := range map[string][]string{
+				"Go":                        goCollectiveSet(t, set.Name),
+				"Types OpenAPI enum":        typesSpecEnum(t, set.Name),
+				"TypeScript " + set.AllName: generatedTypeScriptArray(t, set.Name, set.AllName),
+			} {
 				have := map[string]bool{}
 				for _, v := range got {
 					have[v] = true

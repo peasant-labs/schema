@@ -4,7 +4,8 @@
 # ordered_sets: the order of each list is part of the contract (least
 # permissive value first). Go, the generated Types OpenAPI enum and the
 # generated TypeScript All… array must list exactly these values in this order.
-# unchanged_sets: exact membership of the older sets; no value is added.
+# unchanged_sets: exact membership and order of the older sets in Go, the
+# Types OpenAPI enum and the generated TypeScript All… array; no value is added.
 # constructor_cases: each New… constructor accepts a member and refuses any
 # other value with an error.
 # legacy_rows: each legacy acceptance mode and the pair it stands for.
@@ -38,10 +39,15 @@ required_names:
     - join-legacy-value-refused
     - join-empty-refused
     - join-wrong-case-refused
+    - join-padded-refused
+    - join-unknown-refused
     - review-approval-required-accepted
     - review-auto-accept-accepted
     - review-legacy-value-refused
     - review-empty-refused
+    - review-wrong-case-refused
+    - review-padded-refused
+    - review-unknown-refused
 ordered_sets:
   - name: VillageCollectiveJoinPolicy
     all_name: AllVillageCollectiveJoinPolicies
@@ -51,10 +57,13 @@ ordered_sets:
     values: [approval_required, auto_accept]
 unchanged_sets:
   - name: VillageCollectiveAcceptanceMode
+    all_name: AllVillageCollectiveAcceptanceModes
     values: [open, verified_only, curated]
   - name: VillageCollectiveDataAccess
+    all_name: AllVillageCollectiveDataAccessPolicies
     values: [members_only, contributors, public]
   - name: VillageCollectiveRole
+    all_name: AllVillageCollectiveRoles
     values: [owner, member, contributor, pending]
 constructor_cases:
   - {name: join-invite-only-accepted, set: VillageCollectiveJoinPolicy, raw: invite_only, valid: true}
@@ -67,6 +76,11 @@ constructor_cases:
   - {name: review-auto-accept-accepted, set: VillageCollectiveReviewPolicy, raw: auto_accept, valid: true}
   - {name: review-legacy-value-refused, set: VillageCollectiveReviewPolicy, raw: curated, valid: false}
   - {name: review-empty-refused, set: VillageCollectiveReviewPolicy, raw: "", valid: false}
+  - {name: join-padded-refused, set: VillageCollectiveJoinPolicy, raw: " public ", valid: false}
+  - {name: join-unknown-refused, set: VillageCollectiveJoinPolicy, raw: everyone, valid: false}
+  - {name: review-wrong-case-refused, set: VillageCollectiveReviewPolicy, raw: Auto_accept, valid: false}
+  - {name: review-padded-refused, set: VillageCollectiveReviewPolicy, raw: "auto_accept ", valid: false}
+  - {name: review-unknown-refused, set: VillageCollectiveReviewPolicy, raw: maybe, valid: false}
 observation_record_fields: [id, name, description, acceptanceMode, dataAccess, reasons, observedAt, state]
 legacy_rows:
   - {acceptance_mode: open, join_policy: public, review_policy: auto_accept}
