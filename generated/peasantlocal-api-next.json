@@ -15294,7 +15294,7 @@
           },
           "join_policy": {
             "$ref": "#/components/schemas/SchemaVillageCollectiveJoinPolicy",
-            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Absent means an older server: read acceptance_mode through the legacy mapping."
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it."
           },
           "linked_github_org": {
             "anyOf": [
@@ -15322,7 +15322,7 @@
           },
           "review_policy": {
             "$ref": "#/components/schemas/SchemaVillageCollectiveReviewPolicy",
-            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Absent means an older server: read acceptance_mode through the legacy mapping."
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it."
           },
           "role": {
             "$ref": "#/components/schemas/SchemaVillageCollectiveRole"

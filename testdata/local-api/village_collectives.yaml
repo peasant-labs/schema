@@ -12,6 +12,8 @@ required_names:
   - duplicate-collective-rejected
   - missing-group-rejected
   - null-collectives-rejected
+  - collective-settings-present-valid
+  - collective-settings-empty-rejected
 operations:
   - api: local
     method: get
@@ -110,3 +112,23 @@ cases:
     classification: must-fail
     provenance: {source: boundary, ref: "collectives is an array"}
     mutation: {description: "sends null instead of an empty list"}
+  - name: collective-settings-present-valid
+    input:
+      schema: LocalVillageCollectivesResponse
+      payload:
+        collectives:
+          - group: {id: 44444444-4444-4444-8444-444444444444, name: Acme Review, description: null, creator: {kind: anonymous}, created_at: "2026-09-01T00:00:00Z", updated_at: "2026-09-01T00:00:00Z", acceptance_mode: curated, data_access: members_only, linked_github_org: acme, display_members: true, transcript_deletion_policy: user_choice, role: member, member_since: "2026-09-02T00:00:00Z", member_count: 3, transcript_count: 7, join_policy: org_members, review_policy: approval_required}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "a newer server sends join_policy and review_policy; a pair outside the legacy pairs reads as curated"}
+    mutation: {description: "both collective settings present"}
+  - name: collective-settings-empty-rejected
+    input:
+      schema: LocalVillageCollectivesResponse
+      payload:
+        collectives:
+          - group: {id: 44444444-4444-4444-8444-444444444444, name: Acme Review, description: null, creator: {kind: anonymous}, created_at: "2026-09-01T00:00:00Z", updated_at: "2026-09-01T00:00:00Z", acceptance_mode: curated, data_access: members_only, linked_github_org: acme, display_members: true, transcript_deletion_policy: user_choice, role: member, member_since: "2026-09-02T00:00:00Z", member_count: 3, transcript_count: 7, join_policy: "", review_policy: approval_required}
+    expected: {valid: false, rejected_by: shape, go_rejects: false}
+    classification: must-fail
+    provenance: {source: requirement, ref: "omit join_policy instead of sending an empty string"}
+    mutation: {description: "an empty join policy"}
