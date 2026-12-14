@@ -273,15 +273,19 @@ func TestBuildVillageAPISpec_CollectivesPropertyContracts(t *testing.T) {
 				t.Errorf("component %s property %s nullable = %v, want %v", fixture.Component, fixture.Property, got, *fixture.Nullable)
 			}
 		}
-		if fixture.Ref != "" {
-			if got, _ := property["$ref"].(string); got != fixture.Ref {
-				t.Errorf("component %s property %s $ref = %q, want %q", fixture.Component, fixture.Property, got, fixture.Ref)
-			}
+		var reference struct {
+			Ref         string `json:"$ref"`
+			Description string `json:"description"`
 		}
-		description, _ := property["description"].(string)
+		if err := json.Unmarshal(mustJSONBytes(t, property), &reference); err != nil {
+			t.Fatalf("component %s property %s does not decode: %v", fixture.Component, fixture.Property, err)
+		}
+		if fixture.Ref != "" && reference.Ref != fixture.Ref {
+			t.Errorf("component %s property %s $ref = %q, want %q", fixture.Component, fixture.Property, reference.Ref, fixture.Ref)
+		}
 		for _, anchor := range fixture.DescriptionAnchors {
-			if !strings.Contains(description, anchor) {
-				t.Errorf("component %s property %s description %q is missing %q", fixture.Component, fixture.Property, description, anchor)
+			if !strings.Contains(reference.Description, anchor) {
+				t.Errorf("component %s property %s description %q is missing %q", fixture.Component, fixture.Property, reference.Description, anchor)
 			}
 		}
 		bounds := decodeVillagePropertyBounds(t, property, fixture.Component, fixture.Property)

@@ -50,7 +50,7 @@ func loadCollectiveSettingsFixture(t *testing.T) collectiveSettingsFixture {
 	decoder := yaml.NewDecoder(bytes.NewReader(collectiveSettingsFixtureYAML))
 	decoder.KnownFields(true)
 	if err := decoder.Decode(&f); err != nil {
-		t.Fatalf("decode testdata/village_collective_settings.yaml: %v", err)
+		t.Fatalf("decode the embedded collective settings fixture: %v", err)
 	}
 	names := func(rows []collectiveSettingsSet) map[string]bool {
 		out := map[string]bool{}
