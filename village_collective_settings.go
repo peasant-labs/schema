@@ -1,5 +1,61 @@
 package schema
 
+import "fmt"
+
+// The rule between the deprecated acceptance mode of a collective and its
+// join and review settings. Every server and every client reads the pair
+// through these two functions and never restates the rule.
+//
+// The three legacy acceptance modes each map to one pair, and back. Each
+// other pair maps to curated: an old client that reads only acceptance_mode
+// then refuses a join by its own act and holds each submission, so it grants
+// less than the pair, never more.
+
+// villageCollectiveLegacyPolicies is the one table of the three legacy pairs.
+var villageCollectiveLegacyPolicies = []struct {
+	mode   VillageCollectiveAcceptanceMode
+	join   VillageCollectiveJoinPolicy
+	review VillageCollectiveReviewPolicy
+}{
+	{VillageCollectiveAcceptanceOpen, VillageCollectiveJoinPolicyPublic, VillageCollectiveReviewPolicyAutoAccept},
+	{VillageCollectiveAcceptanceVerifiedOnly, VillageCollectiveJoinPolicyOrgMembers, VillageCollectiveReviewPolicyAutoAccept},
+	{VillageCollectiveAcceptanceCurated, VillageCollectiveJoinPolicyInviteOnly, VillageCollectiveReviewPolicyApprovalRequired},
+}
+
+// villageCollectiveFallbackAcceptanceMode is the legacy value of every pair
+// that is not one of the three legacy pairs: the strictest legacy value.
+const villageCollectiveFallbackAcceptanceMode = VillageCollectiveAcceptanceCurated
+
+// VillageCollectivePoliciesForAcceptanceMode returns the join and review
+// settings that a legacy acceptance mode stands for. A reader uses it when a
+// server sends acceptance_mode without join_policy and review_policy.
+func VillageCollectivePoliciesForAcceptanceMode(mode VillageCollectiveAcceptanceMode) (VillageCollectiveJoinPolicy, VillageCollectiveReviewPolicy, error) {
+	for _, row := range villageCollectiveLegacyPolicies {
+		if row.mode == mode {
+			return row.join, row.review, nil
+		}
+	}
+	return "", "", fmt.Errorf("collective settings mapping failed at schema.VillageCollectivePoliciesForAcceptanceMode while reading a legacy acceptance_mode: %q is outside the closed menu; the join and review settings of the collective cannot be derived; pass one of open, verified_only or curated", mode)
+}
+
+// VillageCollectiveAcceptanceModeForPolicies returns the legacy acceptance
+// mode that an old reader sees for a pair of join and review settings. The
+// three legacy pairs map back exactly; every other pair maps to curated.
+func VillageCollectiveAcceptanceModeForPolicies(join VillageCollectiveJoinPolicy, review VillageCollectiveReviewPolicy) (VillageCollectiveAcceptanceMode, error) {
+	if !join.IsValid() {
+		return "", fmt.Errorf("collective settings mapping failed at schema.VillageCollectiveAcceptanceModeForPolicies while deriving acceptance_mode: join_policy %q is outside the closed menu; the legacy value cannot be derived; pass one of invite_only, org_members or public", join)
+	}
+	if !review.IsValid() {
+		return "", fmt.Errorf("collective settings mapping failed at schema.VillageCollectiveAcceptanceModeForPolicies while deriving acceptance_mode: review_policy %q is outside the closed menu; the legacy value cannot be derived; pass one of approval_required or auto_accept", review)
+	}
+	for _, row := range villageCollectiveLegacyPolicies {
+		if row.join == join && row.review == review {
+			return row.mode, nil
+		}
+	}
+	return villageCollectiveFallbackAcceptanceMode, nil
+}
+
 // The descriptions of the three collective setting fields. Struct tags cannot
 // name a constant, so each tag repeats one of these texts and a test holds
 // every tag byte-equal to its constant.

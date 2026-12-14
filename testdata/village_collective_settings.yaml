@@ -7,11 +7,30 @@
 # unchanged_sets: exact membership of the older sets; no value is added.
 # constructor_cases: each New… constructor accepts a member and refuses any
 # other value with an error.
+# legacy_rows: each legacy acceptance mode and the pair it stands for.
+# pair_table: every pair of join and review policy and the legacy acceptance
+# mode an old reader sees; the three legacy pairs map back exactly and every
+# other pair maps to curated, the strictest legacy value. The TypeScript
+# package is generated from these two tables.
+# mapping_refusals: inputs outside a closed set that each mapping refuses.
 # observation_record_fields: the exact JSON fields of CollectiveObservation,
 # which does not carry the new settings.
 required_names:
   ordered_sets: [VillageCollectiveJoinPolicy, VillageCollectiveReviewPolicy]
   unchanged_sets: [VillageCollectiveAcceptanceMode, VillageCollectiveDataAccess, VillageCollectiveRole]
+  legacy_rows: [open, verified_only, curated]
+  pair_table:
+    - invite_only/approval_required
+    - invite_only/auto_accept
+    - org_members/approval_required
+    - org_members/auto_accept
+    - public/approval_required
+    - public/auto_accept
+  mapping_refusals:
+    - unknown-acceptance-mode-refused
+    - empty-acceptance-mode-refused
+    - unknown-join-policy-refused
+    - unknown-review-policy-refused
   constructor_cases:
     - join-invite-only-accepted
     - join-org-members-accepted
@@ -49,3 +68,19 @@ constructor_cases:
   - {name: review-legacy-value-refused, set: VillageCollectiveReviewPolicy, raw: curated, valid: false}
   - {name: review-empty-refused, set: VillageCollectiveReviewPolicy, raw: "", valid: false}
 observation_record_fields: [id, name, description, acceptanceMode, dataAccess, reasons, observedAt, state]
+legacy_rows:
+  - {acceptance_mode: open, join_policy: public, review_policy: auto_accept}
+  - {acceptance_mode: verified_only, join_policy: org_members, review_policy: auto_accept}
+  - {acceptance_mode: curated, join_policy: invite_only, review_policy: approval_required}
+pair_table:
+  - {name: invite_only/approval_required, join_policy: invite_only, review_policy: approval_required, acceptance_mode: curated}
+  - {name: invite_only/auto_accept, join_policy: invite_only, review_policy: auto_accept, acceptance_mode: curated}
+  - {name: org_members/approval_required, join_policy: org_members, review_policy: approval_required, acceptance_mode: curated}
+  - {name: org_members/auto_accept, join_policy: org_members, review_policy: auto_accept, acceptance_mode: verified_only}
+  - {name: public/approval_required, join_policy: public, review_policy: approval_required, acceptance_mode: curated}
+  - {name: public/auto_accept, join_policy: public, review_policy: auto_accept, acceptance_mode: open}
+mapping_refusals:
+  - {name: unknown-acceptance-mode-refused, acceptance_mode: invite_only, error_contains: "pass one of open, verified_only or curated"}
+  - {name: empty-acceptance-mode-refused, acceptance_mode: "", error_contains: "pass one of open, verified_only or curated"}
+  - {name: unknown-join-policy-refused, join_policy: everyone, review_policy: auto_accept, error_contains: "join_policy \"everyone\""}
+  - {name: unknown-review-policy-refused, join_policy: public, review_policy: Auto_accept, error_contains: "review_policy \"Auto_accept\""}

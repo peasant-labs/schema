@@ -23,18 +23,41 @@ type collectiveSettingsFixture struct {
 	RequiredNames struct {
 		OrderedSets      []string `yaml:"ordered_sets"`
 		UnchangedSets    []string `yaml:"unchanged_sets"`
+		LegacyRows       []string `yaml:"legacy_rows"`
+		PairTable        []string `yaml:"pair_table"`
+		MappingRefusals  []string `yaml:"mapping_refusals"`
 		ConstructorCases []string `yaml:"constructor_cases"`
 	} `yaml:"required_names"`
-	OrderedSets             []collectiveSettingsSet  `yaml:"ordered_sets"`
-	UnchangedSets           []collectiveSettingsSet  `yaml:"unchanged_sets"`
-	ConstructorCases        []collectiveSettingsCase `yaml:"constructor_cases"`
-	ObservationRecordFields []string                 `yaml:"observation_record_fields"`
+	LegacyRows              []collectiveSettingsRow     `yaml:"legacy_rows"`
+	PairTable               []collectiveSettingsRow     `yaml:"pair_table"`
+	MappingRefusals         []collectiveSettingsRefusal `yaml:"mapping_refusals"`
+	OrderedSets             []collectiveSettingsSet     `yaml:"ordered_sets"`
+	UnchangedSets           []collectiveSettingsSet     `yaml:"unchanged_sets"`
+	ConstructorCases        []collectiveSettingsCase    `yaml:"constructor_cases"`
+	ObservationRecordFields []string                    `yaml:"observation_record_fields"`
 }
 
 type collectiveSettingsSet struct {
 	Name    string   `yaml:"name"`
 	AllName string   `yaml:"all_name"`
 	Values  []string `yaml:"values"`
+}
+
+// collectiveSettingsRow is one row of the legacy mapping tables. Its JSON
+// tags are the keys of the generated TypeScript table.
+type collectiveSettingsRow struct {
+	Name           string `yaml:"name" json:"-"`
+	AcceptanceMode string `yaml:"acceptance_mode" json:"acceptance_mode"`
+	JoinPolicy     string `yaml:"join_policy" json:"join_policy"`
+	ReviewPolicy   string `yaml:"review_policy" json:"review_policy"`
+}
+
+type collectiveSettingsRefusal struct {
+	Name           string  `yaml:"name"`
+	AcceptanceMode *string `yaml:"acceptance_mode"`
+	JoinPolicy     string  `yaml:"join_policy"`
+	ReviewPolicy   string  `yaml:"review_policy"`
+	ErrorContains  string  `yaml:"error_contains"`
 }
 
 type collectiveSettingsCase struct {
@@ -66,6 +89,19 @@ func loadCollectiveSettingsFixture(t *testing.T) collectiveSettingsFixture {
 		cases[c.Name] = true
 	}
 	requireNames(t, "collective setting constructor cases", f.RequiredNames.ConstructorCases, cases)
+	legacy, pairs, refusals := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	for _, row := range f.LegacyRows {
+		legacy[row.AcceptanceMode] = true
+	}
+	for _, row := range f.PairTable {
+		pairs[row.Name] = true
+	}
+	for _, refusal := range f.MappingRefusals {
+		refusals[refusal.Name] = true
+	}
+	requireNames(t, "legacy acceptance mode rows", f.RequiredNames.LegacyRows, legacy)
+	requireNames(t, "join and review pair table", f.RequiredNames.PairTable, pairs)
+	requireNames(t, "collective settings mapping refusals", f.RequiredNames.MappingRefusals, refusals)
 	return f
 }
 
@@ -242,5 +278,94 @@ func TestCollectiveObservationRecordDoesNotCarryTheNewSettings(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got, f.ObservationRecordFields) {
 		t.Fatalf("CollectiveObservation fields = %v, want exactly %v; the observation record carries only the old acceptance value", got, f.ObservationRecordFields)
+	}
+}
+
+func TestVillageCollectivePoliciesForAcceptanceModeMatchesTheLegacyTable(t *testing.T) {
+	f := loadCollectiveSettingsFixture(t)
+	if len(f.LegacyRows) != len(schema.AllVillageCollectiveAcceptanceModes) {
+		t.Fatalf("legacy table has %d rows for %d acceptance modes; the mapping must be total", len(f.LegacyRows), len(schema.AllVillageCollectiveAcceptanceModes))
+	}
+	for _, row := range f.LegacyRows {
+		join, review, err := schema.VillageCollectivePoliciesForAcceptanceMode(schema.VillageCollectiveAcceptanceMode(row.AcceptanceMode))
+		if err != nil {
+			t.Fatalf("%s: %v", row.AcceptanceMode, err)
+		}
+		if string(join) != row.JoinPolicy || string(review) != row.ReviewPolicy {
+			t.Errorf("%s maps to (%s, %s), want (%s, %s)", row.AcceptanceMode, join, review, row.JoinPolicy, row.ReviewPolicy)
+		}
+		back, err := schema.VillageCollectiveAcceptanceModeForPolicies(join, review)
+		if err != nil || string(back) != row.AcceptanceMode {
+			t.Errorf("round trip of %s gives %q (error %v); a legacy pair must map back exactly", row.AcceptanceMode, back, err)
+		}
+	}
+}
+
+func TestVillageCollectiveAcceptanceModeForPoliciesMatchesThePairTable(t *testing.T) {
+	f := loadCollectiveSettingsFixture(t)
+	want := map[[2]string]string{}
+	for _, row := range f.PairTable {
+		want[[2]string{row.JoinPolicy, row.ReviewPolicy}] = row.AcceptanceMode
+	}
+	covered := 0
+	for _, join := range schema.AllVillageCollectiveJoinPolicies {
+		for _, review := range schema.AllVillageCollectiveReviewPolicies {
+			expected, ok := want[[2]string{string(join), string(review)}]
+			if !ok {
+				t.Errorf("pair (%s, %s) is missing from the pair table; the table must cover every pair", join, review)
+				continue
+			}
+			covered++
+			got, err := schema.VillageCollectiveAcceptanceModeForPolicies(join, review)
+			if err != nil || string(got) != expected {
+				t.Errorf("(%s, %s) maps to %q (error %v), want %q", join, review, got, err, expected)
+			}
+		}
+	}
+	if covered != len(f.PairTable) {
+		t.Errorf("pair table has %d rows, the closed sets make %d pairs; remove the extra rows", len(f.PairTable), covered)
+	}
+}
+
+func TestVillageCollectiveSettingsMappingsRefuseUnknownInputs(t *testing.T) {
+	f := loadCollectiveSettingsFixture(t)
+	for _, refusal := range f.MappingRefusals {
+		t.Run(refusal.Name, func(t *testing.T) {
+			var err error
+			if refusal.AcceptanceMode != nil {
+				_, _, err = schema.VillageCollectivePoliciesForAcceptanceMode(schema.VillageCollectiveAcceptanceMode(*refusal.AcceptanceMode))
+			} else {
+				_, err = schema.VillageCollectiveAcceptanceModeForPolicies(schema.VillageCollectiveJoinPolicy(refusal.JoinPolicy), schema.VillageCollectiveReviewPolicy(refusal.ReviewPolicy))
+			}
+			if err == nil || !strings.Contains(err.Error(), refusal.ErrorContains) {
+				t.Fatalf("error = %v, want one that contains %q", err, refusal.ErrorContains)
+			}
+		})
+	}
+}
+
+// TestGeneratedTypeScriptCollectiveSettingsTableMatchesGo reads the table the
+// TypeScript package ships and checks each row against the Go mapping.
+func TestGeneratedTypeScriptCollectiveSettingsTableMatchesGo(t *testing.T) {
+	source, err := os.ReadFile("typescript/src/internal/generated/collective-settings.gen.ts")
+	if err != nil {
+		t.Fatalf("read generated TypeScript collective settings: %v; run make schema", err)
+	}
+	match := regexp.MustCompile(`export const VillageCollectivePolicyTable = /\*#__PURE__\*/ Object\.freeze\((\[.*?\])\.map`).FindSubmatch(source)
+	if match == nil {
+		t.Fatal("generated TypeScript declares no VillageCollectivePolicyTable; run make schema")
+	}
+	var rows []collectiveSettingsRow
+	if err := json.Unmarshal(match[1], &rows); err != nil {
+		t.Fatalf("VillageCollectivePolicyTable does not decode: %v", err)
+	}
+	if len(rows) != len(schema.AllVillageCollectiveJoinPolicies)*len(schema.AllVillageCollectiveReviewPolicies) {
+		t.Fatalf("TypeScript table has %d rows, want one per pair", len(rows))
+	}
+	for _, row := range rows {
+		got, err := schema.VillageCollectiveAcceptanceModeForPolicies(schema.VillageCollectiveJoinPolicy(row.JoinPolicy), schema.VillageCollectiveReviewPolicy(row.ReviewPolicy))
+		if err != nil || string(got) != row.AcceptanceMode {
+			t.Errorf("TypeScript row (%s, %s) -> %s, Go gives %q (error %v)", row.JoinPolicy, row.ReviewPolicy, row.AcceptanceMode, got, err)
+		}
 	}
 }
