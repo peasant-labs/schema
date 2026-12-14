@@ -86,7 +86,9 @@ type VillageInvitedCollective struct {
 	ID             VillageUUID                     `json:"id"`
 	Name           string                          `json:"name" minLength:"1"`
 	Description    *string                         `json:"description"`
-	AcceptanceMode VillageCollectiveAcceptanceMode `json:"acceptance_mode"`
+	AcceptanceMode VillageCollectiveAcceptanceMode `json:"acceptance_mode" description:"Deprecated: read join_policy and review_policy instead. This field is kept for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept, verified_only is org_members with auto_accept, and curated is invite_only with approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."`
+	JoinPolicy     VillageCollectiveJoinPolicy     `json:"join_policy" description:"Who may join the collective by their own act. With review_policy it replaces acceptance_mode."`
+	ReviewPolicy   VillageCollectiveReviewPolicy   `json:"review_policy" description:"Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode."`
 }
 
 // VillageCollectiveInvitation is one invitation as the invited person sees

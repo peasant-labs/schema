@@ -53,6 +53,83 @@ func (VillageGroupAcceptanceMode) JSONSchema() (jsonschema.Schema, error) {
 	return closedStringEnumSchema("Village Group Acceptance Mode", "How a collective accepts new members and contributions", AllVillageGroupAcceptanceModes), nil
 }
 
+// VillageCollectiveJoinPolicy is the closed menu of who may join a collective
+// by their own act. AllVillageCollectiveJoinPolicies lists it from the least
+// permissive value to the most permissive value; that order is part of the
+// contract.
+type VillageCollectiveJoinPolicy string
+
+const (
+	// VillageCollectiveJoinPolicyInviteOnly admits only a person an owner invited.
+	VillageCollectiveJoinPolicyInviteOnly VillageCollectiveJoinPolicy = "invite_only"
+	// VillageCollectiveJoinPolicyOrgMembers admits a member of the linked organization.
+	VillageCollectiveJoinPolicyOrgMembers VillageCollectiveJoinPolicy = "org_members"
+	// VillageCollectiveJoinPolicyPublic admits any signed-in person.
+	VillageCollectiveJoinPolicyPublic VillageCollectiveJoinPolicy = "public"
+)
+
+// AllVillageCollectiveJoinPolicies is ordered from least to most permissive.
+var AllVillageCollectiveJoinPolicies = []VillageCollectiveJoinPolicy{
+	VillageCollectiveJoinPolicyInviteOnly,
+	VillageCollectiveJoinPolicyOrgMembers,
+	VillageCollectiveJoinPolicyPublic,
+}
+
+func (p VillageCollectiveJoinPolicy) IsValid() bool {
+	return inSet(p, AllVillageCollectiveJoinPolicies)
+}
+
+// NewVillageCollectiveJoinPolicy parses a wire value and refuses a value
+// outside the closed menu.
+func NewVillageCollectiveJoinPolicy(raw string) (VillageCollectiveJoinPolicy, error) {
+	p := VillageCollectiveJoinPolicy(raw)
+	if !p.IsValid() {
+		return "", fmt.Errorf("collective join policy validation failed at schema.NewVillageCollectiveJoinPolicy while parsing a join_policy value: %q is outside the closed menu; the caller cannot tell who may join the collective; send one of invite_only, org_members or public", raw)
+	}
+	return p, nil
+}
+
+func (VillageCollectiveJoinPolicy) JSONSchema() (jsonschema.Schema, error) {
+	return closedStringEnumSchema("Village Collective Join Policy", "Who may join a collective by their own act, from the least permissive value to the most permissive value", AllVillageCollectiveJoinPolicies), nil
+}
+
+// VillageCollectiveReviewPolicy is the closed menu of whether a new session
+// contributed to a collective waits for an owner's approval.
+// AllVillageCollectiveReviewPolicies lists it from the least permissive value
+// to the most permissive value; that order is part of the contract.
+type VillageCollectiveReviewPolicy string
+
+const (
+	// VillageCollectiveReviewPolicyApprovalRequired holds each new session for an owner's approval.
+	VillageCollectiveReviewPolicyApprovalRequired VillageCollectiveReviewPolicy = "approval_required"
+	// VillageCollectiveReviewPolicyAutoAccept accepts each new session from a member at once.
+	VillageCollectiveReviewPolicyAutoAccept VillageCollectiveReviewPolicy = "auto_accept"
+)
+
+// AllVillageCollectiveReviewPolicies is ordered from least to most permissive.
+var AllVillageCollectiveReviewPolicies = []VillageCollectiveReviewPolicy{
+	VillageCollectiveReviewPolicyApprovalRequired,
+	VillageCollectiveReviewPolicyAutoAccept,
+}
+
+func (p VillageCollectiveReviewPolicy) IsValid() bool {
+	return inSet(p, AllVillageCollectiveReviewPolicies)
+}
+
+// NewVillageCollectiveReviewPolicy parses a wire value and refuses a value
+// outside the closed menu.
+func NewVillageCollectiveReviewPolicy(raw string) (VillageCollectiveReviewPolicy, error) {
+	p := VillageCollectiveReviewPolicy(raw)
+	if !p.IsValid() {
+		return "", fmt.Errorf("collective review policy validation failed at schema.NewVillageCollectiveReviewPolicy while parsing a review_policy value: %q is outside the closed menu; the caller cannot tell whether new sessions wait for approval; send one of approval_required or auto_accept", raw)
+	}
+	return p, nil
+}
+
+func (VillageCollectiveReviewPolicy) JSONSchema() (jsonschema.Schema, error) {
+	return closedStringEnumSchema("Village Collective Review Policy", "Whether a new session contributed to a collective waits for an owner's approval, from the least permissive value to the most permissive value", AllVillageCollectiveReviewPolicies), nil
+}
+
 // VillageGroupDataAccess is the closed read policy menu for a collective's
 // pooled transcript data.
 type VillageCollectiveDataAccess string
@@ -297,7 +374,9 @@ type VillageCollective struct {
 	Creator                  VillagePublicOwner              `json:"creator"`
 	CreatedAt                time.Time                       `json:"created_at"`
 	UpdatedAt                time.Time                       `json:"updated_at"`
-	AcceptanceMode           VillageGroupAcceptanceMode      `json:"acceptance_mode"`
+	AcceptanceMode           VillageGroupAcceptanceMode      `json:"acceptance_mode" description:"Deprecated: read join_policy and review_policy instead. This field is kept for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept, verified_only is org_members with auto_accept, and curated is invite_only with approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."`
+	JoinPolicy               VillageCollectiveJoinPolicy     `json:"join_policy" description:"Who may join the collective by their own act. With review_policy it replaces acceptance_mode."`
+	ReviewPolicy             VillageCollectiveReviewPolicy   `json:"review_policy" description:"Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode."`
 	DataAccess               VillageGroupDataAccess          `json:"data_access"`
 	LinkedGithubOrg          *string                         `json:"linked_github_org"`
 	DisplayMembers           bool                            `json:"display_members"`
@@ -318,7 +397,9 @@ type VillageCollectiveDetailRecord struct {
 	Creator                  VillagePublicOwner              `json:"creator"`
 	CreatedAt                time.Time                       `json:"created_at"`
 	UpdatedAt                time.Time                       `json:"updated_at"`
-	AcceptanceMode           VillageGroupAcceptanceMode      `json:"acceptance_mode"`
+	AcceptanceMode           VillageGroupAcceptanceMode      `json:"acceptance_mode" description:"Deprecated: read join_policy and review_policy instead. This field is kept for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept, verified_only is org_members with auto_accept, and curated is invite_only with approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."`
+	JoinPolicy               VillageCollectiveJoinPolicy     `json:"join_policy" description:"Who may join the collective by their own act. With review_policy it replaces acceptance_mode."`
+	ReviewPolicy             VillageCollectiveReviewPolicy   `json:"review_policy" description:"Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode."`
 	DataAccess               VillageGroupDataAccess          `json:"data_access"`
 	LinkedGithubOrg          *string                         `json:"linked_github_org"`
 	DisplayMembers           bool                            `json:"display_members"`
@@ -336,15 +417,17 @@ func (r VillageGroupDetailRecord) Validate() error {
 
 // VillagePublicGroup is the compact row returned by GET /api/v1/groups/public.
 type VillagePublicCollective struct {
-	ID              VillageUUID                `json:"id"`
-	Name            string                     `json:"name"`
-	Description     *string                    `json:"description"`
-	AcceptanceMode  VillageGroupAcceptanceMode `json:"acceptance_mode"`
-	DataAccess      VillageGroupDataAccess     `json:"data_access"`
-	LinkedGithubOrg *string                    `json:"linked_github_org"`
-	CreatedAt       time.Time                  `json:"created_at"`
-	MemberCount     int32                      `json:"member_count"`
-	TranscriptCount int32                      `json:"transcript_count"`
+	ID              VillageUUID                   `json:"id"`
+	Name            string                        `json:"name"`
+	Description     *string                       `json:"description"`
+	AcceptanceMode  VillageGroupAcceptanceMode    `json:"acceptance_mode" description:"Deprecated: read join_policy and review_policy instead. This field is kept for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept, verified_only is org_members with auto_accept, and curated is invite_only with approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."`
+	JoinPolicy      VillageCollectiveJoinPolicy   `json:"join_policy" description:"Who may join the collective by their own act. With review_policy it replaces acceptance_mode."`
+	ReviewPolicy    VillageCollectiveReviewPolicy `json:"review_policy" description:"Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode."`
+	DataAccess      VillageGroupDataAccess        `json:"data_access"`
+	LinkedGithubOrg *string                       `json:"linked_github_org"`
+	CreatedAt       time.Time                     `json:"created_at"`
+	MemberCount     int32                         `json:"member_count"`
+	TranscriptCount int32                         `json:"transcript_count"`
 }
 
 // VillageUserGroup is one collective the signed-in caller belongs to.
@@ -355,7 +438,9 @@ type VillageUserCollective struct {
 	Creator                  VillagePublicOwner              `json:"creator"`
 	CreatedAt                time.Time                       `json:"created_at"`
 	UpdatedAt                time.Time                       `json:"updated_at"`
-	AcceptanceMode           VillageGroupAcceptanceMode      `json:"acceptance_mode"`
+	AcceptanceMode           VillageGroupAcceptanceMode      `json:"acceptance_mode" description:"Deprecated: read join_policy and review_policy instead. This field is kept for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept, verified_only is org_members with auto_accept, and curated is invite_only with approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."`
+	JoinPolicy               VillageCollectiveJoinPolicy     `json:"join_policy" description:"Who may join the collective by their own act. With review_policy it replaces acceptance_mode."`
+	ReviewPolicy             VillageCollectiveReviewPolicy   `json:"review_policy" description:"Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode."`
 	DataAccess               VillageGroupDataAccess          `json:"data_access"`
 	LinkedGithubOrg          *string                         `json:"linked_github_org"`
 	DisplayMembers           bool                            `json:"display_members"`
@@ -376,7 +461,9 @@ type VillageVisibleCollective struct {
 	Creator                  VillagePublicOwner              `json:"creator"`
 	CreatedAt                time.Time                       `json:"created_at"`
 	UpdatedAt                time.Time                       `json:"updated_at"`
-	AcceptanceMode           VillageGroupAcceptanceMode      `json:"acceptance_mode"`
+	AcceptanceMode           VillageGroupAcceptanceMode      `json:"acceptance_mode" description:"Deprecated: read join_policy and review_policy instead. This field is kept for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept, verified_only is org_members with auto_accept, and curated is invite_only with approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."`
+	JoinPolicy               VillageCollectiveJoinPolicy     `json:"join_policy" description:"Who may join the collective by their own act. With review_policy it replaces acceptance_mode."`
+	ReviewPolicy             VillageCollectiveReviewPolicy   `json:"review_policy" description:"Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode."`
 	DataAccess               VillageGroupDataAccess          `json:"data_access"`
 	LinkedGithubOrg          *string                         `json:"linked_github_org"`
 	DisplayMembers           bool                            `json:"display_members"`
@@ -404,11 +491,13 @@ type VillageCollectiveSearchResponse struct {
 // VillageCreateGroupRequest creates a collective. LinkedGithubOrg accepts null
 // as "no organization", exactly as the update request does.
 type VillageCreateCollectiveRequest struct {
-	Name            string                     `json:"name"`
-	Description     string                     `json:"description,omitempty"`
-	AcceptanceMode  VillageGroupAcceptanceMode `json:"acceptance_mode,omitempty"`
-	DataAccess      VillageGroupDataAccess     `json:"data_access,omitempty"`
-	LinkedGithubOrg *string                    `json:"linked_github_org,omitempty"`
+	Name            string                        `json:"name"`
+	Description     string                        `json:"description,omitempty"`
+	AcceptanceMode  VillageGroupAcceptanceMode    `json:"acceptance_mode,omitempty" description:"Deprecated: send join_policy and review_policy instead. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept, verified_only is org_members with auto_accept, and curated is invite_only with approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."`
+	JoinPolicy      VillageCollectiveJoinPolicy   `json:"join_policy,omitempty" description:"Who may join the collective by their own act. With review_policy it replaces acceptance_mode."`
+	ReviewPolicy    VillageCollectiveReviewPolicy `json:"review_policy,omitempty" description:"Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode."`
+	DataAccess      VillageGroupDataAccess        `json:"data_access,omitempty"`
+	LinkedGithubOrg *string                       `json:"linked_github_org,omitempty"`
 }
 
 // VillageUpdateGroupRequest mirrors the current update handler. Name and
@@ -418,7 +507,9 @@ type VillageUpdateCollectiveRequest struct {
 	Name                     string                          `json:"name,omitempty"`
 	Description              string                          `json:"description,omitempty"`
 	DataAccess               VillageGroupDataAccess          `json:"data_access,omitempty"`
-	AcceptanceMode           VillageGroupAcceptanceMode      `json:"acceptance_mode,omitempty"`
+	AcceptanceMode           VillageGroupAcceptanceMode      `json:"acceptance_mode,omitempty" description:"Deprecated: send join_policy and review_policy instead. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept, verified_only is org_members with auto_accept, and curated is invite_only with approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."`
+	JoinPolicy               VillageCollectiveJoinPolicy     `json:"join_policy,omitempty" description:"Who may join the collective by their own act. With review_policy it replaces acceptance_mode."`
+	ReviewPolicy             VillageCollectiveReviewPolicy   `json:"review_policy,omitempty" description:"Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode."`
 	LinkedGithubOrg          *string                         `json:"linked_github_org,omitempty"`
 	DisplayMembers           *bool                           `json:"display_members,omitempty"`
 	TranscriptDeletionPolicy VillageTranscriptDeletionPolicy `json:"transcript_deletion_policy,omitempty"`
@@ -661,12 +752,14 @@ type VillageListUserOrganization struct {
 	AvatarURL *string `json:"avatar_url"`
 }
 type VillageEnrichedTranscriptShare struct {
-	TranscriptID   TranscriptID               `json:"transcript_id"`
-	GroupID        VillageUUID                `json:"group_id"`
-	GroupName      string                     `json:"group_name"`
-	AcceptanceMode VillageGroupAcceptanceMode `json:"acceptance_mode"`
-	Status         VillageShareStatus         `json:"status"`
-	SharedAt       time.Time                  `json:"shared_at"`
+	TranscriptID   TranscriptID                  `json:"transcript_id"`
+	GroupID        VillageUUID                   `json:"group_id"`
+	GroupName      string                        `json:"group_name"`
+	AcceptanceMode VillageGroupAcceptanceMode    `json:"acceptance_mode" description:"Deprecated: read join_policy and review_policy instead. This field is kept for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept, verified_only is org_members with auto_accept, and curated is invite_only with approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."`
+	JoinPolicy     VillageCollectiveJoinPolicy   `json:"join_policy" description:"Who may join the collective by their own act. With review_policy it replaces acceptance_mode."`
+	ReviewPolicy   VillageCollectiveReviewPolicy `json:"review_policy" description:"Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode."`
+	Status         VillageShareStatus            `json:"status"`
+	SharedAt       time.Time                     `json:"shared_at"`
 }
 
 // VillageTranscriptAttestation is one organization's attestation on a

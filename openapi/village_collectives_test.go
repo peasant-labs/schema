@@ -93,6 +93,9 @@ type villageCollectivesOperationFixture struct {
 type villageComponentEnumFixture struct {
 	Component string   `yaml:"component"`
 	Values    []string `yaml:"values"`
+	// Ordered marks a set whose order is part of the contract. The served
+	// enum must list exactly Values in this order.
+	Ordered bool `yaml:"ordered"`
 }
 
 type villageComponentRequiredFixture struct {
@@ -112,6 +115,10 @@ type villageComponentPropertyFixture struct {
 	Maximum   *int64 `yaml:"maximum"`
 	MinItems  *int64 `yaml:"min_items"`
 	MaxItems  *int64 `yaml:"max_items"`
+	// Ref is the component the property must reference.
+	Ref string `yaml:"ref"`
+	// DescriptionAnchors are phrases the property description must contain.
+	DescriptionAnchors []string `yaml:"description_anchors"`
 }
 
 func TestBuildVillageAPISpec_CollectivesOperations(t *testing.T) {
@@ -210,6 +217,9 @@ func TestBuildVillageAPISpec_CollectivesEnums(t *testing.T) {
 			values = append(values, asString)
 		}
 		assertSameStringSet(t, fixture.Component+" enum values", values, fixture.Values)
+		if fixture.Ordered && strings.Join(values, ",") != strings.Join(fixture.Values, ",") {
+			t.Errorf("component %s enum order = %v, want %v; the order of this set is part of the contract", fixture.Component, values, fixture.Values)
+		}
 	}
 }
 
@@ -247,7 +257,11 @@ func TestBuildVillageAPISpec_CollectivesPropertyContracts(t *testing.T) {
 		component := villageComponent(t, document, fixture.Component)
 		property := villageProperty(t, component, fixture.Component, fixture.Property)
 		if fixture.Required != nil {
-			required := villageRequiredSet(t, component, fixture.Component)
+			// A component with no required list makes every property optional.
+			required := map[string]struct{}{}
+			if _, declared := component["required"]; declared {
+				required = villageRequiredSet(t, component, fixture.Component)
+			}
 			_, got := required[fixture.Property]
 			if got != *fixture.Required {
 				t.Errorf("component %s property %s required = %v, want %v", fixture.Component, fixture.Property, got, *fixture.Required)
@@ -257,6 +271,17 @@ func TestBuildVillageAPISpec_CollectivesPropertyContracts(t *testing.T) {
 			got := schemaAllowsNull(property)
 			if got != *fixture.Nullable {
 				t.Errorf("component %s property %s nullable = %v, want %v", fixture.Component, fixture.Property, got, *fixture.Nullable)
+			}
+		}
+		if fixture.Ref != "" {
+			if got, _ := property["$ref"].(string); got != fixture.Ref {
+				t.Errorf("component %s property %s $ref = %q, want %q", fixture.Component, fixture.Property, got, fixture.Ref)
+			}
+		}
+		description, _ := property["description"].(string)
+		for _, anchor := range fixture.DescriptionAnchors {
+			if !strings.Contains(description, anchor) {
+				t.Errorf("component %s property %s description %q is missing %q", fixture.Component, fixture.Property, description, anchor)
 			}
 		}
 		bounds := decodeVillagePropertyBounds(t, property, fixture.Component, fixture.Property)

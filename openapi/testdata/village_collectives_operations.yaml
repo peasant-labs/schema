@@ -345,6 +345,12 @@ operations:
 component_enums:
   - component: VillageCollectiveAcceptanceMode
     values: [open, verified_only, curated]
+  - component: VillageCollectiveJoinPolicy
+    values: [invite_only, org_members, public]
+    ordered: true
+  - component: VillageCollectiveReviewPolicy
+    values: [approval_required, auto_accept]
+    ordered: true
   - component: VillageCollectiveDataAccess
     values: [members_only, contributors, public]
   - component: VillageTranscriptDeletionPolicy
@@ -386,7 +392,7 @@ component_required:
     contains: [id, collective, invited_by, created_at, expires_at]
     excludes: []
   - component: VillageInvitedCollective
-    contains: [id, name, description, acceptance_mode]
+    contains: [id, name, description, acceptance_mode, join_policy, review_policy]
     excludes: []
   - component: VillageCollectiveInvitationsSentResponse
     contains: [invitations]
@@ -481,6 +487,123 @@ component_required:
     contains: [project_hash, transcript_ids, private_approvals]
     excludes: []
 component_properties:
+  - component: VillageCollective
+    property: join_policy
+    required: true
+    ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
+  - component: VillageCollective
+    property: review_policy
+    required: true
+    ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
+  - component: VillageCollective
+    property: acceptance_mode
+    required: true
+    ref: "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+    description_anchors: ["Deprecated:", join_policy and review_policy, Any other pair of join_policy and review_policy reads as curated, value set of this field does not change]
+  - component: VillageCollectiveDetailRecord
+    property: join_policy
+    required: true
+    ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
+  - component: VillageCollectiveDetailRecord
+    property: review_policy
+    required: true
+    ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
+  - component: VillageCollectiveDetailRecord
+    property: acceptance_mode
+    required: true
+    ref: "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+    description_anchors: ["Deprecated:", join_policy and review_policy, Any other pair of join_policy and review_policy reads as curated, value set of this field does not change]
+  - component: VillagePublicCollective
+    property: join_policy
+    required: true
+    ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
+  - component: VillagePublicCollective
+    property: review_policy
+    required: true
+    ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
+  - component: VillagePublicCollective
+    property: acceptance_mode
+    required: true
+    ref: "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+    description_anchors: ["Deprecated:", join_policy and review_policy, Any other pair of join_policy and review_policy reads as curated, value set of this field does not change]
+  - component: VillageUserCollective
+    property: join_policy
+    required: true
+    ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
+  - component: VillageUserCollective
+    property: review_policy
+    required: true
+    ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
+  - component: VillageUserCollective
+    property: acceptance_mode
+    required: true
+    ref: "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+    description_anchors: ["Deprecated:", join_policy and review_policy, Any other pair of join_policy and review_policy reads as curated, value set of this field does not change]
+  - component: VillageVisibleCollective
+    property: join_policy
+    required: true
+    ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
+  - component: VillageVisibleCollective
+    property: review_policy
+    required: true
+    ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
+  - component: VillageVisibleCollective
+    property: acceptance_mode
+    required: true
+    ref: "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+    description_anchors: ["Deprecated:", join_policy and review_policy, Any other pair of join_policy and review_policy reads as curated, value set of this field does not change]
+  - component: VillageEnrichedTranscriptShare
+    property: join_policy
+    required: true
+    ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
+  - component: VillageEnrichedTranscriptShare
+    property: review_policy
+    required: true
+    ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
+  - component: VillageEnrichedTranscriptShare
+    property: acceptance_mode
+    required: true
+    ref: "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+    description_anchors: ["Deprecated:", join_policy and review_policy, Any other pair of join_policy and review_policy reads as curated, value set of this field does not change]
+  - component: VillageInvitedCollective
+    property: join_policy
+    required: true
+    ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
+  - component: VillageInvitedCollective
+    property: review_policy
+    required: true
+    ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
+  - component: VillageInvitedCollective
+    property: acceptance_mode
+    required: true
+    ref: "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+    description_anchors: ["Deprecated:", join_policy and review_policy, Any other pair of join_policy and review_policy reads as curated, value set of this field does not change]
+  - component: VillageCreateCollectiveRequest
+    property: join_policy
+    required: false
+    ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
+  - component: VillageCreateCollectiveRequest
+    property: review_policy
+    required: false
+    ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
+  - component: VillageCreateCollectiveRequest
+    property: acceptance_mode
+    required: false
+    ref: "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+    description_anchors: ["Deprecated:", join_policy and review_policy, Any other pair of join_policy and review_policy reads as curated, value set of this field does not change]
+  - component: VillageUpdateCollectiveRequest
+    property: join_policy
+    required: false
+    ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
+  - component: VillageUpdateCollectiveRequest
+    property: review_policy
+    required: false
+    ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
+  - component: VillageUpdateCollectiveRequest
+    property: acceptance_mode
+    required: false
+    ref: "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+    description_anchors: ["Deprecated:", join_policy and review_policy, Any other pair of join_policy and review_policy reads as curated, value set of this field does not change]
   - component: VillageUserSettings
     property: notification_email
     required: true

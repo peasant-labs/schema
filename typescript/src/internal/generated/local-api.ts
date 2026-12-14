@@ -2366,6 +2366,23 @@ export interface components {
          */
         SchemaVillageCollectiveDataAccess: Schema.VillageCollectiveDataAccess;
         /**
+         * Village Collective Join Policy
+         * @description Who may join a collective by their own act, from the least permissive value to the most permissive value
+         * @example invite_only
+         * @example org_members
+         * @example public
+         * @enum {string}
+         */
+        SchemaVillageCollectiveJoinPolicy: Schema.VillageCollectiveJoinPolicy;
+        /**
+         * Village Collective Review Policy
+         * @description Whether a new session contributed to a collective waits for an owner's approval, from the least permissive value to the most permissive value
+         * @example approval_required
+         * @example auto_accept
+         * @enum {string}
+         */
+        SchemaVillageCollectiveReviewPolicy: Schema.VillageCollectiveReviewPolicy;
+        /**
          * Village Group Role
          * @description A user's role in one collective
          * @example owner

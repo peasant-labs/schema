@@ -20229,7 +20229,8 @@
       "SchemaVillageCollective": {
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode",
+            "description": "Deprecated: read join_policy and review_policy instead. This field is kept for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept, verified_only is org_members with auto_accept, and curated is invite_only with approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "created_at": {
             "format": "date-time",
@@ -20260,6 +20261,10 @@
           "id": {
             "$ref": "#/components/schemas/SchemaVillageUUID"
           },
+          "join_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode."
+          },
           "linked_github_org": {
             "anyOf": [
               {
@@ -20282,6 +20287,10 @@
           "prompts_check_mode": {
             "$ref": "#/components/schemas/SchemaVillagePromptsCheckMode"
           },
+          "review_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode."
+          },
           "transcript_deletion_policy": {
             "$ref": "#/components/schemas/SchemaVillageTranscriptDeletionPolicy"
           },
@@ -20298,6 +20307,8 @@
           "created_at",
           "updated_at",
           "acceptance_mode",
+          "join_policy",
+          "review_policy",
           "data_access",
           "linked_github_org",
           "display_members",
@@ -20356,7 +20367,8 @@
       "SchemaVillageCollectiveDetailRecord": {
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode",
+            "description": "Deprecated: read join_policy and review_policy instead. This field is kept for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept, verified_only is org_members with auto_accept, and curated is invite_only with approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "created_at": {
             "format": "date-time",
@@ -20386,6 +20398,10 @@
           },
           "id": {
             "$ref": "#/components/schemas/SchemaVillageUUID"
+          },
+          "join_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode."
           },
           "linked_github_org": {
             "anyOf": [
@@ -20426,6 +20442,10 @@
               }
             ]
           },
+          "review_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode."
+          },
           "transcript_deletion_policy": {
             "$ref": "#/components/schemas/SchemaVillageTranscriptDeletionPolicy"
           },
@@ -20442,6 +20462,8 @@
           "created_at",
           "updated_at",
           "acceptance_mode",
+          "join_policy",
+          "review_policy",
           "data_access",
           "linked_github_org",
           "display_members",
@@ -20592,6 +20614,21 @@
         ],
         "type": "object"
       },
+      "SchemaVillageCollectiveJoinPolicy": {
+        "description": "Who may join a collective by their own act, from the least permissive value to the most permissive value",
+        "enum": [
+          "invite_only",
+          "org_members",
+          "public"
+        ],
+        "examples": [
+          "invite_only",
+          "org_members",
+          "public"
+        ],
+        "title": "Village Collective Join Policy",
+        "type": "string"
+      },
       "SchemaVillageCollectiveMember": {
         "properties": {
           "github_orgs": {
@@ -20646,6 +20683,19 @@
           "transcript_count"
         ],
         "type": "object"
+      },
+      "SchemaVillageCollectiveReviewPolicy": {
+        "description": "Whether a new session contributed to a collective waits for an owner's approval, from the least permissive value to the most permissive value",
+        "enum": [
+          "approval_required",
+          "auto_accept"
+        ],
+        "examples": [
+          "approval_required",
+          "auto_accept"
+        ],
+        "title": "Village Collective Review Policy",
+        "type": "string"
       },
       "SchemaVillageCollectiveRole": {
         "description": "A user's role in one collective",
@@ -22332,13 +22382,18 @@
         "additionalProperties": false,
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode",
+            "description": "Deprecated: send join_policy and review_policy instead. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept, verified_only is org_members with auto_accept, and curated is invite_only with approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "data_access": {
             "$ref": "#/components/schemas/SchemaVillageCollectiveDataAccess"
           },
           "description": {
             "type": "string"
+          },
+          "join_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode."
           },
           "linked_github_org": {
             "anyOf": [
@@ -22355,6 +22410,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "review_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode."
           }
         },
         "required": [
@@ -22425,13 +22484,22 @@
       "SchemaVillageEnrichedTranscriptShare": {
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode",
+            "description": "Deprecated: read join_policy and review_policy instead. This field is kept for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept, verified_only is org_members with auto_accept, and curated is invite_only with approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "group_id": {
             "$ref": "#/components/schemas/SchemaVillageUUID"
           },
           "group_name": {
             "type": "string"
+          },
+          "join_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode."
+          },
+          "review_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode."
           },
           "shared_at": {
             "format": "date-time",
@@ -22449,6 +22517,8 @@
           "group_id",
           "group_name",
           "acceptance_mode",
+          "join_policy",
+          "review_policy",
           "status",
           "shared_at"
         ],
@@ -22627,7 +22697,8 @@
       "SchemaVillageInvitedCollective": {
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode",
+            "description": "Deprecated: read join_policy and review_policy instead. This field is kept for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept, verified_only is org_members with auto_accept, and curated is invite_only with approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "description": {
             "anyOf": [
@@ -22645,16 +22716,26 @@
           "id": {
             "$ref": "#/components/schemas/SchemaVillageUUID"
           },
+          "join_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode."
+          },
           "name": {
             "minLength": 1,
             "type": "string"
+          },
+          "review_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode."
           }
         },
         "required": [
           "id",
           "name",
           "description",
-          "acceptance_mode"
+          "acceptance_mode",
+          "join_policy",
+          "review_policy"
         ],
         "type": "object"
       },
@@ -23332,7 +23413,8 @@
       "SchemaVillagePublicCollective": {
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode",
+            "description": "Deprecated: read join_policy and review_policy instead. This field is kept for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept, verified_only is org_members with auto_accept, and curated is invite_only with approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "created_at": {
             "format": "date-time",
@@ -23357,6 +23439,10 @@
           "id": {
             "$ref": "#/components/schemas/SchemaVillageUUID"
           },
+          "join_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode."
+          },
           "linked_github_org": {
             "anyOf": [
               {
@@ -23377,6 +23463,10 @@
           "name": {
             "type": "string"
           },
+          "review_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode."
+          },
           "transcript_count": {
             "format": "int32",
             "type": "integer"
@@ -23387,6 +23477,8 @@
           "name",
           "description",
           "acceptance_mode",
+          "join_policy",
+          "review_policy",
           "data_access",
           "linked_github_org",
           "created_at",
@@ -25665,7 +25757,8 @@
         "additionalProperties": false,
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode",
+            "description": "Deprecated: send join_policy and review_policy instead. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept, verified_only is org_members with auto_accept, and curated is invite_only with approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "data_access": {
             "$ref": "#/components/schemas/SchemaVillageCollectiveDataAccess"
@@ -25685,6 +25778,10 @@
                 "type": "null"
               }
             ]
+          },
+          "join_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode."
           },
           "linked_github_org": {
             "anyOf": [
@@ -25717,6 +25814,10 @@
           },
           "prompts_check_mode": {
             "$ref": "#/components/schemas/SchemaVillagePromptsCheckMode"
+          },
+          "review_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode."
           },
           "transcript_deletion_policy": {
             "$ref": "#/components/schemas/SchemaVillageTranscriptDeletionPolicy"
@@ -25871,7 +25972,8 @@
       "SchemaVillageUserCollective": {
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode",
+            "description": "Deprecated: read join_policy and review_policy instead. This field is kept for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept, verified_only is org_members with auto_accept, and curated is invite_only with approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "created_at": {
             "format": "date-time",
@@ -25902,6 +26004,10 @@
           "id": {
             "$ref": "#/components/schemas/SchemaVillageUUID"
           },
+          "join_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode."
+          },
           "linked_github_org": {
             "anyOf": [
               {
@@ -25926,6 +26032,10 @@
           "name": {
             "type": "string"
           },
+          "review_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode."
+          },
           "role": {
             "$ref": "#/components/schemas/SchemaVillageCollectiveRole"
           },
@@ -25949,6 +26059,8 @@
           "created_at",
           "updated_at",
           "acceptance_mode",
+          "join_policy",
+          "review_policy",
           "data_access",
           "linked_github_org",
           "display_members",
@@ -26279,7 +26391,8 @@
       "SchemaVillageVisibleCollective": {
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode",
+            "description": "Deprecated: read join_policy and review_policy instead. This field is kept for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept, verified_only is org_members with auto_accept, and curated is invite_only with approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "created_at": {
             "format": "date-time",
@@ -26309,6 +26422,10 @@
           },
           "id": {
             "$ref": "#/components/schemas/SchemaVillageUUID"
+          },
+          "join_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode."
           },
           "linked_github_org": {
             "anyOf": [
@@ -26344,6 +26461,10 @@
           "name": {
             "type": "string"
           },
+          "review_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode."
+          },
           "role": {
             "anyOf": [
               {
@@ -26374,6 +26495,8 @@
           "created_at",
           "updated_at",
           "acceptance_mode",
+          "join_policy",
+          "review_policy",
           "data_access",
           "linked_github_org",
           "display_members",

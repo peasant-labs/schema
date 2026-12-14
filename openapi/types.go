@@ -257,7 +257,7 @@ func TypeCatalogEntries() []TypeCatalogEntry {
 		{"VillageErrorResponse", new(schema.VillageErrorResponse)},
 		{"VillageGitHubWebhookPayload", new(schema.VillageGitHubWebhookPayload)},
 		{"VillageCollective", new(schema.VillageCollective)},
-		{"VillageCollectiveAcceptanceMode", new(schema.VillageCollectiveAcceptanceMode)}, {"VillageCollectiveContributor", new(schema.VillageCollectiveContributor)},
+		{"VillageCollectiveAcceptanceMode", new(schema.VillageCollectiveAcceptanceMode)}, {"VillageCollectiveJoinPolicy", new(schema.VillageCollectiveJoinPolicy)}, {"VillageCollectiveReviewPolicy", new(schema.VillageCollectiveReviewPolicy)}, {"VillageCollectiveContributor", new(schema.VillageCollectiveContributor)},
 		{"VillageCollectiveDataAccess", new(schema.VillageCollectiveDataAccess)}, {"VillageCollectiveDetailResponse", new(schema.VillageCollectiveDetailResponse)},
 		{"VillageCollectiveDetailRecord", new(schema.VillageCollectiveDetailRecord)},
 		{"VillageCollectiveMember", new(schema.VillageCollectiveMember)}, {"VillageCollectiveMemberRoleRequest", new(schema.VillageCollectiveMemberRoleRequest)},
