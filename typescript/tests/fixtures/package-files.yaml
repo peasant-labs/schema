@@ -34,6 +34,8 @@ files:
   - dist/internal/generated/enums.gen.js
   - dist/internal/generated/collective-compatibility.gen.d.ts
   - dist/internal/generated/collective-compatibility.gen.js
+  - dist/internal/generated/collective-settings.gen.d.ts
+  - dist/internal/generated/collective-settings.gen.js
   - dist/internal/generated/kickstart-limits.gen.d.ts
   - dist/internal/generated/kickstart-limits.gen.js
   - dist/internal/generated/metadata-limits.gen.d.ts
