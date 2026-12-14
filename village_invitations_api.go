@@ -86,9 +86,9 @@ type VillageInvitedCollective struct {
 	ID             VillageUUID                     `json:"id"`
 	Name           string                          `json:"name" minLength:"1"`
 	Description    *string                         `json:"description"`
-	AcceptanceMode VillageCollectiveAcceptanceMode `json:"acceptance_mode" description:"Deprecated: read join_policy and review_policy instead. This field is kept for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept, verified_only is org_members with auto_accept, and curated is invite_only with approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."`
-	JoinPolicy     VillageCollectiveJoinPolicy     `json:"join_policy" description:"Who may join the collective by their own act. With review_policy it replaces acceptance_mode."`
-	ReviewPolicy   VillageCollectiveReviewPolicy   `json:"review_policy" description:"Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode."`
+	AcceptanceMode VillageCollectiveAcceptanceMode `json:"acceptance_mode" description:"Deprecated: use join_policy and review_policy instead. This field stays for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept; verified_only is join_policy org_members with review_policy auto_accept; curated is join_policy invite_only with review_policy approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."`
+	JoinPolicy     VillageCollectiveJoinPolicy     `json:"join_policy,omitempty" description:"Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Absent means an older server: read acceptance_mode through the legacy mapping."`
+	ReviewPolicy   VillageCollectiveReviewPolicy   `json:"review_policy,omitempty" description:"Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Absent means an older server: read acceptance_mode through the legacy mapping."`
 }
 
 // VillageCollectiveInvitation is one invitation as the invited person sees
@@ -117,6 +117,18 @@ func (i VillageCollectiveInvitation) Validate() error {
 	}
 	if !knownAcceptanceMode(i.Collective.AcceptanceMode) {
 		return fmt.Errorf("collective invitation validation failed at %s: collective.acceptance_mode %q is not in the closed menu", at, i.Collective.AcceptanceMode)
+	}
+	// join_policy and review_policy are optional while older servers omit
+	// them; a value that is present must be a member of its closed set.
+	if i.Collective.JoinPolicy != "" {
+		if _, err := NewVillageCollectiveJoinPolicy(string(i.Collective.JoinPolicy)); err != nil {
+			return fmt.Errorf("collective invitation validation failed at %s: collective.join_policy: %w", at, err)
+		}
+	}
+	if i.Collective.ReviewPolicy != "" {
+		if _, err := NewVillageCollectiveReviewPolicy(string(i.Collective.ReviewPolicy)); err != nil {
+			return fmt.Errorf("collective invitation validation failed at %s: collective.review_policy: %w", at, err)
+		}
 	}
 	if err := i.InvitedBy.Validate(); err != nil {
 		return fmt.Errorf("collective invitation validation failed at %s: invited_by: %w", at, err)

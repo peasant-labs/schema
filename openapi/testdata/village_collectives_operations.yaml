@@ -392,8 +392,8 @@ component_required:
     contains: [id, collective, invited_by, created_at, expires_at]
     excludes: []
   - component: VillageInvitedCollective
-    contains: [id, name, description, acceptance_mode, join_policy, review_policy]
-    excludes: []
+    contains: [id, name, description, acceptance_mode]
+    excludes: [join_policy, review_policy]
   - component: VillageCollectiveInvitationsSentResponse
     contains: [invitations]
     excludes: []
@@ -489,12 +489,14 @@ component_required:
 component_properties:
   - component: VillageCollective
     property: join_policy
-    required: true
+    required: false
     ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
+    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
   - component: VillageCollective
     property: review_policy
-    required: true
+    required: false
     ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
+    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
   - component: VillageCollective
     property: acceptance_mode
     required: true
@@ -502,12 +504,14 @@ component_properties:
     description_anchors: ["Deprecated:", join_policy and review_policy, Any other pair of join_policy and review_policy reads as curated, value set of this field does not change]
   - component: VillageCollectiveDetailRecord
     property: join_policy
-    required: true
+    required: false
     ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
+    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
   - component: VillageCollectiveDetailRecord
     property: review_policy
-    required: true
+    required: false
     ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
+    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
   - component: VillageCollectiveDetailRecord
     property: acceptance_mode
     required: true
@@ -515,12 +519,14 @@ component_properties:
     description_anchors: ["Deprecated:", join_policy and review_policy, Any other pair of join_policy and review_policy reads as curated, value set of this field does not change]
   - component: VillagePublicCollective
     property: join_policy
-    required: true
+    required: false
     ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
+    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
   - component: VillagePublicCollective
     property: review_policy
-    required: true
+    required: false
     ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
+    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
   - component: VillagePublicCollective
     property: acceptance_mode
     required: true
@@ -528,12 +534,14 @@ component_properties:
     description_anchors: ["Deprecated:", join_policy and review_policy, Any other pair of join_policy and review_policy reads as curated, value set of this field does not change]
   - component: VillageUserCollective
     property: join_policy
-    required: true
+    required: false
     ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
+    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
   - component: VillageUserCollective
     property: review_policy
-    required: true
+    required: false
     ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
+    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
   - component: VillageUserCollective
     property: acceptance_mode
     required: true
@@ -541,12 +549,14 @@ component_properties:
     description_anchors: ["Deprecated:", join_policy and review_policy, Any other pair of join_policy and review_policy reads as curated, value set of this field does not change]
   - component: VillageVisibleCollective
     property: join_policy
-    required: true
+    required: false
     ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
+    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
   - component: VillageVisibleCollective
     property: review_policy
-    required: true
+    required: false
     ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
+    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
   - component: VillageVisibleCollective
     property: acceptance_mode
     required: true
@@ -554,12 +564,14 @@ component_properties:
     description_anchors: ["Deprecated:", join_policy and review_policy, Any other pair of join_policy and review_policy reads as curated, value set of this field does not change]
   - component: VillageEnrichedTranscriptShare
     property: join_policy
-    required: true
+    required: false
     ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
+    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
   - component: VillageEnrichedTranscriptShare
     property: review_policy
-    required: true
+    required: false
     ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
+    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
   - component: VillageEnrichedTranscriptShare
     property: acceptance_mode
     required: true
@@ -567,12 +579,14 @@ component_properties:
     description_anchors: ["Deprecated:", join_policy and review_policy, Any other pair of join_policy and review_policy reads as curated, value set of this field does not change]
   - component: VillageInvitedCollective
     property: join_policy
-    required: true
+    required: false
     ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
+    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
   - component: VillageInvitedCollective
     property: review_policy
-    required: true
+    required: false
     ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
+    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
   - component: VillageInvitedCollective
     property: acceptance_mode
     required: true
@@ -582,10 +596,12 @@ component_properties:
     property: join_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
+    description_anchors: [replaces acceptance_mode, "Optional."]
   - component: VillageCreateCollectiveRequest
     property: review_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
+    description_anchors: [replaces acceptance_mode, "Optional."]
   - component: VillageCreateCollectiveRequest
     property: acceptance_mode
     required: false
@@ -595,10 +611,12 @@ component_properties:
     property: join_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
+    description_anchors: [replaces acceptance_mode, "Optional."]
   - component: VillageUpdateCollectiveRequest
     property: review_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
+    description_anchors: [replaces acceptance_mode, "Optional."]
   - component: VillageUpdateCollectiveRequest
     property: acceptance_mode
     required: false
