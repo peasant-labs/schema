@@ -82,7 +82,7 @@ await writeFile(join(generatedRoot, "kickstart-limits.gen.ts"), `${header()}expo
 await writeFile(join(generatedRoot, "metadata-limits.gen.ts"), `${header()}export const maxNativeMetadataStringBytes = ${maxNativeMetadataStringBytes} as const;\n`);
 await writeFile(join(generatedRoot, "enums.gen.ts"), renderEnums(spec, enumCatalog));
 await writeFile(join(generatedRoot, "native-metadata-harness.gen.ts"), renderNativeMetadataHarness(usageMetadataSource, typesSource, enumCatalog));
-await writeFile(join(generatedRoot, "collective-settings.gen.ts"), renderCollectiveSettings(parse(await readFile(join(moduleRoot, "testdata", "village_collective_settings.yaml"), "utf8")), header()));
+await writeFile(join(generatedRoot, "collective-settings.gen.ts"), renderCollectiveSettings(await readFile(join(moduleRoot, "village_collective_settings.go"), "utf8"), [await readFile(join(moduleRoot, "village_api.go"), "utf8"), await readFile(join(moduleRoot, "collective_compatibility.go"), "utf8")], enumCatalog, header()));
 await writeFile(join(generatedRoot, "collective-compatibility.gen.ts"), renderCollectiveCompatibility(await readFile(join(moduleRoot, "collective_compatibility.go"), "utf8"), enumCatalog));
 const capabilities = renderContentCapabilities(contentCapabilitySource, contentCapabilityCatalog);
 await writeFile(join(generatedRoot, "content-capabilities.gen.ts"), capabilities);

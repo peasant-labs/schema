@@ -11,8 +11,9 @@
 # legacy_rows: each legacy acceptance mode and the pair it stands for.
 # pair_table: every pair of join and review policy and the legacy acceptance
 # mode an old reader sees; the three legacy pairs map back exactly and every
-# other pair maps to curated, the strictest legacy value. The TypeScript
-# package is generated from these two tables.
+# other pair maps to curated, the strictest legacy value. These tables are
+# the test oracle only: the rule is stated once, in Go, and the TypeScript
+# package is generated from the Go source.
 # mapping_refusals: inputs outside a closed set that each mapping refuses.
 # observation_record_fields: the exact JSON fields of CollectiveObservation,
 # which does not carry the new settings.

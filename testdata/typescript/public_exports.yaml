@@ -50,21 +50,6 @@ constants:
         - "/nativeMetadata/*/data"
         - "/earlierHistory/*/nativeMetadata/*/data"
     surfaces: [root]
-  - name: VillageCollectiveLegacyPolicies
-    value:
-      - {acceptance_mode: open, join_policy: public, review_policy: auto_accept}
-      - {acceptance_mode: verified_only, join_policy: org_members, review_policy: auto_accept}
-      - {acceptance_mode: curated, join_policy: invite_only, review_policy: approval_required}
-    surfaces: [root]
-  - name: VillageCollectivePolicyTable
-    value:
-      - {acceptance_mode: curated, join_policy: invite_only, review_policy: approval_required}
-      - {acceptance_mode: curated, join_policy: invite_only, review_policy: auto_accept}
-      - {acceptance_mode: curated, join_policy: org_members, review_policy: approval_required}
-      - {acceptance_mode: verified_only, join_policy: org_members, review_policy: auto_accept}
-      - {acceptance_mode: curated, join_policy: public, review_policy: approval_required}
-      - {acceptance_mode: open, join_policy: public, review_policy: auto_accept}
-    surfaces: [root]
 functions:
   - {name: parseLocalKickstartPreviewValue, target: runtime-preview-parser, surfaces: [root]}
   - {name: parseLocalKickstartPreviewRequest, target: runtime-preview-request-parser, surfaces: [root]}

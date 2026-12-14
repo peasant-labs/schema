@@ -355,7 +355,7 @@ func TestGeneratedTypeScriptCollectiveSettingsTableMatchesGo(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read generated TypeScript collective settings: %v; run make schema", err)
 	}
-	match := regexp.MustCompile(`export const VillageCollectivePolicyTable = /\*#__PURE__\*/ Object\.freeze\((\[.*?\])\.map`).FindSubmatch(source)
+	match := regexp.MustCompile(`(?s)const VillageCollectivePolicyTable = /\*#__PURE__\*/ Object\.freeze\((\[\n.*?\n\])\.map`).FindSubmatch(source)
 	if match == nil {
 		t.Fatal("generated TypeScript declares no VillageCollectivePolicyTable; run make schema")
 	}
