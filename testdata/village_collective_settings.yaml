@@ -37,17 +37,17 @@ required_names:
     - join-invite-only-accepted
     - join-org-members-accepted
     - join-public-accepted
-    - join-legacy-value-refused
     - join-empty-refused
-    - join-wrong-case-refused
     - join-padded-refused
+    - join-wrong-case-refused
+    - join-legacy-value-refused
     - join-unknown-refused
     - review-approval-required-accepted
     - review-auto-accept-accepted
-    - review-legacy-value-refused
     - review-empty-refused
-    - review-wrong-case-refused
     - review-padded-refused
+    - review-wrong-case-refused
+    - review-legacy-value-refused
     - review-unknown-refused
 ordered_sets:
   - name: VillageCollectiveJoinPolicy
@@ -70,17 +70,17 @@ constructor_cases:
   - {name: join-invite-only-accepted, set: VillageCollectiveJoinPolicy, raw: invite_only, valid: true}
   - {name: join-org-members-accepted, set: VillageCollectiveJoinPolicy, raw: org_members, valid: true}
   - {name: join-public-accepted, set: VillageCollectiveJoinPolicy, raw: public, valid: true}
-  - {name: join-legacy-value-refused, set: VillageCollectiveJoinPolicy, raw: open, valid: false}
   - {name: join-empty-refused, set: VillageCollectiveJoinPolicy, raw: "", valid: false}
+  - {name: join-padded-refused, set: VillageCollectiveJoinPolicy, raw: " public ", valid: false}
   - {name: join-wrong-case-refused, set: VillageCollectiveJoinPolicy, raw: Public, valid: false}
+  - {name: join-legacy-value-refused, set: VillageCollectiveJoinPolicy, raw: open, valid: false}
+  - {name: join-unknown-refused, set: VillageCollectiveJoinPolicy, raw: everyone, valid: false}
   - {name: review-approval-required-accepted, set: VillageCollectiveReviewPolicy, raw: approval_required, valid: true}
   - {name: review-auto-accept-accepted, set: VillageCollectiveReviewPolicy, raw: auto_accept, valid: true}
-  - {name: review-legacy-value-refused, set: VillageCollectiveReviewPolicy, raw: curated, valid: false}
   - {name: review-empty-refused, set: VillageCollectiveReviewPolicy, raw: "", valid: false}
-  - {name: join-padded-refused, set: VillageCollectiveJoinPolicy, raw: " public ", valid: false}
-  - {name: join-unknown-refused, set: VillageCollectiveJoinPolicy, raw: everyone, valid: false}
-  - {name: review-wrong-case-refused, set: VillageCollectiveReviewPolicy, raw: Auto_accept, valid: false}
   - {name: review-padded-refused, set: VillageCollectiveReviewPolicy, raw: "auto_accept ", valid: false}
+  - {name: review-wrong-case-refused, set: VillageCollectiveReviewPolicy, raw: Auto_accept, valid: false}
+  - {name: review-legacy-value-refused, set: VillageCollectiveReviewPolicy, raw: curated, valid: false}
   - {name: review-unknown-refused, set: VillageCollectiveReviewPolicy, raw: maybe, valid: false}
 observation_record_fields: [id, name, description, acceptanceMode, dataAccess, reasons, observedAt, state]
 legacy_rows:

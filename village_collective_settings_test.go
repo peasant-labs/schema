@@ -94,6 +94,9 @@ func loadCollectiveSettingsFixture(t *testing.T) collectiveSettingsFixture {
 		legacy[row.AcceptanceMode] = true
 	}
 	for _, row := range f.PairTable {
+		if row.Name != row.JoinPolicy+"/"+row.ReviewPolicy {
+			t.Fatalf("pair table row %q holds (%s, %s); name each row join_policy/review_policy", row.Name, row.JoinPolicy, row.ReviewPolicy)
+		}
 		pairs[row.Name] = true
 	}
 	for _, refusal := range f.MappingRefusals {
