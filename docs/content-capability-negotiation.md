@@ -3,15 +3,22 @@
 This document is the authoritative specification and contributor policy for
 optional transcript content whose loss would change meaning, provenance, or
 safety. The protocol prevents a server from accepting a payload while silently
-discarding data the user was told would be preserved.
+discarding data the user was told would be preserved. The same discovery list
+also carries server behaviour tokens, a second closed set that says what a
+server does and nothing about transcript content (see
+[Server behaviour tokens](#server-behaviour-tokens)).
 
 ## Normative wire behavior
 
 ### Discovery
 
 `GET /api/v1/schema/version` may return `contentCapabilities`, a flat array of
-opaque revision-token strings. Known tokens are listed by
-`AllContentCapabilities`.
+opaque revision-token strings. It carries tokens of two closed sets that share
+no token: content tokens, listed by `AllContentCapabilities`, and server
+behaviour tokens, listed by `AllServerBehaviourCapabilities`. A content reader
+takes its tokens with `KnownContentCapabilities`; a behaviour reader takes its
+tokens with `KnownServerBehaviourCapabilities`. Each drops the other set's
+tokens as unknown.
 
 ```json
 {
@@ -31,7 +38,12 @@ infer version ranges.
 
 - Omission and `[]` both mean no capabilities. JSON `null` is invalid.
 - Clients ignore unknown tokens.
-- Servers emit only tokens in their pinned schema inventory.
+- Servers emit only tokens of the two sets in their pinned schema release, and
+  build the list with `CapabilityAdvertisement`, which sorts and deduplicates it.
+  A server must not pass that merged list to
+  `ValidateContentCapabilityAdvertisements`, which refuses every token outside
+  the content set; a server that advertises a behaviour token checks its built
+  list against both sets instead.
 - Duplicate server emission is invalid. Clients tolerate and deduplicate it.
 - Ordering has no meaning. Canonical server serialization deduplicates and sorts
   tokens lexicographically.
@@ -290,6 +302,33 @@ no receiver. `TranscriptContent`, `ValidateTranscriptContent`, and
 `DecodeTranscriptContentRaw` are publication-only: they accept only the
 published `{type: "image", omittedReason: "not_published"}` image shape and
 reject every local field. Requirements accumulate with every other token.
+
+### Server behaviour tokens
+
+A server behaviour token says only that the server has a behaviour. It says
+nothing about transcript content: no payload requires it, and
+`RequiredContentCapabilities` never returns it. A client tests membership with
+`KnownServerBehaviourCapabilities` and decides what to send. An older reader
+drops the token as unknown. Like a content token, its meaning never changes; a
+changed behaviour mints a new token.
+
+#### `public_read_confirmed_v1`
+
+A server that advertises `public_read_confirmed_v1` guarantees three things:
+
+1. It accepts the public-read consent statement on the three share operations:
+   `public_read_confirmed_group_ids` on `POST /api/v1/transcripts/{id}/share`,
+   and `public_read_confirmed` on `POST /api/v1/collectives/{id}/shares` and
+   `POST /api/v1/collectives/{id}/shares/selection`.
+2. It records the contributor's consent to public read only when the request
+   states it for that collective and the collective is public when the
+   submission arrives. A request with no statement records none.
+3. It reports the record to the transcript's owner in `public_read_recorded`
+   on `VillageTranscriptShare`.
+
+It is a token and not a version because an advertisement describes behavior
+proven by the currently deployed code and migrations, and this rule depends on
+a migration.
 
 ### Native metadata byte budgets
 
