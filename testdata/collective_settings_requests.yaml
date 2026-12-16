@@ -1,7 +1,7 @@
 # The collective settings on the create and update requests, as one matrix
 # for each request type: acceptance_mode absent, valid or unknown, crossed
 # with the join and review pair none, join only, review only, both valid
-# (agreeing or disagreeing with acceptance_mode) or both with one unknown,
+# (agreeing or disagreeing with acceptance_mode) or both with an unknown review or an unknown join,
 # plus each legacy pair with its own acceptance_mode. An empty string counts
 # as absent. The served document holds the menus; the Go Validate also holds
 # both-or-neither and agreement, which the TypeScript validators do not, so
@@ -14,17 +14,20 @@ required_names:
   - create-mode-absent-pair-review-only
   - create-mode-absent-pair-both-valid
   - create-mode-absent-pair-both-one-unknown
+  - create-mode-absent-pair-join-unknown
   - create-mode-valid-pair-none
   - create-mode-valid-pair-join-only
   - create-mode-valid-pair-review-only
   - create-mode-valid-pair-both-valid-agree
   - create-mode-valid-pair-both-valid-disagree
   - create-mode-valid-pair-both-one-unknown
+  - create-mode-valid-pair-join-unknown
   - create-mode-unknown-pair-none
   - create-mode-unknown-pair-join-only
   - create-mode-unknown-pair-review-only
   - create-mode-unknown-pair-both-valid
   - create-mode-unknown-pair-both-one-unknown
+  - create-mode-unknown-pair-join-unknown
   - create-legacy-open-agrees
   - create-legacy-verified-only-agrees
   - create-legacy-curated-agrees
@@ -33,17 +36,20 @@ required_names:
   - update-mode-absent-pair-review-only
   - update-mode-absent-pair-both-valid
   - update-mode-absent-pair-both-one-unknown
+  - update-mode-absent-pair-join-unknown
   - update-mode-valid-pair-none
   - update-mode-valid-pair-join-only
   - update-mode-valid-pair-review-only
   - update-mode-valid-pair-both-valid-agree
   - update-mode-valid-pair-both-valid-disagree
   - update-mode-valid-pair-both-one-unknown
+  - update-mode-valid-pair-join-unknown
   - update-mode-unknown-pair-none
   - update-mode-unknown-pair-join-only
   - update-mode-unknown-pair-review-only
   - update-mode-unknown-pair-both-valid
   - update-mode-unknown-pair-both-one-unknown
+  - update-mode-unknown-pair-join-unknown
   - update-legacy-open-agrees
   - update-legacy-verified-only-agrees
   - update-legacy-curated-agrees
@@ -88,6 +94,14 @@ cases:
     classification: must-fail
     provenance: {source: requirement, ref: "collective settings on create and update"}
     mutation: {description: "create-mode-absent-pair-both-one-unknown"}
+  - name: create-mode-absent-pair-join-unknown
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, join_policy: everyone, review_policy: auto_accept}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: "join_policy \"everyone\" is outside", error_contains: "join_policy"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-mode-absent-pair-join-unknown"}
   - name: create-mode-valid-pair-none
     input:
       schema: VillageCreateCollectiveRequest
@@ -136,6 +150,14 @@ cases:
     classification: must-fail
     provenance: {source: requirement, ref: "collective settings on create and update"}
     mutation: {description: "create-mode-valid-pair-both-one-unknown"}
+  - name: create-mode-valid-pair-join-unknown
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: curated, join_policy: everyone, review_policy: auto_accept}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: "join_policy \"everyone\" is outside", error_contains: "join_policy"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-mode-valid-pair-join-unknown"}
   - name: create-mode-unknown-pair-none
     input:
       schema: VillageCreateCollectiveRequest
@@ -176,6 +198,14 @@ cases:
     classification: must-fail
     provenance: {source: requirement, ref: "collective settings on create and update"}
     mutation: {description: "create-mode-unknown-pair-both-one-unknown"}
+  - name: create-mode-unknown-pair-join-unknown
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: everyone, join_policy: everyone, review_policy: auto_accept}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: "acceptance_mode \"everyone\" is outside", error_contains: "acceptance_mode"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-mode-unknown-pair-join-unknown"}
   - name: create-legacy-open-agrees
     input:
       schema: VillageCreateCollectiveRequest
@@ -240,6 +270,14 @@ cases:
     classification: must-fail
     provenance: {source: requirement, ref: "collective settings on create and update"}
     mutation: {description: "update-mode-absent-pair-both-one-unknown"}
+  - name: update-mode-absent-pair-join-unknown
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, join_policy: everyone, review_policy: auto_accept}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: "join_policy \"everyone\" is outside", error_contains: "join_policy"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-mode-absent-pair-join-unknown"}
   - name: update-mode-valid-pair-none
     input:
       schema: VillageUpdateCollectiveRequest
@@ -288,6 +326,14 @@ cases:
     classification: must-fail
     provenance: {source: requirement, ref: "collective settings on create and update"}
     mutation: {description: "update-mode-valid-pair-both-one-unknown"}
+  - name: update-mode-valid-pair-join-unknown
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: curated, join_policy: everyone, review_policy: auto_accept}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: "join_policy \"everyone\" is outside", error_contains: "join_policy"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-mode-valid-pair-join-unknown"}
   - name: update-mode-unknown-pair-none
     input:
       schema: VillageUpdateCollectiveRequest
@@ -328,6 +374,14 @@ cases:
     classification: must-fail
     provenance: {source: requirement, ref: "collective settings on create and update"}
     mutation: {description: "update-mode-unknown-pair-both-one-unknown"}
+  - name: update-mode-unknown-pair-join-unknown
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: everyone, join_policy: everyone, review_policy: auto_accept}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: "acceptance_mode \"everyone\" is outside", error_contains: "acceptance_mode"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-mode-unknown-pair-join-unknown"}
   - name: update-legacy-open-agrees
     input:
       schema: VillageUpdateCollectiveRequest
