@@ -1,0 +1,356 @@
+# The public-read consent statement and its record. A client states that the
+# contributor was shown and accepted the notice that anyone can read what is
+# shared to a public collective; the server reports what it recorded to the
+# transcript's owner. publishing_contract_boundaries_test.go runs each case
+# through the Types component and the Go validators, and the TypeScript Zod
+# parity suite replays it. A valid case is encoded again, so no valid case
+# holds an empty statement set. An automatic rule never carries the statement.
+required_names:
+  - share-without-statement-valid
+  - share-statement-for-target-valid
+  - share-duplicate-statement-id-valid
+  - share-statement-for-other-collective-rejected
+  - share-statement-with-no-target-rejected
+  - share-statement-id-in-other-case-rejected
+  - share-null-statement-rejected
+  - share-statement-not-a-list-rejected
+  - push-without-statement-valid
+  - push-statement-for-target-valid
+  - push-duplicate-statement-id-valid
+  - push-statement-for-other-collective-rejected
+  - push-statement-with-no-target-rejected
+  - push-statement-id-in-other-case-rejected
+  - push-null-statement-rejected
+  - push-statement-not-a-list-rejected
+  - batch-without-statement-valid
+  - batch-statement-true-valid
+  - batch-statement-false-valid
+  - batch-statement-not-boolean-rejected
+  - batch-statement-null-rejected
+  - selection-without-statement-valid
+  - selection-statement-true-valid
+  - selection-statement-false-valid
+  - selection-statement-not-boolean-rejected
+  - selection-statement-null-rejected
+  - share-row-without-record-valid
+  - share-row-record-true-valid
+  - share-row-record-false-valid
+  - share-row-record-null-rejected
+  - share-row-record-not-boolean-rejected
+  - rule-with-statement-refused
+  - share-statement-second-id-outside-targets-rejected
+  - share-statement-second-id-in-other-case-rejected
+  - push-statement-second-id-outside-targets-rejected
+  - push-statement-second-id-in-other-case-rejected
+  - push-statement-for-removed-collective-rejected
+  - rule-without-statement-valid
+operations:
+  - {api: village, method: post, path: "/api/v1/transcripts/{id}/share", request: VillageShareTranscriptRequest, response: "", parameters: [{name: id, in: path, required: true}]}
+  - {api: village, method: post, path: "/api/v1/collectives/{id}/shares", request: VillageBatchShareRequest, response: "", parameters: [{name: id, in: path, required: true}]}
+  - {api: village, method: post, path: "/api/v1/collectives/{id}/shares/selection", request: VillageBatchShareSelectionRequest, response: "", parameters: [{name: id, in: path, required: true}]}
+  - {api: local, method: post, path: /api/v1/sync/push, request: SyncPushRequest, response: ""}
+cases:
+  - name: share-without-statement-valid
+    input:
+      schema: VillageShareTranscriptRequest
+      payload: {group_ids: [11111111-1111-4111-8111-111111111111]}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "an old client sends no statement"}
+    mutation: {description: "no member"}
+  - name: share-statement-for-target-valid
+    input:
+      schema: VillageShareTranscriptRequest
+      payload: {group_ids: [11111111-1111-4111-8111-111111111111, 22222222-2222-4222-8222-222222222222], public_read_confirmed_group_ids: [22222222-2222-4222-8222-222222222222]}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "consent is stated per collective"}
+    mutation: {description: "statement for one target"}
+  - name: share-duplicate-statement-id-valid
+    input:
+      schema: VillageShareTranscriptRequest
+      payload: {group_ids: [11111111-1111-4111-8111-111111111111, 22222222-2222-4222-8222-222222222222], public_read_confirmed_group_ids: [22222222-2222-4222-8222-222222222222, 22222222-2222-4222-8222-222222222222]}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "an id named twice counts once"}
+    mutation: {description: "a duplicate id"}
+  - name: share-statement-for-other-collective-rejected
+    input:
+      schema: VillageShareTranscriptRequest
+      payload: {group_ids: [11111111-1111-4111-8111-111111111111], public_read_confirmed_group_ids: [33333333-3333-4333-8333-333333333333]}
+    expected: {valid: false, rejected_by: semantics, error_contains: "is not in group_ids"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "each statement id is a target of the same request"}
+    mutation: {description: "an id that is not a target"}
+  - name: share-statement-with-no-target-rejected
+    input:
+      schema: VillageShareTranscriptRequest
+      payload: {group_ids: [], public_read_confirmed_group_ids: [11111111-1111-4111-8111-111111111111]}
+    expected: {valid: false, rejected_by: semantics, error_contains: "is not in group_ids"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "each statement id is a target of the same request"}
+    mutation: {description: "a statement with no target"}
+  - name: share-statement-id-in-other-case-rejected
+    input:
+      schema: VillageShareTranscriptRequest
+      payload: {group_ids: [22222222-2222-4222-8222-222222222222], public_read_confirmed_group_ids: ["2222222A-2222-4222-8222-222222222222"]}
+    expected: {valid: false, rejected_by: shape, error_contains: "/public_read_confirmed_group_ids/0'", go_rejects: true, go_error_contains: "canonical lowercase UUID"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "ids are canonical lowercase UUIDs"}
+    mutation: {description: "an id in upper case"}
+  - name: share-null-statement-rejected
+    input:
+      schema: VillageShareTranscriptRequest
+      payload: {group_ids: [11111111-1111-4111-8111-111111111111], public_read_confirmed_group_ids: null}
+    expected: {valid: false, rejected_by: shape, error_contains: "public_read_confirmed_group_ids/type: expected array", go_rejects: false}
+    classification: must-fail
+    provenance: {source: requirement, ref: "the member is never null"}
+    mutation: {description: "null"}
+  - name: share-statement-not-a-list-rejected
+    input:
+      schema: VillageShareTranscriptRequest
+      payload: {group_ids: [11111111-1111-4111-8111-111111111111], public_read_confirmed_group_ids: true}
+    expected: {valid: false, rejected_by: shape, error_contains: "public_read_confirmed_group_ids/type: expected array", go_rejects: true}
+    classification: must-fail
+    provenance: {source: requirement, ref: "the member is a set of ids"}
+    mutation: {description: "a boolean for many collectives"}
+  - name: push-without-statement-valid
+    input:
+      schema: SyncPushRequest
+      payload: {sessionIds: [session-a], collectives: {add: [11111111-1111-4111-8111-111111111111]}}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "an old client sends no statement"}
+    mutation: {description: "no member"}
+  - name: push-statement-for-target-valid
+    input:
+      schema: SyncPushRequest
+      payload: {sessionIds: [session-a], collectives: {add: [11111111-1111-4111-8111-111111111111, 22222222-2222-4222-8222-222222222222], publicReadConfirmed: [22222222-2222-4222-8222-222222222222]}}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "consent is stated per collective"}
+    mutation: {description: "statement for one target"}
+  - name: push-duplicate-statement-id-valid
+    input:
+      schema: SyncPushRequest
+      payload: {sessionIds: [session-a], collectives: {add: [11111111-1111-4111-8111-111111111111, 22222222-2222-4222-8222-222222222222], publicReadConfirmed: [22222222-2222-4222-8222-222222222222, 22222222-2222-4222-8222-222222222222]}}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "an id named twice counts once"}
+    mutation: {description: "a duplicate id"}
+  - name: push-statement-for-other-collective-rejected
+    input:
+      schema: SyncPushRequest
+      payload: {sessionIds: [session-a], collectives: {add: [11111111-1111-4111-8111-111111111111], publicReadConfirmed: [33333333-3333-4333-8333-333333333333]}}
+    expected: {valid: false, rejected_by: semantics, error_contains: "is not in collectives.add"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "each statement id is a target of the same request"}
+    mutation: {description: "an id that is not a target"}
+  - name: push-statement-with-no-target-rejected
+    input:
+      schema: SyncPushRequest
+      payload: {sessionIds: [session-a], collectives: {remove: [33333333-3333-4333-8333-333333333333], publicReadConfirmed: [11111111-1111-4111-8111-111111111111]}}
+    expected: {valid: false, rejected_by: semantics, error_contains: "is not in collectives.add"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "each statement id is a target of the same request"}
+    mutation: {description: "a statement with no target"}
+  - name: push-statement-id-in-other-case-rejected
+    input:
+      schema: SyncPushRequest
+      payload: {sessionIds: [session-a], collectives: {add: [22222222-2222-4222-8222-222222222222], publicReadConfirmed: ["2222222A-2222-4222-8222-222222222222"]}}
+    expected: {valid: false, rejected_by: shape, error_contains: "/collectives/publicReadConfirmed/0'", go_rejects: true, go_error_contains: "canonical lowercase UUID"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "ids are canonical lowercase UUIDs"}
+    mutation: {description: "an id in upper case"}
+  - name: push-null-statement-rejected
+    input:
+      schema: SyncPushRequest
+      payload: {sessionIds: [session-a], collectives: {add: [11111111-1111-4111-8111-111111111111], publicReadConfirmed: null}}
+    expected: {valid: false, rejected_by: shape, error_contains: "publicReadConfirmed/type: expected array", go_rejects: false}
+    classification: must-fail
+    provenance: {source: requirement, ref: "the member is never null"}
+    mutation: {description: "null"}
+  - name: push-statement-not-a-list-rejected
+    input:
+      schema: SyncPushRequest
+      payload: {sessionIds: [session-a], collectives: {add: [11111111-1111-4111-8111-111111111111], publicReadConfirmed: true}}
+    expected: {valid: false, rejected_by: shape, error_contains: "publicReadConfirmed/type: expected array", go_rejects: true}
+    classification: must-fail
+    provenance: {source: requirement, ref: "the member is a set of ids"}
+    mutation: {description: "a boolean for many collectives"}
+  - name: batch-without-statement-valid
+    input:
+      schema: VillageBatchShareRequest
+      payload: {project_hash: "abababababababababababababababababababababababababababababababab", visibility_confirmed: true}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "an old client sends no statement"}
+    mutation: {description: "no member"}
+  - name: batch-statement-true-valid
+    input:
+      schema: VillageBatchShareRequest
+      payload: {project_hash: "abababababababababababababababababababababababababababababababab", visibility_confirmed: true, public_read_confirmed: true}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "the path names the collective, so one boolean states consent"}
+    mutation: {description: "true"}
+  - name: batch-statement-false-valid
+    input:
+      schema: VillageBatchShareRequest
+      payload: {project_hash: "abababababababababababababababababababababababababababababababab", visibility_confirmed: true, public_read_confirmed: false}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "false equals absent and must survive a round trip"}
+    mutation: {description: "false"}
+  - name: batch-statement-not-boolean-rejected
+    input:
+      schema: VillageBatchShareRequest
+      payload: {project_hash: "abababababababababababababababababababababababababababababababab", visibility_confirmed: true, public_read_confirmed: "yes"}
+    expected: {valid: false, rejected_by: shape, error_contains: "public_read_confirmed/type: expected boolean", go_rejects: true}
+    classification: must-fail
+    provenance: {source: requirement, ref: "only a boolean states consent"}
+    mutation: {description: "a truthy string"}
+  - name: batch-statement-null-rejected
+    input:
+      schema: VillageBatchShareRequest
+      payload: {project_hash: "abababababababababababababababababababababababababababababababab", visibility_confirmed: true, public_read_confirmed: null}
+    expected: {valid: false, rejected_by: shape, error_contains: "public_read_confirmed/type: expected boolean", go_rejects: false}
+    classification: must-fail
+    provenance: {source: requirement, ref: "the member is never null"}
+    mutation: {description: "null"}
+  - name: selection-without-statement-valid
+    input:
+      schema: VillageBatchShareSelectionRequest
+      payload: {project_hash: "abababababababababababababababababababababababababababababababab", transcript_ids: ["00000000-0000-4000-8000-000000000001"], private_approvals: []}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "an old client sends no statement"}
+    mutation: {description: "no member"}
+  - name: selection-statement-true-valid
+    input:
+      schema: VillageBatchShareSelectionRequest
+      payload: {project_hash: "abababababababababababababababababababababababababababababababab", transcript_ids: ["00000000-0000-4000-8000-000000000001"], private_approvals: [], public_read_confirmed: true}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "the path names the collective, so one boolean states consent"}
+    mutation: {description: "true"}
+  - name: selection-statement-false-valid
+    input:
+      schema: VillageBatchShareSelectionRequest
+      payload: {project_hash: "abababababababababababababababababababababababababababababababab", transcript_ids: ["00000000-0000-4000-8000-000000000001"], private_approvals: [], public_read_confirmed: false}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "false equals absent and must survive a round trip"}
+    mutation: {description: "false"}
+  - name: selection-statement-not-boolean-rejected
+    input:
+      schema: VillageBatchShareSelectionRequest
+      payload: {project_hash: "abababababababababababababababababababababababababababababababab", transcript_ids: ["00000000-0000-4000-8000-000000000001"], private_approvals: [], public_read_confirmed: "yes"}
+    expected: {valid: false, rejected_by: shape, error_contains: "public_read_confirmed/type: expected boolean", go_rejects: true}
+    classification: must-fail
+    provenance: {source: requirement, ref: "only a boolean states consent"}
+    mutation: {description: "a truthy string"}
+  - name: selection-statement-null-rejected
+    input:
+      schema: VillageBatchShareSelectionRequest
+      payload: {project_hash: "abababababababababababababababababababababababababababababababab", transcript_ids: ["00000000-0000-4000-8000-000000000001"], private_approvals: [], public_read_confirmed: null}
+    expected: {valid: false, rejected_by: shape, error_contains: "public_read_confirmed/type: expected boolean", go_rejects: false}
+    classification: must-fail
+    provenance: {source: requirement, ref: "the member is never null"}
+    mutation: {description: "null"}
+  - name: share-row-without-record-valid
+    input:
+      schema: VillageTranscriptShare
+      payload: {group_id: 11111111-1111-4111-8111-111111111111, group_name: Acme, shared_at: "2026-12-15T10:00:00Z"}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "absent means the server did not say"}
+    mutation: {description: "no record"}
+  - name: share-row-record-true-valid
+    input:
+      schema: VillageTranscriptShare
+      payload: {group_id: 11111111-1111-4111-8111-111111111111, group_name: Acme, shared_at: "2026-12-15T10:00:00Z", public_read_recorded: true}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "recorded with the confirmation"}
+    mutation: {description: "true"}
+  - name: share-row-record-false-valid
+    input:
+      schema: VillageTranscriptShare
+      payload: {group_id: 11111111-1111-4111-8111-111111111111, group_name: Acme, shared_at: "2026-12-15T10:00:00Z", public_read_recorded: false}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "recorded without the confirmation; false must survive"}
+    mutation: {description: "false"}
+  - name: share-row-record-null-rejected
+    input:
+      schema: VillageTranscriptShare
+      payload: {group_id: 11111111-1111-4111-8111-111111111111, group_name: Acme, shared_at: "2026-12-15T10:00:00Z", public_read_recorded: null}
+    expected: {valid: false, rejected_by: shape, error_contains: "public_read_recorded/type: expected boolean", go_rejects: false}
+    classification: must-fail
+    provenance: {source: requirement, ref: "did not say is absent, never null"}
+    mutation: {description: "null"}
+  - name: share-row-record-not-boolean-rejected
+    input:
+      schema: VillageTranscriptShare
+      payload: {group_id: 11111111-1111-4111-8111-111111111111, group_name: Acme, shared_at: "2026-12-15T10:00:00Z", public_read_recorded: "yes"}
+    expected: {valid: false, rejected_by: shape, error_contains: "public_read_recorded/type: expected boolean", go_rejects: true}
+    classification: must-fail
+    provenance: {source: requirement, ref: "the record is a boolean"}
+    mutation: {description: "a string"}
+  - name: rule-with-statement-refused
+    input:
+      schema: AutoPublishRuleRequest
+      payload: {kind: folder, match: "~/work/acme/**", events: [pre-push], collectives: [11111111-1111-4111-8111-111111111111], publicReadConfirmed: [11111111-1111-4111-8111-111111111111]}
+    expected: {valid: false, rejected_by: shape, error_contains: "publicReadConfirmed", go_rejects: true, go_error_contains: "unknown field"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "a rule never makes a transcript public"}
+    mutation: {description: "a consent member on the rule request"}
+  - name: share-statement-second-id-outside-targets-rejected
+    input:
+      schema: VillageShareTranscriptRequest
+      payload: {group_ids: [11111111-1111-4111-8111-111111111111, 22222222-2222-4222-8222-222222222222], public_read_confirmed_group_ids: [11111111-1111-4111-8111-111111111111, 33333333-3333-4333-8333-333333333333]}
+    expected: {valid: false, rejected_by: semantics, error_contains: "33333333-3333-4333-8333-333333333333\", which is not in group_ids"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "every statement id is checked, not only the first"}
+    mutation: {description: "every statement id is checked, not only the first"}
+  - name: share-statement-second-id-in-other-case-rejected
+    input:
+      schema: VillageShareTranscriptRequest
+      payload: {group_ids: [11111111-1111-4111-8111-111111111111, 22222222-2222-4222-8222-222222222222], public_read_confirmed_group_ids: [11111111-1111-4111-8111-111111111111, "2222222A-2222-4222-8222-222222222222"]}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: "canonical lowercase UUID", error_contains: "/public_read_confirmed_group_ids/1'"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "every statement id is checked, not only the first"}
+    mutation: {description: "every statement id is checked, not only the first"}
+  - name: push-statement-second-id-outside-targets-rejected
+    input:
+      schema: SyncPushRequest
+      payload: {sessionIds: [session-a], collectives: {add: [11111111-1111-4111-8111-111111111111, 22222222-2222-4222-8222-222222222222], publicReadConfirmed: [11111111-1111-4111-8111-111111111111, 33333333-3333-4333-8333-333333333333]}}
+    expected: {valid: false, rejected_by: semantics, error_contains: "33333333-3333-4333-8333-333333333333\", which is not in collectives.add"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "every statement id is checked, not only the first"}
+    mutation: {description: "every statement id is checked, not only the first"}
+  - name: push-statement-second-id-in-other-case-rejected
+    input:
+      schema: SyncPushRequest
+      payload: {sessionIds: [session-a], collectives: {add: [11111111-1111-4111-8111-111111111111, 22222222-2222-4222-8222-222222222222], publicReadConfirmed: [11111111-1111-4111-8111-111111111111, "2222222A-2222-4222-8222-222222222222"]}}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: "canonical lowercase UUID", error_contains: "/collectives/publicReadConfirmed/1'"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "every statement id is checked, not only the first"}
+    mutation: {description: "every statement id is checked, not only the first"}
+  - name: push-statement-for-removed-collective-rejected
+    input:
+      schema: SyncPushRequest
+      payload: {sessionIds: [session-a], collectives: {remove: [33333333-3333-4333-8333-333333333333], publicReadConfirmed: [33333333-3333-4333-8333-333333333333]}}
+    expected: {valid: false, rejected_by: semantics, error_contains: "is not in collectives.add"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "a collective taken back is not a target"}
+    mutation: {description: "a collective taken back is not a target"}
+  - name: rule-without-statement-valid
+    input:
+      schema: AutoPublishRuleRequest
+      payload: {kind: folder, match: "~/work/acme/**", events: [pre-push], collectives: [11111111-1111-4111-8111-111111111111]}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "the same rule body without the statement is valid"}
+    mutation: {description: "the same rule body without the statement is valid"}

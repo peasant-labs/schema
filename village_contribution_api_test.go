@@ -231,6 +231,9 @@ var contributionTargets = map[string]func() any{
 	"VillageContributionProjectPage":      func() any { return &schema.VillageContributionProjectPage{} },
 	"VillageContributionErrorResponse":    func() any { return &schema.VillageContributionErrorResponse{} },
 	"VillageBatchShareSelectionRequest":   func() any { return &schema.VillageBatchShareSelectionRequest{} },
+	"VillageShareTranscriptRequest":       func() any { return &schema.VillageShareTranscriptRequest{} },
+	"VillageBatchShareRequest":            func() any { return &schema.VillageBatchShareRequest{} },
+	"VillageTranscriptShare":              func() any { return &schema.VillageTranscriptShare{} },
 }
 
 func contributionHas(node any, path string) bool {

@@ -8,12 +8,49 @@
 # must be exactly the ones listed here. Once a later version is frozen, the
 # frozen document already carries these changes, so nothing may differ until a
 # change sets against_version to the then-current version and lists itself.
-against_version: 0.50.0
+against_version: 0.51.0
 allowed_changes:
   operations:
-    # Differ only through SchemaPullTranscriptInfo, which gains optional annotationIdentityRevision.
-    - getPullTranscript
-    - listPullableTranscripts
+    # Differ through the collective records below, which gain join_policy and review_policy;
+    # getTranscriptMetadata also differs through its shares rows, which gain public_read_recorded.
+    - createGroup
+    - createGroupDeprecated
+    - getGroup
+    - getGroupDeprecated
+    - getTranscriptMetadata
+    - listGroups
+    - listGroupsDeprecated
+    - listMyInvitations
+    - listPublicGroups
+    - listPublicGroupsDeprecated
+    - listTranscripts
+    - listVisibleGroups
+    - listVisibleGroupsDeprecated
+    - updateGroup
+    - updateGroupDeprecated
+    # Gain the optional public-read consent statement or its record, and one sentence of description.
+    - batchShareProject
+    - batchShareProjectDeprecated
+    - batchShareSelection
+    - batchShareSelectionDeprecated
+    - shareTranscriptWithGroups
+    # Its description and its contentCapabilities list now say that the list also carries server behaviour tokens.
+    - getSchemaVersion
   components:
-    # Gains optional annotationIdentityRevision on PullTranscriptInfo, the server-owned per-transcript counter for annotation author identity and visibility changes.
-    - SchemaPullTranscriptInfo
+    # Gain join_policy and review_policy (optional on the two requests), and acceptance_mode is described as deprecated.
+    - SchemaVillageCollective
+    - SchemaVillageCollectiveDetailRecord
+    - SchemaVillageCreateCollectiveRequest
+    - SchemaVillageEnrichedTranscriptShare
+    - SchemaVillageInvitedCollective
+    - SchemaVillagePublicCollective
+    - SchemaVillageUpdateCollectiveRequest
+    - SchemaVillageUserCollective
+    - SchemaVillageVisibleCollective
+    # Gain the optional public-read consent statement (the three share requests) or its record (the share row).
+    - SchemaVillageBatchShareRequest
+    - SchemaVillageBatchShareSelectionRequest
+    - SchemaVillageShareTranscriptRequest
+    - SchemaVillageTranscriptShare
+    # Its contentCapabilities items describe the server behaviour tokens the list also carries.
+    - SchemaSchemaVersionResponse

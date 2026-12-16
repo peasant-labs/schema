@@ -74,6 +74,9 @@ import { zTranscriptUpdateVisibility } from "./contract/zod.gen.js";
 import { zVillageAssignableCollectiveRole } from "./contract/zod.gen.js";
 import { zVillageContributionStatus } from "./contract/zod.gen.js";
 import { zVillageCollectiveAcceptanceMode } from "./contract/zod.gen.js";
+import { zVillageCollectiveJoinPolicy } from "./contract/zod.gen.js";
+import { zVillageCollectiveReviewPolicy } from "./contract/zod.gen.js";
+import { zServerBehaviourCapability } from "./contract/zod.gen.js";
 import { zVillageCollectiveDataAccess } from "./contract/zod.gen.js";
 import { zVillageCollectiveRole } from "./contract/zod.gen.js";
 import { zVillageCollectiveViewerRole } from "./contract/zod.gen.js";
@@ -1054,6 +1057,36 @@ export type VillageCollectiveAcceptanceMode = (typeof VillageCollectiveAcceptanc
 export const AllVillageCollectiveAcceptanceModes = /*#__PURE__*/ Object.freeze([VillageCollectiveAcceptanceMode.Open, VillageCollectiveAcceptanceMode.VerifiedOnly, VillageCollectiveAcceptanceMode.Curated]) as readonly VillageCollectiveAcceptanceMode[];
 export function isVillageCollectiveAcceptanceMode(value: unknown): value is VillageCollectiveAcceptanceMode {
   return zVillageCollectiveAcceptanceMode.safeParse(value).success;
+}
+
+export const VillageCollectiveJoinPolicy = /*#__PURE__*/ Object.freeze({
+  InviteOnly: "invite_only",
+  OrgMembers: "org_members",
+  Public: "public",
+} as const);
+export type VillageCollectiveJoinPolicy = (typeof VillageCollectiveJoinPolicy)[keyof typeof VillageCollectiveJoinPolicy];
+export const AllVillageCollectiveJoinPolicies = /*#__PURE__*/ Object.freeze([VillageCollectiveJoinPolicy.InviteOnly, VillageCollectiveJoinPolicy.OrgMembers, VillageCollectiveJoinPolicy.Public]) as readonly VillageCollectiveJoinPolicy[];
+export function isVillageCollectiveJoinPolicy(value: unknown): value is VillageCollectiveJoinPolicy {
+  return zVillageCollectiveJoinPolicy.safeParse(value).success;
+}
+
+export const VillageCollectiveReviewPolicy = /*#__PURE__*/ Object.freeze({
+  ApprovalRequired: "approval_required",
+  AutoAccept: "auto_accept",
+} as const);
+export type VillageCollectiveReviewPolicy = (typeof VillageCollectiveReviewPolicy)[keyof typeof VillageCollectiveReviewPolicy];
+export const AllVillageCollectiveReviewPolicies = /*#__PURE__*/ Object.freeze([VillageCollectiveReviewPolicy.ApprovalRequired, VillageCollectiveReviewPolicy.AutoAccept]) as readonly VillageCollectiveReviewPolicy[];
+export function isVillageCollectiveReviewPolicy(value: unknown): value is VillageCollectiveReviewPolicy {
+  return zVillageCollectiveReviewPolicy.safeParse(value).success;
+}
+
+export const ServerBehaviourCapability = /*#__PURE__*/ Object.freeze({
+  PublicReadConfirmedV1: "public_read_confirmed_v1",
+} as const);
+export type ServerBehaviourCapability = (typeof ServerBehaviourCapability)[keyof typeof ServerBehaviourCapability];
+export const AllServerBehaviourCapabilities = /*#__PURE__*/ Object.freeze([ServerBehaviourCapability.PublicReadConfirmedV1]) as readonly ServerBehaviourCapability[];
+export function isServerBehaviourCapability(value: unknown): value is ServerBehaviourCapability {
+  return zServerBehaviourCapability.safeParse(value).success;
 }
 
 export const VillageCollectiveDataAccess = /*#__PURE__*/ Object.freeze({

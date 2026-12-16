@@ -86,7 +86,9 @@ type VillageInvitedCollective struct {
 	ID             VillageUUID                     `json:"id"`
 	Name           string                          `json:"name" minLength:"1"`
 	Description    *string                         `json:"description"`
-	AcceptanceMode VillageCollectiveAcceptanceMode `json:"acceptance_mode"`
+	AcceptanceMode VillageCollectiveAcceptanceMode `json:"acceptance_mode" description:"Deprecated: use join_policy and review_policy instead. This field stays for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept; verified_only is join_policy org_members with review_policy auto_accept; curated is join_policy invite_only with review_policy approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."`
+	JoinPolicy     VillageCollectiveJoinPolicy     `json:"join_policy,omitempty" description:"Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."`
+	ReviewPolicy   VillageCollectiveReviewPolicy   `json:"review_policy,omitempty" description:"Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."`
 }
 
 // VillageCollectiveInvitation is one invitation as the invited person sees
@@ -115,6 +117,23 @@ func (i VillageCollectiveInvitation) Validate() error {
 	}
 	if !knownAcceptanceMode(i.Collective.AcceptanceMode) {
 		return fmt.Errorf("collective invitation validation failed at %s: collective.acceptance_mode %q is not in the closed menu", at, i.Collective.AcceptanceMode)
+	}
+	// join_policy and review_policy are optional while older servers omit
+	// them; a value that is present must be a member of its closed set.
+	// A producer sends both or neither and never an empty string. Go cannot
+	// tell an empty string from an absent field (both decode to ""), and a
+	// lone field cannot be told apart without pointer types, so this check
+	// accepts both. The JSON Schema refuses an empty string, and the server
+	// refuses a lone field when it stores the settings.
+	if i.Collective.JoinPolicy != "" {
+		if _, err := NewVillageCollectiveJoinPolicy(string(i.Collective.JoinPolicy)); err != nil {
+			return fmt.Errorf("collective invitation validation failed at %s: collective.join_policy: %w", at, err)
+		}
+	}
+	if i.Collective.ReviewPolicy != "" {
+		if _, err := NewVillageCollectiveReviewPolicy(string(i.Collective.ReviewPolicy)); err != nil {
+			return fmt.Errorf("collective invitation validation failed at %s: collective.review_policy: %w", at, err)
+		}
 	}
 	if err := i.InvitedBy.Validate(); err != nil {
 		return fmt.Errorf("collective invitation validation failed at %s: invited_by: %w", at, err)

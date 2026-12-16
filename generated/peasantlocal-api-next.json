@@ -3091,7 +3091,7 @@
         "tags": [
           "sync"
         ],
-        "description": "Publish or update local sessions to Village and change who can read them. Publishing is collectives only: collectives.add shares each transcript with a collective, collectives.remove takes it back, and a collective named in neither keeps its access. The request carries no visibility and no license, unknown fields are refused, and the server applies no default license to a publish that names collectives. Each session result lists its steps in the order they ran, the content step first; its status describes the content, so a push that only changes collectives reports skipped with a skipped content step. A skipped step says why and is not a failure. A failed step keeps what Village had for it and makes the session an error; a later step the server did not run after a failure is not_attempted. The counts tally sessions by status after every step ran. Returns 403 with a JSON error, and changes nothing, when the request did not come from this local server: the request's Host header does not name a loopback address (code request_host_not_local), or a browser sent it from another origin or from a page this server did not serve (code request_origin_not_local).",
+        "description": "Publish or update local sessions to Village and change who can read them. Publishing is collectives only: collectives.add shares each transcript with a collective, collectives.remove takes it back, and a collective named in neither keeps its access. The request carries no visibility and no license, unknown fields are refused, and the server applies no default license to a publish that names collectives. Each session result lists its steps in the order they ran, the content step first; its status describes the content, so a push that only changes collectives reports skipped with a skipped content step. A skipped step says why and is not a failure. A failed step keeps what Village had for it and makes the session an error; a later step the server did not run after a failure is not_attempted. The counts tally sessions by status after every step ran. collectives.publicReadConfirmed names the collectives of collectives.add for which the contributor was shown and accepted the notice that anyone can read what is shared to a public collective; the server passes it on and states no consent for any other collective. Returns 403 with a JSON error, and changes nothing, when the request did not come from this local server: the request's Host header does not name a loopback address (code request_host_not_local), or a browser sent it from another origin or from a page this server did not serve (code request_origin_not_local).",
         "operationId": "pushSyncSessions",
         "requestBody": {
           "content": {
@@ -5076,6 +5076,7 @@
         "type": "object"
       },
       "SchemaAutoPublishRule": {
+        "description": "An automatic publish rule never states public-read consent: neither the rule request nor the rule record carries a consent member.",
         "properties": {
           "collectives": {
             "items": {
@@ -5132,6 +5133,7 @@
       },
       "SchemaAutoPublishRuleRequest": {
         "additionalProperties": false,
+        "description": "An automatic publish rule never states public-read consent: neither the rule request nor the rule record carries a consent member.",
         "oneOf": [
           {
             "not": {
@@ -13093,6 +13095,13 @@
             },
             "type": "array"
           },
+          "publicReadConfirmed": {
+            "description": "The collectives of add for which the contributor was shown a notice (the client's text that says anyone can read what is shared to a public collective) and accepted it. The client states only that the notice was shown and accepted, for each named collective. The local server sends the statement to the Village server only when that server advertises public_read_confirmed_v1; the Local API does not show that list to the client. A set: an id named twice counts once. Ids are canonical lowercase UUIDs, and each id must be one of this request's target collectives in add; the server checks both rules, and the generated TypeScript validators do not check the second. Absent and an empty set mean no consent for any collective; never null. An automatic publish rule never carries this member. A local server older than this contract can refuse (400) a request that carries the member.",
+            "items": {
+              "$ref": "#/components/schemas/SchemaVillageUUID"
+            },
+            "type": "array"
+          },
           "remove": {
             "description": "Collectives to take the published transcripts back from",
             "items": {
@@ -14983,6 +14992,34 @@
         "title": "Village Group Data Access",
         "type": "string"
       },
+      "SchemaVillageCollectiveJoinPolicy": {
+        "description": "Who may join a collective by their own act, from the least permissive value to the most permissive value",
+        "enum": [
+          "invite_only",
+          "org_members",
+          "public"
+        ],
+        "examples": [
+          "invite_only",
+          "org_members",
+          "public"
+        ],
+        "title": "Village Collective Join Policy",
+        "type": "string"
+      },
+      "SchemaVillageCollectiveReviewPolicy": {
+        "description": "Whether a new session contributed to a collective waits for an owner's approval, from the least permissive value to the most permissive value",
+        "enum": [
+          "approval_required",
+          "auto_accept"
+        ],
+        "examples": [
+          "approval_required",
+          "auto_accept"
+        ],
+        "title": "Village Collective Review Policy",
+        "type": "string"
+      },
       "SchemaVillageCollectiveRole": {
         "description": "A user's role in one collective",
         "enum": [
@@ -15232,7 +15269,8 @@
       "SchemaVillageUserCollective": {
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode",
+            "description": "Deprecated: use join_policy and review_policy instead. This field stays for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept; verified_only is join_policy org_members with review_policy auto_accept; curated is join_policy invite_only with review_policy approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "created_at": {
             "format": "date-time",
@@ -15263,6 +15301,10 @@
           "id": {
             "$ref": "#/components/schemas/SchemaVillageUUID"
           },
+          "join_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
+          },
           "linked_github_org": {
             "anyOf": [
               {
@@ -15286,6 +15328,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "review_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
           },
           "role": {
             "$ref": "#/components/schemas/SchemaVillageCollectiveRole"

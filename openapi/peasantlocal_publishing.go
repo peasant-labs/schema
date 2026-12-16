@@ -36,7 +36,7 @@ func addLocalPublishingOperations(r *openapi31.Reflector) error {
 		},
 		{
 			method: http.MethodPost, path: "/api/v1/sync/push", id: "pushSyncSessions", tag: "sync",
-			description:  "Publish or update local sessions to Village and change who can read them. Publishing is collectives only: collectives.add shares each transcript with a collective, collectives.remove takes it back, and a collective named in neither keeps its access. The request carries no visibility and no license, unknown fields are refused, and the server applies no default license to a publish that names collectives. Each session result lists its steps in the order they ran, the content step first; its status describes the content, so a push that only changes collectives reports skipped with a skipped content step. A skipped step says why and is not a failure. A failed step keeps what Village had for it and makes the session an error; a later step the server did not run after a failure is not_attempted. The counts tally sessions by status after every step ran.",
+			description:  "Publish or update local sessions to Village and change who can read them. Publishing is collectives only: collectives.add shares each transcript with a collective, collectives.remove takes it back, and a collective named in neither keeps its access. The request carries no visibility and no license, unknown fields are refused, and the server applies no default license to a publish that names collectives. Each session result lists its steps in the order they ran, the content step first; its status describes the content, so a push that only changes collectives reports skipped with a skipped content step. A skipped step says why and is not a failure. A failed step keeps what Village had for it and makes the session an error; a later step the server did not run after a failure is not_attempted. The counts tally sessions by status after every step ran. collectives.publicReadConfirmed names the collectives of collectives.add for which the contributor was shown and accepted the notice that anyone can read what is shared to a public collective; the server passes it on and states no consent for any other collective.",
 			requests:     []interface{}{new(schema.SyncPushRequest)},
 			response:     new(schema.SyncPushResponse),
 			requiredBody: true,
@@ -105,12 +105,14 @@ func addLocalPublishingOperations(r *openapi31.Reflector) error {
 		},
 		{
 			method: http.MethodPut, path: "/api/v1/settings/auto-publish/{id}", id: "saveAutoPublishRule", tag: "settings",
-			description:   "Create or replace one auto-publish rule. Supply either kind and match for an explicit pattern, or sessionId alone to resolve a stored session to its current Git repository and save an escaped exact-folder rule. The target modes are mutually exclusive. A session without a resolvable existing directory is refused before saving, without remote or process-directory fallback. Saving a rule installs nothing: the response lists the recorded repositories the rule matches and each one's hook state per event, and installAutoPublishHooks installs in one repository at a time. 400 when the rule is invalid, for example a match pattern the server cannot read for its kind.",
-			requests:      []interface{}{rulePath, new(schema.AutoPublishRuleRequest)},
-			response:      new(schema.AutoPublishRule),
-			requiredBody:  true,
-			errorStatuses: []int{http.StatusBadRequest},
-			errorResponse: new(LocalErrorResponse),
+			description: "Create or replace one auto-publish rule. Supply either kind and match for an explicit pattern, or sessionId alone to resolve a stored session to its current Git repository and save an escaped exact-folder rule. The target modes are mutually exclusive. A session without a resolvable existing directory is refused before saving, without remote or process-directory fallback. Saving a rule installs nothing: the response lists the recorded repositories the rule matches and each one's hook state per event, and installAutoPublishHooks installs in one repository at a time. 400 when the rule is invalid, for example a match pattern the server cannot read for its kind.",
+			requests:    []interface{}{rulePath, new(schema.AutoPublishRuleRequest)},
+			response:    new(schema.AutoPublishRule),
+			// The rule's schema description is not a response description.
+			successDescription: "OK",
+			requiredBody:       true,
+			errorStatuses:      []int{http.StatusBadRequest},
+			errorResponse:      new(LocalErrorResponse),
 		},
 		{
 			method: http.MethodPost, path: "/api/v1/settings/auto-publish/{id}/install", id: "installAutoPublishHooks", tag: "settings",

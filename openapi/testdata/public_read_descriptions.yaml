@@ -1,0 +1,47 @@
+# Description anchors for the public-read consent text that the Village
+# collectives fixture cannot reach: the Local push member and operation, the
+# version operation, and the content-capability token description. Each anchor
+# is a phrase the description must contain, so a lost rule turns a case red.
+#
+# document: local (the Local API), village (the Village API) or types (the
+# Types catalog). kind: property (component + property), component (component
+# description) or operation (operation_id).
+required_names:
+  - local-push-member-states-its-rules
+  - local-push-operation-names-the-member
+  - version-operation-names-the-behaviour-set
+  - content-capability-names-the-behaviour-set
+  - rule-request-states-no-consent
+  - rule-record-states-no-consent
+cases:
+  - name: local-push-member-states-its-rules
+    document: local
+    kind: property
+    component: SchemaSyncPushCollectives
+    property: publicReadConfirmed
+    anchors: ["was shown a notice", "and accepted it", "for each named collective", "sends the statement to the Village server only when that server advertises public_read_confirmed_v1", "the Local API does not show that list to the client", "canonical lowercase UUIDs", "one of this request's target collectives in add", "the generated TypeScript validators do not check the second", "Absent and an empty set mean no consent", "never null", "An automatic publish rule never carries this member", "A local server older than this contract can refuse (400)"]
+  - name: local-push-operation-names-the-member
+    document: local
+    kind: operation
+    operation_id: pushSyncSessions
+    anchors: [collectives.publicReadConfirmed, "shown and accepted", "states no consent for any other collective"]
+  - name: version-operation-names-the-behaviour-set
+    document: village
+    kind: operation
+    operation_id: getSchemaVersion
+    anchors: ["server behaviour set", public_read_confirmed_v1, "no payload requires it"]
+  - name: content-capability-names-the-behaviour-set
+    document: types
+    kind: component
+    component: ContentCapability
+    anchors: ["server behaviour tokens", ServerBehaviourCapability, "no payload requires"]
+  - name: rule-request-states-no-consent
+    document: types
+    kind: component
+    component: AutoPublishRuleRequest
+    anchors: ["never states public-read consent", "neither the rule request nor the rule record carries a consent member"]
+  - name: rule-record-states-no-consent
+    document: types
+    kind: component
+    component: AutoPublishRule
+    anchors: ["never states public-read consent", "neither the rule request nor the rule record carries a consent member"]

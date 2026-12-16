@@ -1,0 +1,124 @@
+# The closed set of server behaviour capabilities, and the two functions that
+# read and build the one discovery list that carries tokens of both sets.
+# A behaviour token says only that the server has the behaviour; it says
+# nothing about transcript content, so it is never in AllContentCapabilities.
+#
+# op names the function a case calls:
+#   inventory           the behaviour set, exact and in order (expected.tokens)
+#   disjoint            no token is in both sets
+#   construct           NewServerBehaviourCapability(input.raw)
+#   behaviour_reader    KnownServerBehaviourCapabilities(input.advertised)
+#   content_reader      KnownContentCapabilities(input.advertised)
+#   advertise           CapabilityAdvertisement(input.content, input.behaviour);
+#                       a built list must also pass ValidateCapabilityAdvertisements
+#   validate            ValidateCapabilityAdvertisements(input.advertised)
+#   content_validate    ValidateContentCapabilityAdvertisements(input.advertised)
+#
+# KnownServerBehaviourCapabilities sorts its result, but the behaviour set has
+# one token, so no case can fail for a missing sort; add one when a second
+# behaviour token exists.
+required_names:
+  - behaviour-set-is-exact
+  - sets-share-no-token
+  - token-is-constructed
+  - content-token-is-not-a-behaviour-token
+  - constructor-unknown-refused
+  - constructor-padded-refused
+  - constructor-wrong-case-refused
+  - constructor-empty-refused
+  - behaviour-reader-keeps-only-its-tokens
+  - content-reader-drops-the-token
+  - advertisement-holds-both-sets-in-order
+  - advertisement-collapses-duplicates
+  - advertisement-refuses-a-content-token-outside-its-set
+  - advertisement-refuses-a-behaviour-token-outside-its-set
+  - advertisement-of-nothing-is-empty
+  - validation-accepts-both-sets-in-order
+  - validation-accepts-an-empty-list
+  - validation-refuses-an-unknown-token
+  - validation-refuses-an-unsorted-list
+  - validation-refuses-a-duplicate
+  - content-validation-refuses-the-merged-list
+cases:
+  - name: behaviour-set-is-exact
+    op: inventory
+    expected: {valid: true, tokens: [public_read_confirmed_v1]}
+  - name: sets-share-no-token
+    op: disjoint
+    expected: {valid: true}
+  - name: token-is-constructed
+    op: construct
+    input: {raw: public_read_confirmed_v1}
+    expected: {valid: true, tokens: [public_read_confirmed_v1]}
+  - name: content-token-is-not-a-behaviour-token
+    op: construct
+    input: {raw: observed_model_v1}
+    expected: {valid: false, error_contains: "outside the closed set"}
+  - name: constructor-unknown-refused
+    op: construct
+    input: {raw: public_read_confirmed_v2}
+    expected: {valid: false, error_contains: "outside the closed set"}
+  - name: constructor-padded-refused
+    op: construct
+    input: {raw: " public_read_confirmed_v1"}
+    expected: {valid: false, error_contains: "outside the closed set"}
+  - name: constructor-wrong-case-refused
+    op: construct
+    input: {raw: Public_Read_Confirmed_V1}
+    expected: {valid: false, error_contains: "outside the closed set"}
+  - name: constructor-empty-refused
+    op: construct
+    input: {raw: ""}
+    expected: {valid: false, error_contains: "outside the closed set"}
+  - name: behaviour-reader-keeps-only-its-tokens
+    op: behaviour_reader
+    input: {advertised: [public_read_confirmed_v1, observed_model_v1, future_behaviour_v9, public_read_confirmed_v1, " public_read_confirmed_v1", PUBLIC_READ_CONFIRMED_V1]}
+    expected: {valid: true, tokens: [public_read_confirmed_v1]}
+  - name: content-reader-drops-the-token
+    op: content_reader
+    input: {advertised: [public_read_confirmed_v1, observed_model_v1, future_behaviour_v9, public_read_confirmed_v1, " public_read_confirmed_v1"]}
+    expected: {valid: true, tokens: [observed_model_v1]}
+  - name: advertisement-holds-both-sets-in-order
+    op: advertise
+    input: {content: [tool_namespace_v1, content_parts_v1, retained_unknown_v1], behaviour: [public_read_confirmed_v1]}
+    expected: {valid: true, tokens: [content_parts_v1, public_read_confirmed_v1, retained_unknown_v1, tool_namespace_v1]}
+  - name: advertisement-collapses-duplicates
+    op: advertise
+    input: {content: [observed_model_v1, observed_model_v1], behaviour: [public_read_confirmed_v1, public_read_confirmed_v1]}
+    expected: {valid: true, tokens: [observed_model_v1, public_read_confirmed_v1]}
+  - name: advertisement-refuses-a-content-token-outside-its-set
+    op: advertise
+    input: {content: [public_read_confirmed_v1], behaviour: []}
+    expected: {valid: false, error_contains: "content token"}
+  - name: advertisement-refuses-a-behaviour-token-outside-its-set
+    op: advertise
+    input: {content: [], behaviour: [observed_model_v1]}
+    expected: {valid: false, error_contains: "behaviour token"}
+  - name: advertisement-of-nothing-is-empty
+    op: advertise
+    input: {content: [], behaviour: []}
+    expected: {valid: true, tokens: []}
+  - name: validation-accepts-both-sets-in-order
+    op: validate
+    input: {advertised: [content_parts_v1, public_read_confirmed_v1, tool_namespace_v1]}
+    expected: {valid: true}
+  - name: validation-accepts-an-empty-list
+    op: validate
+    input: {advertised: []}
+    expected: {valid: true}
+  - name: validation-refuses-an-unknown-token
+    op: validate
+    input: {advertised: [content_parts_v1, future_behaviour_v9]}
+    expected: {valid: false, error_contains: "\"future_behaviour_v9\" is in neither"}
+  - name: validation-refuses-an-unsorted-list
+    op: validate
+    input: {advertised: [tool_namespace_v1, public_read_confirmed_v1]}
+    expected: {valid: false, error_contains: "not in lexicographic order"}
+  - name: validation-refuses-a-duplicate
+    op: validate
+    input: {advertised: [public_read_confirmed_v1, public_read_confirmed_v1]}
+    expected: {valid: false, error_contains: "duplicated"}
+  - name: content-validation-refuses-the-merged-list
+    op: content_validate
+    input: {advertised: [content_parts_v1, public_read_confirmed_v1]}
+    expected: {valid: false, error_contains: "check a list that also carries server behaviour tokens with ValidateCapabilityAdvertisements"}

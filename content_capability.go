@@ -9,6 +9,10 @@ import (
 
 // ContentCapability identifies an optional transcript-content behavior that a
 // client must negotiate before emitting evidence that older servers may lose.
+// The contentCapabilities list of GET /api/v1/schema/version is typed as
+// ContentCapability but also carries tokens of the ServerBehaviourCapability
+// set; a content reader drops them with KnownContentCapabilities, and a server
+// builds the list with CapabilityAdvertisement.
 type ContentCapability string
 
 const (
@@ -59,7 +63,7 @@ func (ContentCapability) JSONSchema() (jsonschema.Schema, error) {
 	var s jsonschema.Schema
 	s.AddType(jsonschema.String)
 	s.WithTitle("Content Capability")
-	s.WithDescription("Opaque, forward-open revision token in the deployment-specific content-capability set. Clients use exact set membership, never parse _v1 as Semantic Versioning or infer ranges, ignore unknown tokens, and tolerate duplicate or unordered input. Servers emit only their pinned known inventory, reject duplicates, and serialize lexicographically; token meanings are immutable. observed_model_v1 is required iff any root or nested assistant turn has observedModel, not for session model alone, and guarantees assistant-only value validation before persistence with no invalid DB/blob side effects plus byte-exact accepted observedModel strings through storage, typed migration, rewrite, serving, and pull; JSON whitespace and key order are excluded. thinking_level_v1 is required iff the session detail carries thinkingLevel, thinkingLevelRaw, or a non-empty thinkingLevelHistory, or any main or earlier-history turn carries thinkingLevel or thinkingLevelRaw, and guarantees canonical, raw-bound, and assistant-only validation before persistence with no invalid side effects plus byte-exact preservation of the values, their history order, and their absence through storage, typed migration, rewrite, serving, and pull. content_parts_v1 is required iff any main or earlier-history turn carries a non-empty contentParts list, text-only or image-bearing, and guarantees ordered preservation of every part through storage, typed migration, rewrite, serving, and publication, including the published not_published image shape.")
+	s.WithDescription("Opaque, forward-open revision token in the deployment-specific content-capability set. Clients use exact set membership, never parse _v1 as Semantic Versioning or infer ranges, ignore unknown tokens, and tolerate duplicate or unordered input. The list also carries server behaviour tokens (ServerBehaviourCapability), which a content reader ignores and no payload requires. Servers emit only known tokens of the content set and of the behaviour set, reject duplicates, and serialize lexicographically; token meanings are immutable. observed_model_v1 is required iff any root or nested assistant turn has observedModel, not for session model alone, and guarantees assistant-only value validation before persistence with no invalid DB/blob side effects plus byte-exact accepted observedModel strings through storage, typed migration, rewrite, serving, and pull; JSON whitespace and key order are excluded. thinking_level_v1 is required iff the session detail carries thinkingLevel, thinkingLevelRaw, or a non-empty thinkingLevelHistory, or any main or earlier-history turn carries thinkingLevel or thinkingLevelRaw, and guarantees canonical, raw-bound, and assistant-only validation before persistence with no invalid side effects plus byte-exact preservation of the values, their history order, and their absence through storage, typed migration, rewrite, serving, and pull. content_parts_v1 is required iff any main or earlier-history turn carries a non-empty contentParts list, text-only or image-bearing, and guarantees ordered preservation of every part through storage, typed migration, rewrite, serving, and publication, including the published not_published image shape.")
 	return s, nil
 }
 
@@ -82,11 +86,13 @@ func KnownContentCapabilities(advertised []ContentCapability) []ContentCapabilit
 
 // ValidateContentCapabilityAdvertisements validates a server-produced list.
 // Discovery readers stay forward-open, but producers must emit only known,
-// unique tokens in canonical lexicographic order.
+// unique tokens in canonical lexicographic order. It refuses every token
+// outside the content set; a list that also carries server behaviour tokens
+// is checked with ValidateCapabilityAdvertisements instead.
 func ValidateContentCapabilityAdvertisements(advertised []ContentCapability) error {
 	for i, capability := range advertised {
 		if err := capability.Validate(); err != nil {
-			return fmt.Errorf("content capability advertisement validation failed at schema.ValidateContentCapabilityAdvertisements while validating item %d: the server emitted an unknown token and clients cannot rely on its semantics; update the schema inventory before advertising it: %w", i, err)
+			return fmt.Errorf("content capability advertisement validation failed at schema.ValidateContentCapabilityAdvertisements while validating item %d: the server emitted an unknown token and clients cannot rely on its semantics; update the schema inventory before advertising it, or check a list that also carries server behaviour tokens with ValidateCapabilityAdvertisements: %w", i, err)
 		}
 		if i > 0 && advertised[i-1] >= capability {
 			return fmt.Errorf("content capability advertisement validation failed at schema.ValidateContentCapabilityAdvertisements while checking item %d: advertisements are duplicated or not in canonical lexicographic order, so server output is nondeterministic; deduplicate and sort with KnownContentCapabilities", i)

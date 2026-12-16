@@ -449,6 +449,24 @@ enums:
       - {name: VerifiedOnly, value: "verified_only"}
       - {name: Curated, value: "curated"}
     all_values: ["open", "verified_only", "curated"]
+  - name: VillageCollectiveJoinPolicy
+    all_name: AllVillageCollectiveJoinPolicies
+    members:
+      - {name: InviteOnly, value: "invite_only"}
+      - {name: OrgMembers, value: "org_members"}
+      - {name: Public, value: "public"}
+    all_values: ["invite_only", "org_members", "public"]
+  - name: VillageCollectiveReviewPolicy
+    all_name: AllVillageCollectiveReviewPolicies
+    members:
+      - {name: ApprovalRequired, value: "approval_required"}
+      - {name: AutoAccept, value: "auto_accept"}
+    all_values: ["approval_required", "auto_accept"]
+  - name: ServerBehaviourCapability
+    all_name: AllServerBehaviourCapabilities
+    members:
+      - {name: PublicReadConfirmedV1, value: "public_read_confirmed_v1"}
+    all_values: ["public_read_confirmed_v1"]
   - name: VillageCollectiveDataAccess
     all_name: AllVillageCollectiveDataAccessPolicies
     members:

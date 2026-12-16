@@ -1,0 +1,101 @@
+# The join and review settings of a collective, and the older collective
+# sets they must leave unchanged.
+#
+# ordered_sets: the order of each list is part of the contract (least
+# permissive value first). Go, the generated Types OpenAPI enum and the
+# generated TypeScript All… array must list exactly these values in this order.
+# unchanged_sets: exact membership and order of the older sets in Go, the
+# Types OpenAPI enum and the generated TypeScript All… array; no value is added.
+# constructor_cases: each New… constructor accepts a member and refuses any
+# other value with an error.
+# legacy_rows: each legacy acceptance mode and the pair it stands for.
+# pair_table: every pair of join and review policy and the legacy acceptance
+# mode an old reader sees; the three legacy pairs map back exactly and every
+# other pair maps to curated, the strictest legacy value. These tables are
+# the test oracle only: the rule is stated once, in Go, and the TypeScript
+# package is generated from the Go source.
+# mapping_refusals: inputs outside a closed set that each mapping refuses.
+# observation_record_fields: the exact JSON fields of CollectiveObservation,
+# which does not carry the new settings.
+required_names:
+  ordered_sets: [VillageCollectiveJoinPolicy, VillageCollectiveReviewPolicy]
+  unchanged_sets: [VillageCollectiveAcceptanceMode, VillageCollectiveDataAccess, VillageCollectiveRole]
+  legacy_rows: [open, verified_only, curated]
+  pair_table:
+    - invite_only/approval_required
+    - invite_only/auto_accept
+    - org_members/approval_required
+    - org_members/auto_accept
+    - public/approval_required
+    - public/auto_accept
+  mapping_refusals:
+    - unknown-acceptance-mode-refused
+    - empty-acceptance-mode-refused
+    - unknown-join-policy-refused
+    - unknown-review-policy-refused
+  constructor_cases:
+    - join-invite-only-accepted
+    - join-org-members-accepted
+    - join-public-accepted
+    - join-empty-refused
+    - join-padded-refused
+    - join-wrong-case-refused
+    - join-legacy-value-refused
+    - join-unknown-refused
+    - review-approval-required-accepted
+    - review-auto-accept-accepted
+    - review-empty-refused
+    - review-padded-refused
+    - review-wrong-case-refused
+    - review-legacy-value-refused
+    - review-unknown-refused
+ordered_sets:
+  - name: VillageCollectiveJoinPolicy
+    all_name: AllVillageCollectiveJoinPolicies
+    values: [invite_only, org_members, public]
+  - name: VillageCollectiveReviewPolicy
+    all_name: AllVillageCollectiveReviewPolicies
+    values: [approval_required, auto_accept]
+unchanged_sets:
+  - name: VillageCollectiveAcceptanceMode
+    all_name: AllVillageCollectiveAcceptanceModes
+    values: [open, verified_only, curated]
+  - name: VillageCollectiveDataAccess
+    all_name: AllVillageCollectiveDataAccessPolicies
+    values: [members_only, contributors, public]
+  - name: VillageCollectiveRole
+    all_name: AllVillageCollectiveRoles
+    values: [owner, member, contributor, pending]
+constructor_cases:
+  - {name: join-invite-only-accepted, set: VillageCollectiveJoinPolicy, raw: invite_only, valid: true}
+  - {name: join-org-members-accepted, set: VillageCollectiveJoinPolicy, raw: org_members, valid: true}
+  - {name: join-public-accepted, set: VillageCollectiveJoinPolicy, raw: public, valid: true}
+  - {name: join-empty-refused, set: VillageCollectiveJoinPolicy, raw: "", valid: false}
+  - {name: join-padded-refused, set: VillageCollectiveJoinPolicy, raw: " public ", valid: false}
+  - {name: join-wrong-case-refused, set: VillageCollectiveJoinPolicy, raw: Public, valid: false}
+  - {name: join-legacy-value-refused, set: VillageCollectiveJoinPolicy, raw: open, valid: false}
+  - {name: join-unknown-refused, set: VillageCollectiveJoinPolicy, raw: everyone, valid: false}
+  - {name: review-approval-required-accepted, set: VillageCollectiveReviewPolicy, raw: approval_required, valid: true}
+  - {name: review-auto-accept-accepted, set: VillageCollectiveReviewPolicy, raw: auto_accept, valid: true}
+  - {name: review-empty-refused, set: VillageCollectiveReviewPolicy, raw: "", valid: false}
+  - {name: review-padded-refused, set: VillageCollectiveReviewPolicy, raw: "auto_accept ", valid: false}
+  - {name: review-wrong-case-refused, set: VillageCollectiveReviewPolicy, raw: Auto_accept, valid: false}
+  - {name: review-legacy-value-refused, set: VillageCollectiveReviewPolicy, raw: curated, valid: false}
+  - {name: review-unknown-refused, set: VillageCollectiveReviewPolicy, raw: maybe, valid: false}
+observation_record_fields: [id, name, description, acceptanceMode, dataAccess, reasons, observedAt, state]
+legacy_rows:
+  - {acceptance_mode: open, join_policy: public, review_policy: auto_accept}
+  - {acceptance_mode: verified_only, join_policy: org_members, review_policy: auto_accept}
+  - {acceptance_mode: curated, join_policy: invite_only, review_policy: approval_required}
+pair_table:
+  - {name: invite_only/approval_required, join_policy: invite_only, review_policy: approval_required, acceptance_mode: curated}
+  - {name: invite_only/auto_accept, join_policy: invite_only, review_policy: auto_accept, acceptance_mode: curated}
+  - {name: org_members/approval_required, join_policy: org_members, review_policy: approval_required, acceptance_mode: curated}
+  - {name: org_members/auto_accept, join_policy: org_members, review_policy: auto_accept, acceptance_mode: verified_only}
+  - {name: public/approval_required, join_policy: public, review_policy: approval_required, acceptance_mode: curated}
+  - {name: public/auto_accept, join_policy: public, review_policy: auto_accept, acceptance_mode: open}
+mapping_refusals:
+  - {name: unknown-acceptance-mode-refused, acceptance_mode: invite_only, error_contains: "pass one of open, verified_only or curated"}
+  - {name: empty-acceptance-mode-refused, acceptance_mode: "", error_contains: "pass one of open, verified_only or curated"}
+  - {name: unknown-join-policy-refused, join_policy: everyone, review_policy: auto_accept, error_contains: "join_policy \"everyone\""}
+  - {name: unknown-review-policy-refused, join_policy: public, review_policy: Auto_accept, error_contains: "review_policy \"Auto_accept\""}

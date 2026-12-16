@@ -2,7 +2,7 @@ required_names:
   views: [view-grouped, view-paged, view-snapshot, view-empty-is-not-a-token, view-flat-is-not-a-token, view-capitalised, view-padded, view-unknown]
   error_codes: [code-moved, code-missing, code-private-unapproved, code-conflict, code-policy, code-membership, code-stale-selection, code-snapshot-timeout, code-snapshot-busy, code-snapshot-too-large, code-live-retired, code-empty, code-capitalised, code-unknown]
   bounds: [page-limit-default, page-limit-minimum, page-limit-maximum, snapshot-max-bytes, selection-max-transcripts]
-  shapes: [page-response-family, page-response-empty-helpers, page-response-matched-absent, page-response-session-end, page-response-retired-snapshot-limit, snapshot-response-compact, snapshot-record-no-parent, snapshot-record-untitled, snapshot-record-always-states-title, snapshot-record-retired-display-name, snapshot-response-retired-truncated, project-page-counts, project-page-retired-project-q, error-response-moved, error-response-policy-without-transcript, error-response-legacy-text-only, error-response-snapshot-too-large, selection-request, selection-request-retired-expand-helpers]
+  shapes: [page-response-family, page-response-empty-helpers, page-response-matched-absent, page-response-session-end, page-response-retired-snapshot-limit, snapshot-response-compact, snapshot-record-no-parent, snapshot-record-untitled, snapshot-record-always-states-title, snapshot-record-retired-display-name, snapshot-response-retired-truncated, project-page-counts, project-page-retired-project-q, error-response-moved, error-response-policy-without-transcript, error-response-legacy-text-only, error-response-snapshot-too-large, selection-request, selection-request-retired-expand-helpers, share-request-encodes-no-statement, batch-request-encodes-no-statement, selection-request-encodes-no-statement, share-row-encodes-no-record]
 views:
   cases:
     - name: view-grouped
@@ -354,6 +354,38 @@ shapes:
       classification: must-pass
       provenance: {source: requirement, ref: snapshot-size-limit}
       mutation: {description: an oversized snapshot is refused whole with a request-level code and no per-transcript details}
+    - name: share-request-encodes-no-statement
+      input:
+        target: VillageShareTranscriptRequest
+        json: {group_ids: [11111111-1111-4111-8111-111111111111]}
+      expected: {valid: true, present: [group_ids], absent: [public_read_confirmed_group_ids]}
+      classification: must-pass
+      provenance: *shapes
+      mutation: {description: a request with no consent is byte for byte an old client's request}
+    - name: batch-request-encodes-no-statement
+      input:
+        target: VillageBatchShareRequest
+        json: {project_hash: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, visibility_confirmed: true}
+      expected: {valid: true, present: [project_hash, visibility_confirmed], absent: [public_read_confirmed]}
+      classification: must-pass
+      provenance: *shapes
+      mutation: {description: a request with no consent is byte for byte an old client's request}
+    - name: selection-request-encodes-no-statement
+      input:
+        target: VillageBatchShareSelectionRequest
+        json: {project_hash: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, transcript_ids: [root-a], private_approvals: []}
+      expected: {valid: true, present: [project_hash, transcript_ids, private_approvals], absent: [public_read_confirmed]}
+      classification: must-pass
+      provenance: *shapes
+      mutation: {description: a request with no consent is byte for byte an old client's request}
+    - name: share-row-encodes-no-record
+      input:
+        target: VillageTranscriptShare
+        json: {group_id: 11111111-1111-4111-8111-111111111111, group_name: Acme, shared_at: "2026-12-15T10:00:00Z"}
+      expected: {valid: true, present: [group_id, group_name, shared_at], absent: [public_read_recorded]}
+      classification: must-pass
+      provenance: *shapes
+      mutation: {description: a server that does not say sends no record}
     - name: selection-request
       input:
         target: VillageBatchShareSelectionRequest

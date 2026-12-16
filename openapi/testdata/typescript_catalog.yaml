@@ -853,6 +853,14 @@ types:
     disposition: catalog
     component: VillageCollectiveAcceptanceMode
     reason: schema-owned Village collectives wire contract
+  - go_name: VillageCollectiveJoinPolicy
+    disposition: catalog
+    component: VillageCollectiveJoinPolicy
+    reason: schema-owned Village collectives wire contract
+  - go_name: VillageCollectiveReviewPolicy
+    disposition: catalog
+    component: VillageCollectiveReviewPolicy
+    reason: schema-owned Village collectives wire contract
   - go_name: VillageCollectiveContributor
     disposition: catalog
     component: VillageCollectiveContributor
@@ -1083,6 +1091,10 @@ types:
     disposition: catalog
     component: ContentCapability
     reason: public closed capability contract
+  - go_name: ServerBehaviourCapability
+    disposition: catalog
+    component: ServerBehaviourCapability
+    reason: public closed server behaviour capability contract
   - go_name: PullAnnotation
     disposition: catalog
     component: PullAnnotation

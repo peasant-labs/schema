@@ -2623,6 +2623,7 @@
         "type": "object"
       },
       "AutoPublishRule": {
+        "description": "An automatic publish rule never states public-read consent: neither the rule request nor the rule record carries a consent member.",
         "properties": {
           "collectives": {
             "items": {
@@ -2679,6 +2680,7 @@
       },
       "AutoPublishRuleRequest": {
         "additionalProperties": false,
+        "description": "An automatic publish rule never states public-read consent: neither the rule request nor the rule record carries a consent member.",
         "oneOf": [
           {
             "not": {
@@ -4477,7 +4479,7 @@
         "type": "string"
       },
       "ContentCapability": {
-        "description": "Opaque, forward-open revision token in the deployment-specific content-capability set. Clients use exact set membership, never parse _v1 as Semantic Versioning or infer ranges, ignore unknown tokens, and tolerate duplicate or unordered input. Servers emit only their pinned known inventory, reject duplicates, and serialize lexicographically; token meanings are immutable. observed_model_v1 is required iff any root or nested assistant turn has observedModel, not for session model alone, and guarantees assistant-only value validation before persistence with no invalid DB/blob side effects plus byte-exact accepted observedModel strings through storage, typed migration, rewrite, serving, and pull; JSON whitespace and key order are excluded. thinking_level_v1 is required iff the session detail carries thinkingLevel, thinkingLevelRaw, or a non-empty thinkingLevelHistory, or any main or earlier-history turn carries thinkingLevel or thinkingLevelRaw, and guarantees canonical, raw-bound, and assistant-only validation before persistence with no invalid side effects plus byte-exact preservation of the values, their history order, and their absence through storage, typed migration, rewrite, serving, and pull. content_parts_v1 is required iff any main or earlier-history turn carries a non-empty contentParts list, text-only or image-bearing, and guarantees ordered preservation of every part through storage, typed migration, rewrite, serving, and publication, including the published not_published image shape.",
+        "description": "Opaque, forward-open revision token in the deployment-specific content-capability set. Clients use exact set membership, never parse _v1 as Semantic Versioning or infer ranges, ignore unknown tokens, and tolerate duplicate or unordered input. The list also carries server behaviour tokens (ServerBehaviourCapability), which a content reader ignores and no payload requires. Servers emit only known tokens of the content set and of the behaviour set, reject duplicates, and serialize lexicographically; token meanings are immutable. observed_model_v1 is required iff any root or nested assistant turn has observedModel, not for session model alone, and guarantees assistant-only value validation before persistence with no invalid DB/blob side effects plus byte-exact accepted observedModel strings through storage, typed migration, rewrite, serving, and pull; JSON whitespace and key order are excluded. thinking_level_v1 is required iff the session detail carries thinkingLevel, thinkingLevelRaw, or a non-empty thinkingLevelHistory, or any main or earlier-history turn carries thinkingLevel or thinkingLevelRaw, and guarantees canonical, raw-bound, and assistant-only validation before persistence with no invalid side effects plus byte-exact preservation of the values, their history order, and their absence through storage, typed migration, rewrite, serving, and pull. content_parts_v1 is required iff any main or earlier-history turn carries a non-empty contentParts list, text-only or image-bearing, and guarantees ordered preservation of every part through storage, typed migration, rewrite, serving, and publication, including the published not_published image shape.",
         "title": "Content Capability",
         "type": "string"
       },
@@ -12326,7 +12328,7 @@
           },
           "contentCapabilities": {
             "items": {
-              "description": "Opaque, forward-open revision token in the deployment-specific content-capability set. Clients use exact set membership, never parse _v1 as Semantic Versioning or infer ranges, ignore unknown tokens, and tolerate duplicate or unordered input. Servers emit only their pinned known inventory, reject duplicates, and serialize lexicographically; token meanings are immutable. observed_model_v1 is required iff any root or nested assistant turn has observedModel, not for session model alone, and guarantees assistant-only value validation before persistence with no invalid DB/blob side effects plus byte-exact accepted observedModel strings through storage, typed migration, rewrite, serving, and pull; JSON whitespace and key order are excluded. thinking_level_v1 is required iff the session detail carries thinkingLevel, thinkingLevelRaw, or a non-empty thinkingLevelHistory, or any main or earlier-history turn carries thinkingLevel or thinkingLevelRaw, and guarantees canonical, raw-bound, and assistant-only validation before persistence with no invalid side effects plus byte-exact preservation of the values, their history order, and their absence through storage, typed migration, rewrite, serving, and pull. content_parts_v1 is required iff any main or earlier-history turn carries a non-empty contentParts list, text-only or image-bearing, and guarantees ordered preservation of every part through storage, typed migration, rewrite, serving, and publication, including the published not_published image shape.",
+              "description": "Opaque, forward-open revision token in the deployment-specific content-capability set. Clients use exact set membership, never parse _v1 as Semantic Versioning or infer ranges, ignore unknown tokens, and tolerate duplicate or unordered input. The list also carries server behaviour tokens (ServerBehaviourCapability), which a content reader ignores and no payload requires. Servers emit only known tokens of the content set and of the behaviour set, reject duplicates, and serialize lexicographically; token meanings are immutable. observed_model_v1 is required iff any root or nested assistant turn has observedModel, not for session model alone, and guarantees assistant-only value validation before persistence with no invalid DB/blob side effects plus byte-exact accepted observedModel strings through storage, typed migration, rewrite, serving, and pull; JSON whitespace and key order are excluded. thinking_level_v1 is required iff the session detail carries thinkingLevel, thinkingLevelRaw, or a non-empty thinkingLevelHistory, or any main or earlier-history turn carries thinkingLevel or thinkingLevelRaw, and guarantees canonical, raw-bound, and assistant-only validation before persistence with no invalid side effects plus byte-exact preservation of the values, their history order, and their absence through storage, typed migration, rewrite, serving, and pull. content_parts_v1 is required iff any main or earlier-history turn carries a non-empty contentParts list, text-only or image-bearing, and guarantees ordered preservation of every part through storage, typed migration, rewrite, serving, and publication, including the published not_published image shape.",
               "title": "Content Capability",
               "type": "string"
             },
@@ -12544,6 +12546,17 @@
           "score"
         ],
         "type": "object"
+      },
+      "ServerBehaviourCapability": {
+        "description": "A server behaviour that a server may advertise in contentCapabilities. It says only that the server has the behaviour, never anything about transcript content",
+        "enum": [
+          "public_read_confirmed_v1"
+        ],
+        "examples": [
+          "public_read_confirmed_v1"
+        ],
+        "title": "Server Behaviour Capability",
+        "type": "string"
       },
       "ServerMessage": {
         "properties": {
@@ -14471,6 +14484,13 @@
         "properties": {
           "add": {
             "description": "Collectives to share the published transcripts with",
+            "items": {
+              "$ref": "#/components/schemas/VillageUUID"
+            },
+            "type": "array"
+          },
+          "publicReadConfirmed": {
+            "description": "The collectives of add for which the contributor was shown a notice (the client's text that says anyone can read what is shared to a public collective) and accepted it. The client states only that the notice was shown and accepted, for each named collective. The local server sends the statement to the Village server only when that server advertises public_read_confirmed_v1; the Local API does not show that list to the client. A set: an id named twice counts once. Ids are canonical lowercase UUIDs, and each id must be one of this request's target collectives in add; the server checks both rules, and the generated TypeScript validators do not check the second. Absent and an empty set mean no consent for any collective; never null. An automatic publish rule never carries this member. A local server older than this contract can refuse (400) a request that carries the member.",
             "items": {
               "$ref": "#/components/schemas/VillageUUID"
             },
@@ -17159,6 +17179,10 @@
           "project_hash": {
             "$ref": "#/components/schemas/ProjectHash"
           },
+          "public_read_confirmed": {
+            "description": "The contributor was shown a notice (the client's text that says anyone can read what is shared to a public collective) and accepted it, for the collective in the path. Send true only to state that consent. Absent and false mean no consent; never null. Only a person's own submission states it; software that submits without showing the notice sends nothing. A server that advertises public_read_confirmed_v1 records consent only when the collective is public when the submission arrives (a submission is one request that offers a transcript to a collective). Send this member only to a server that advertises public_read_confirmed_v1: a server without it can refuse (400) a request that carries the member, also when the value is false.",
+            "type": "boolean"
+          },
           "transcript_ids": {
             "items": {
               "$ref": "#/components/schemas/TranscriptID"
@@ -17215,6 +17239,10 @@
             "$ref": "#/components/schemas/ProjectHash",
             "description": "The project of the selected roots. Helpers may belong to other projects and are not checked against it."
           },
+          "public_read_confirmed": {
+            "description": "The contributor was shown a notice (the client's text that says anyone can read what is shared to a public collective) and accepted it, for the collective in the path. Send true only to state that consent. Absent and false mean no consent; never null. Only a person's own submission states it; software that submits without showing the notice sends nothing. A server that advertises public_read_confirmed_v1 records consent only when the collective is public when the submission arrives (a submission is one request that offers a transcript to a collective). Send this member only to a server that advertises public_read_confirmed_v1: a server without it can refuse (400) a request that carries the member, also when the value is false.",
+            "type": "boolean"
+          },
           "transcript_ids": {
             "description": "Exactly the sessions to offer, roots and helpers alike, at most 1000 in one request; a client with a larger selection sends it as several requests. The server never expands a root into its helpers.",
             "items": {
@@ -17235,7 +17263,8 @@
       "VillageCollective": {
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/VillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/VillageCollectiveAcceptanceMode",
+            "description": "Deprecated: use join_policy and review_policy instead. This field stays for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept; verified_only is join_policy org_members with review_policy auto_accept; curated is join_policy invite_only with review_policy approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "created_at": {
             "format": "date-time",
@@ -17266,6 +17295,10 @@
           "id": {
             "$ref": "#/components/schemas/VillageUUID"
           },
+          "join_policy": {
+            "$ref": "#/components/schemas/VillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
+          },
           "linked_github_org": {
             "anyOf": [
               {
@@ -17287,6 +17320,10 @@
           },
           "prompts_check_mode": {
             "$ref": "#/components/schemas/VillagePromptsCheckMode"
+          },
+          "review_policy": {
+            "$ref": "#/components/schemas/VillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
           },
           "transcript_deletion_policy": {
             "$ref": "#/components/schemas/VillageTranscriptDeletionPolicy"
@@ -17362,7 +17399,8 @@
       "VillageCollectiveDetailRecord": {
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/VillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/VillageCollectiveAcceptanceMode",
+            "description": "Deprecated: use join_policy and review_policy instead. This field stays for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept; verified_only is join_policy org_members with review_policy auto_accept; curated is join_policy invite_only with review_policy approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "created_at": {
             "format": "date-time",
@@ -17392,6 +17430,10 @@
           },
           "id": {
             "$ref": "#/components/schemas/VillageUUID"
+          },
+          "join_policy": {
+            "$ref": "#/components/schemas/VillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
           },
           "linked_github_org": {
             "anyOf": [
@@ -17431,6 +17473,10 @@
                 "type": "null"
               }
             ]
+          },
+          "review_policy": {
+            "$ref": "#/components/schemas/VillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
           },
           "transcript_deletion_policy": {
             "$ref": "#/components/schemas/VillageTranscriptDeletionPolicy"
@@ -17598,6 +17644,21 @@
         ],
         "type": "object"
       },
+      "VillageCollectiveJoinPolicy": {
+        "description": "Who may join a collective by their own act, from the least permissive value to the most permissive value",
+        "enum": [
+          "invite_only",
+          "org_members",
+          "public"
+        ],
+        "examples": [
+          "invite_only",
+          "org_members",
+          "public"
+        ],
+        "title": "Village Collective Join Policy",
+        "type": "string"
+      },
       "VillageCollectiveMember": {
         "properties": {
           "github_orgs": {
@@ -17663,6 +17724,19 @@
           "transcript_count"
         ],
         "type": "object"
+      },
+      "VillageCollectiveReviewPolicy": {
+        "description": "Whether a new session contributed to a collective waits for an owner's approval, from the least permissive value to the most permissive value",
+        "enum": [
+          "approval_required",
+          "auto_accept"
+        ],
+        "examples": [
+          "approval_required",
+          "auto_accept"
+        ],
+        "title": "Village Collective Review Policy",
+        "type": "string"
       },
       "VillageCollectiveRole": {
         "description": "A user's role in one collective",
@@ -19349,13 +19423,18 @@
         "additionalProperties": false,
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/VillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/VillageCollectiveAcceptanceMode",
+            "description": "Deprecated: use join_policy and review_policy instead. This field stays for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept; verified_only is join_policy org_members with review_policy auto_accept; curated is join_policy invite_only with review_policy approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "data_access": {
             "$ref": "#/components/schemas/VillageCollectiveDataAccess"
           },
           "description": {
             "type": "string"
+          },
+          "join_policy": {
+            "$ref": "#/components/schemas/VillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Optional. Send both join_policy and review_policy or neither; a lone setting is refused (400); omit the field instead of sending an empty string. When acceptance_mode is also sent, the pair must map to that acceptance_mode under the legacy mapping described on acceptance_mode; a request that does not is refused (400) and nothing is written. The server and the Go Validate check these rules; the generated TypeScript validators do not."
           },
           "linked_github_org": {
             "anyOf": [
@@ -19372,6 +19451,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "review_policy": {
+            "$ref": "#/components/schemas/VillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Optional. Send both join_policy and review_policy or neither; a lone setting is refused (400); omit the field instead of sending an empty string. When acceptance_mode is also sent, the pair must map to that acceptance_mode under the legacy mapping described on acceptance_mode; a request that does not is refused (400) and nothing is written. The server and the Go Validate check these rules; the generated TypeScript validators do not."
           }
         },
         "required": [
@@ -19442,13 +19525,22 @@
       "VillageEnrichedTranscriptShare": {
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/VillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/VillageCollectiveAcceptanceMode",
+            "description": "Deprecated: use join_policy and review_policy instead. This field stays for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept; verified_only is join_policy org_members with review_policy auto_accept; curated is join_policy invite_only with review_policy approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "group_id": {
             "$ref": "#/components/schemas/VillageUUID"
           },
           "group_name": {
             "type": "string"
+          },
+          "join_policy": {
+            "$ref": "#/components/schemas/VillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
+          },
+          "review_policy": {
+            "$ref": "#/components/schemas/VillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
           },
           "shared_at": {
             "format": "date-time",
@@ -19644,7 +19736,8 @@
       "VillageInvitedCollective": {
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/VillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/VillageCollectiveAcceptanceMode",
+            "description": "Deprecated: use join_policy and review_policy instead. This field stays for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept; verified_only is join_policy org_members with review_policy auto_accept; curated is join_policy invite_only with review_policy approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "description": {
             "anyOf": [
@@ -19662,9 +19755,17 @@
           "id": {
             "$ref": "#/components/schemas/VillageUUID"
           },
+          "join_policy": {
+            "$ref": "#/components/schemas/VillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
+          },
           "name": {
             "minLength": 1,
             "type": "string"
+          },
+          "review_policy": {
+            "$ref": "#/components/schemas/VillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
           }
         },
         "required": [
@@ -20349,7 +20450,8 @@
       "VillagePublicCollective": {
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/VillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/VillageCollectiveAcceptanceMode",
+            "description": "Deprecated: use join_policy and review_policy instead. This field stays for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept; verified_only is join_policy org_members with review_policy auto_accept; curated is join_policy invite_only with review_policy approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "created_at": {
             "format": "date-time",
@@ -20374,6 +20476,10 @@
           "id": {
             "$ref": "#/components/schemas/VillageUUID"
           },
+          "join_policy": {
+            "$ref": "#/components/schemas/VillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
+          },
           "linked_github_org": {
             "anyOf": [
               {
@@ -20393,6 +20499,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "review_policy": {
+            "$ref": "#/components/schemas/VillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
           },
           "transcript_count": {
             "format": "int32",
@@ -21220,6 +21330,13 @@
         "additionalProperties": false,
         "properties": {
           "group_ids": {
+            "items": {
+              "$ref": "#/components/schemas/VillageUUID"
+            },
+            "type": "array"
+          },
+          "public_read_confirmed_group_ids": {
+            "description": "The collectives of group_ids for which the contributor was shown a notice (the client's text that says anyone can read what is shared to a public collective) and accepted it. A set: an id named twice counts once. Ids are canonical lowercase UUIDs, and each id must be one of this request's target collectives in group_ids; the server checks both rules, and the generated TypeScript validators do not check the second. Absent and an empty set mean no consent for any collective; never null. Only a person's own submission states it; software that submits without showing the notice sends nothing. A server that advertises public_read_confirmed_v1 records consent only for a collective that is public when the submission arrives (a submission is one request that offers a transcript to a collective). Send this member only to a server that advertises public_read_confirmed_v1: a server without it can refuse (400) a request that carries the member, also when it is an empty set.",
             "items": {
               "$ref": "#/components/schemas/VillageUUID"
             },
@@ -22654,6 +22771,10 @@
           "group_name": {
             "type": "string"
           },
+          "public_read_recorded": {
+            "description": "The server's record for the latest attempt of this transcript in this collective. An attempt is one submission of the transcript to the collective, with its own status. True: consent to public read was recorded with the contributor's confirmation. False: no consent was recorded, because no statement arrived for this collective or the collective was not public when the submission arrived. Sent to the transcript's owner only. Absent means the server did not say: it is older than this member, or the viewer is not the owner. Absent is not false. It does not say that anyone can read the transcript now.",
+            "type": "boolean"
+          },
           "shared_at": {
             "format": "date-time",
             "type": "string"
@@ -22695,7 +22816,8 @@
         "additionalProperties": false,
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/VillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/VillageCollectiveAcceptanceMode",
+            "description": "Deprecated: use join_policy and review_policy instead. This field stays for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept; verified_only is join_policy org_members with review_policy auto_accept; curated is join_policy invite_only with review_policy approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "data_access": {
             "$ref": "#/components/schemas/VillageCollectiveDataAccess"
@@ -22715,6 +22837,10 @@
                 "type": "null"
               }
             ]
+          },
+          "join_policy": {
+            "$ref": "#/components/schemas/VillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Optional. Send both join_policy and review_policy or neither; a lone setting is refused (400); omit the field instead of sending an empty string. A client that changes one setting sends both, with the current value for the other. When acceptance_mode is also sent, the pair must map to that acceptance_mode under the legacy mapping described on acceptance_mode; a request that does not is refused (400) and nothing is written. The server and the Go Validate check these rules; the generated TypeScript validators do not."
           },
           "linked_github_org": {
             "anyOf": [
@@ -22747,6 +22873,10 @@
           },
           "prompts_check_mode": {
             "$ref": "#/components/schemas/VillagePromptsCheckMode"
+          },
+          "review_policy": {
+            "$ref": "#/components/schemas/VillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Optional. Send both join_policy and review_policy or neither; a lone setting is refused (400); omit the field instead of sending an empty string. A client that changes one setting sends both, with the current value for the other. When acceptance_mode is also sent, the pair must map to that acceptance_mode under the legacy mapping described on acceptance_mode; a request that does not is refused (400) and nothing is written. The server and the Go Validate check these rules; the generated TypeScript validators do not."
           },
           "transcript_deletion_policy": {
             "$ref": "#/components/schemas/VillageTranscriptDeletionPolicy"
@@ -22901,7 +23031,8 @@
       "VillageUserCollective": {
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/VillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/VillageCollectiveAcceptanceMode",
+            "description": "Deprecated: use join_policy and review_policy instead. This field stays for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept; verified_only is join_policy org_members with review_policy auto_accept; curated is join_policy invite_only with review_policy approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "created_at": {
             "format": "date-time",
@@ -22932,6 +23063,10 @@
           "id": {
             "$ref": "#/components/schemas/VillageUUID"
           },
+          "join_policy": {
+            "$ref": "#/components/schemas/VillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
+          },
           "linked_github_org": {
             "anyOf": [
               {
@@ -22955,6 +23090,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "review_policy": {
+            "$ref": "#/components/schemas/VillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
           },
           "role": {
             "$ref": "#/components/schemas/VillageCollectiveRole"
@@ -23309,7 +23448,8 @@
       "VillageVisibleCollective": {
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/VillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/VillageCollectiveAcceptanceMode",
+            "description": "Deprecated: use join_policy and review_policy instead. This field stays for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept; verified_only is join_policy org_members with review_policy auto_accept; curated is join_policy invite_only with review_policy approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "created_at": {
             "format": "date-time",
@@ -23339,6 +23479,10 @@
           },
           "id": {
             "$ref": "#/components/schemas/VillageUUID"
+          },
+          "join_policy": {
+            "$ref": "#/components/schemas/VillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
           },
           "linked_github_org": {
             "anyOf": [
@@ -23373,6 +23517,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "review_policy": {
+            "$ref": "#/components/schemas/VillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
           },
           "role": {
             "anyOf": [

@@ -686,7 +686,7 @@ export type Confidence = z.infer<typeof zConfidence>;
 /**
  * Content Capability
  *
- * Opaque, forward-open revision token in the deployment-specific content-capability set. Clients use exact set membership, never parse _v1 as Semantic Versioning or infer ranges, ignore unknown tokens, and tolerate duplicate or unordered input. Servers emit only their pinned known inventory, reject duplicates, and serialize lexicographically; token meanings are immutable. observed_model_v1 is required iff any root or nested assistant turn has observedModel, not for session model alone, and guarantees assistant-only value validation before persistence with no invalid DB/blob side effects plus byte-exact accepted observedModel strings through storage, typed migration, rewrite, serving, and pull; JSON whitespace and key order are excluded. thinking_level_v1 is required iff the session detail carries thinkingLevel, thinkingLevelRaw, or a non-empty thinkingLevelHistory, or any main or earlier-history turn carries thinkingLevel or thinkingLevelRaw, and guarantees canonical, raw-bound, and assistant-only validation before persistence with no invalid side effects plus byte-exact preservation of the values, their history order, and their absence through storage, typed migration, rewrite, serving, and pull. content_parts_v1 is required iff any main or earlier-history turn carries a non-empty contentParts list, text-only or image-bearing, and guarantees ordered preservation of every part through storage, typed migration, rewrite, serving, and publication, including the published not_published image shape.
+ * Opaque, forward-open revision token in the deployment-specific content-capability set. Clients use exact set membership, never parse _v1 as Semantic Versioning or infer ranges, ignore unknown tokens, and tolerate duplicate or unordered input. The list also carries server behaviour tokens (ServerBehaviourCapability), which a content reader ignores and no payload requires. Servers emit only known tokens of the content set and of the behaviour set, reject duplicates, and serialize lexicographically; token meanings are immutable. observed_model_v1 is required iff any root or nested assistant turn has observedModel, not for session model alone, and guarantees assistant-only value validation before persistence with no invalid DB/blob side effects plus byte-exact accepted observedModel strings through storage, typed migration, rewrite, serving, and pull; JSON whitespace and key order are excluded. thinking_level_v1 is required iff the session detail carries thinkingLevel, thinkingLevelRaw, or a non-empty thinkingLevelHistory, or any main or earlier-history turn carries thinkingLevel or thinkingLevelRaw, and guarantees canonical, raw-bound, and assistant-only validation before persistence with no invalid side effects plus byte-exact preservation of the values, their history order, and their absence through storage, typed migration, rewrite, serving, and pull. content_parts_v1 is required iff any main or earlier-history turn carries a non-empty contentParts list, text-only or image-bearing, and guarantees ordered preservation of every part through storage, typed migration, rewrite, serving, and publication, including the published not_published image shape.
  */
 export const zContentCapability = z.string();
 
@@ -2784,6 +2784,15 @@ export const zSearchPayload = z.object({
 });
 
 export type SearchPayload = z.infer<typeof zSearchPayload>;
+
+/**
+ * Server Behaviour Capability
+ *
+ * A server behaviour that a server may advertise in contentCapabilities. It says only that the server has the behaviour, never anything about transcript content
+ */
+export const zServerBehaviourCapability = closedSet<ClosedSets.ServerBehaviourCapability>()(z.enum(['public_read_confirmed_v1']));
+
+export type ServerBehaviourCapability = z.infer<typeof zServerBehaviourCapability>;
 
 export const zServerMessage = z.object({
     axis: zAnnotationAxis.optional(),
@@ -5032,6 +5041,7 @@ export type VillageBatchReviewResponse = z.infer<typeof zVillageBatchReviewRespo
 
 export const zVillageBatchShareRequest = z.object({
     project_hash: zProjectHash,
+    public_read_confirmed: z.boolean().optional(),
     transcript_ids: z.array(zTranscriptID).optional(),
     visibility_confirmed: z.boolean()
 });
@@ -5041,6 +5051,7 @@ export type VillageBatchShareRequest = z.infer<typeof zVillageBatchShareRequest>
 export const zVillageBatchShareSelectionRequest = z.object({
     private_approvals: z.array(zTranscriptID).max(1000),
     project_hash: zProjectHash,
+    public_read_confirmed: z.boolean().optional(),
     transcript_ids: z.array(zTranscriptID).min(1).max(1000)
 });
 
@@ -5078,6 +5089,19 @@ export const zVillageCollectiveInvitationRequest = z.object({
 
 export type VillageCollectiveInvitationRequest = z.infer<typeof zVillageCollectiveInvitationRequest>;
 
+/**
+ * Village Collective Join Policy
+ *
+ * Who may join a collective by their own act, from the least permissive value to the most permissive value
+ */
+export const zVillageCollectiveJoinPolicy = closedSet<ClosedSets.VillageCollectiveJoinPolicy>()(z.enum([
+    'invite_only',
+    'org_members',
+    'public'
+]));
+
+export type VillageCollectiveJoinPolicy = z.infer<typeof zVillageCollectiveJoinPolicy>;
+
 export const zVillageCollectiveMemberRoleRequest = z.object({
     role: zVillageAssignableCollectiveRole
 });
@@ -5096,6 +5120,15 @@ export const zVillageCollectiveModelBreakdown = z.object({
 });
 
 export type VillageCollectiveModelBreakdown = z.infer<typeof zVillageCollectiveModelBreakdown>;
+
+/**
+ * Village Collective Review Policy
+ *
+ * Whether a new session contributed to a collective waits for an owner's approval, from the least permissive value to the most permissive value
+ */
+export const zVillageCollectiveReviewPolicy = closedSet<ClosedSets.VillageCollectiveReviewPolicy>()(z.enum(['approval_required', 'auto_accept']));
+
+export type VillageCollectiveReviewPolicy = z.infer<typeof zVillageCollectiveReviewPolicy>;
 
 /**
  * Village Group Role
@@ -5242,8 +5275,10 @@ export const zVillageCreateCollectiveRequest = z.object({
     acceptance_mode: zVillageCollectiveAcceptanceMode.optional(),
     data_access: zVillageCollectiveDataAccess.optional(),
     description: z.string().optional(),
+    join_policy: zVillageCollectiveJoinPolicy.optional(),
     linked_github_org: z.string().nullish(),
-    name: z.string()
+    name: z.string(),
+    review_policy: zVillageCollectiveReviewPolicy.optional()
 });
 
 export type VillageCreateCollectiveRequest = z.infer<typeof zVillageCreateCollectiveRequest>;
@@ -5984,6 +6019,9 @@ export const zVillageUUID = z.uuid().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}
 
 export type VillageUUID = z.infer<typeof zVillageUUID>;
 
+/**
+ * An automatic publish rule never states public-read consent: neither the rule request nor the rule record carries a consent member.
+ */
 export const zAutoPublishRule = z.object({
     collectives: z.array(zVillageUUID),
     events: z.array(zAutoPublishEvent),
@@ -6485,6 +6523,7 @@ export type SessionsPayload = z.infer<typeof zSessionsPayload>;
 
 export const zSyncPushCollectives = z.object({
     add: z.array(zVillageUUID).optional(),
+    publicReadConfirmed: z.array(zVillageUUID).optional(),
     remove: z.array(zVillageUUID).optional()
 }).strict();
 
@@ -6629,10 +6668,12 @@ export const zVillageCollective = z.object({
     description: z.string().nullable(),
     display_members: z.boolean(),
     id: zVillageUUID,
+    join_policy: zVillageCollectiveJoinPolicy.optional(),
     linked_github_org: z.string().nullable(),
     name: z.string(),
     post_prompts_check: z.boolean(),
     prompts_check_mode: zVillagePromptsCheckMode,
+    review_policy: zVillageCollectiveReviewPolicy.optional(),
     transcript_deletion_policy: zVillageTranscriptDeletionPolicy,
     updated_at: z.iso.datetime({ offset: true })
 });
@@ -6647,10 +6688,12 @@ export const zVillageCollectiveDetailRecord = z.object({
     description: z.string().nullable(),
     display_members: z.boolean(),
     id: zVillageUUID,
+    join_policy: zVillageCollectiveJoinPolicy.optional(),
     linked_github_org: z.string().nullable(),
     name: z.string(),
     post_prompts_check: z.boolean().nullish(),
     prompts_check_mode: zVillagePromptsCheckMode.nullish(),
+    review_policy: zVillageCollectiveReviewPolicy.optional(),
     transcript_deletion_policy: zVillageTranscriptDeletionPolicy,
     updated_at: z.iso.datetime({ offset: true })
 });
@@ -6776,6 +6819,8 @@ export const zVillageEnrichedTranscriptShare = z.object({
     acceptance_mode: zVillageCollectiveAcceptanceMode,
     group_id: zVillageUUID,
     group_name: z.string(),
+    join_policy: zVillageCollectiveJoinPolicy.optional(),
+    review_policy: zVillageCollectiveReviewPolicy.optional(),
     shared_at: z.iso.datetime({ offset: true }),
     status: zVillageShareStatus,
     transcript_id: zTranscriptID
@@ -6787,7 +6832,9 @@ export const zVillageInvitedCollective = z.object({
     acceptance_mode: zVillageCollectiveAcceptanceMode,
     description: z.string().nullable(),
     id: zVillageUUID,
-    name: z.string().min(1)
+    join_policy: zVillageCollectiveJoinPolicy.optional(),
+    name: z.string().min(1),
+    review_policy: zVillageCollectiveReviewPolicy.optional()
 });
 
 export type VillageInvitedCollective = z.infer<typeof zVillageInvitedCollective>;
@@ -6860,9 +6907,11 @@ export const zVillagePublicCollective = z.object({
     data_access: zVillageCollectiveDataAccess,
     description: z.string().nullable(),
     id: zVillageUUID,
+    join_policy: zVillageCollectiveJoinPolicy.optional(),
     linked_github_org: z.string().nullable(),
     member_count: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
     name: z.string(),
+    review_policy: zVillageCollectiveReviewPolicy.optional(),
     transcript_count: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
 });
 
@@ -6900,7 +6949,8 @@ export const zVillagePullRequestAttachmentResponse = z.object({
 export type VillagePullRequestAttachmentResponse = z.infer<typeof zVillagePullRequestAttachmentResponse>;
 
 export const zVillageShareTranscriptRequest = z.object({
-    group_ids: z.array(zVillageUUID)
+    group_ids: z.array(zVillageUUID),
+    public_read_confirmed_group_ids: z.array(zVillageUUID).optional()
 });
 
 export type VillageShareTranscriptRequest = z.infer<typeof zVillageShareTranscriptRequest>;
@@ -6980,6 +7030,7 @@ export type VillageTranscriptListResponse = z.infer<typeof zVillageTranscriptLis
 export const zVillageTranscriptShare = z.object({
     group_id: zVillageUUID,
     group_name: z.string(),
+    public_read_recorded: z.boolean().optional(),
     shared_at: z.iso.datetime({ offset: true })
 });
 
@@ -7010,10 +7061,12 @@ export const zVillageUpdateCollectiveRequest = z.object({
     data_access: zVillageCollectiveDataAccess.optional(),
     description: z.string().optional(),
     display_members: z.boolean().nullish(),
+    join_policy: zVillageCollectiveJoinPolicy.optional(),
     linked_github_org: z.string().nullish(),
     name: z.string().optional(),
     post_prompts_check: z.boolean().nullish(),
     prompts_check_mode: zVillagePromptsCheckMode.optional(),
+    review_policy: zVillageCollectiveReviewPolicy.optional(),
     transcript_deletion_policy: zVillageTranscriptDeletionPolicy.optional()
 });
 
@@ -7055,10 +7108,12 @@ export const zVillageUserCollective = z.object({
     description: z.string().nullable(),
     display_members: z.boolean(),
     id: zVillageUUID,
+    join_policy: zVillageCollectiveJoinPolicy.optional(),
     linked_github_org: z.string().nullable(),
     member_count: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
     member_since: z.iso.datetime({ offset: true }),
     name: z.string(),
+    review_policy: zVillageCollectiveReviewPolicy.optional(),
     role: zVillageCollectiveRole,
     transcript_count: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
     transcript_deletion_policy: zVillageTranscriptDeletionPolicy,
@@ -7283,10 +7338,12 @@ export const zVillageVisibleCollective = z.object({
     description: z.string().nullable(),
     display_members: z.boolean(),
     id: zVillageUUID,
+    join_policy: zVillageCollectiveJoinPolicy.optional(),
     linked_github_org: z.string().nullable(),
     member_count: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
     member_since: z.iso.datetime({ offset: true }).nullable(),
     name: z.string(),
+    review_policy: zVillageCollectiveReviewPolicy.optional(),
     role: zVillageCollectiveRole.nullable(),
     transcript_count: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
     transcript_deletion_policy: zVillageTranscriptDeletionPolicy,

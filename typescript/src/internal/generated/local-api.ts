@@ -817,7 +817,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Publish or update local sessions to Village and change who can read them. Publishing is collectives only: collectives.add shares each transcript with a collective, collectives.remove takes it back, and a collective named in neither keeps its access. The request carries no visibility and no license, unknown fields are refused, and the server applies no default license to a publish that names collectives. Each session result lists its steps in the order they ran, the content step first; its status describes the content, so a push that only changes collectives reports skipped with a skipped content step. A skipped step says why and is not a failure. A failed step keeps what Village had for it and makes the session an error; a later step the server did not run after a failure is not_attempted. The counts tally sessions by status after every step ran. Returns 403 with a JSON error, and changes nothing, when the request did not come from this local server: the request's Host header does not name a loopback address (code request_host_not_local), or a browser sent it from another origin or from a page this server did not serve (code request_origin_not_local). */
+        /** @description Publish or update local sessions to Village and change who can read them. Publishing is collectives only: collectives.add shares each transcript with a collective, collectives.remove takes it back, and a collective named in neither keeps its access. The request carries no visibility and no license, unknown fields are refused, and the server applies no default license to a publish that names collectives. Each session result lists its steps in the order they ran, the content step first; its status describes the content, so a push that only changes collectives reports skipped with a skipped content step. A skipped step says why and is not a failure. A failed step keeps what Village had for it and makes the session an error; a later step the server did not run after a failure is not_attempted. The counts tally sessions by status after every step ran. collectives.publicReadConfirmed names the collectives of collectives.add for which the contributor was shown and accepted the notice that anyone can read what is shared to a public collective; the server passes it on and states no consent for any other collective. Returns 403 with a JSON error, and changes nothing, when the request did not come from this local server: the request's Host header does not name a loopback address (code request_host_not_local), or a browser sent it from another origin or from a page this server did not serve (code request_origin_not_local). */
         post: operations["pushSyncSessions"];
         delete?: never;
         options?: never;
@@ -1090,6 +1090,7 @@ export interface components {
         SchemaAutoPublishInstallRequest: Schema.AutoPublishInstallRequest;
         SchemaAutoPublishRemovalResponse: Schema.AutoPublishRemovalResponse;
         SchemaAutoPublishRepository: Schema.AutoPublishRepository;
+        /** @description An automatic publish rule never states public-read consent: neither the rule request nor the rule record carries a consent member. */
         SchemaAutoPublishRule: Schema.AutoPublishRule;
         /**
          * Auto Publish Rule Kind
@@ -1099,6 +1100,7 @@ export interface components {
          * @enum {string}
          */
         SchemaAutoPublishRuleKind: Schema.AutoPublishRuleKind;
+        /** @description An automatic publish rule never states public-read consent: neither the rule request nor the rule record carries a consent member. */
         SchemaAutoPublishRuleRequest: Schema.AutoPublishRuleRequest;
         /**
          * Change Binding
@@ -2365,6 +2367,23 @@ export interface components {
          * @enum {string}
          */
         SchemaVillageCollectiveDataAccess: Schema.VillageCollectiveDataAccess;
+        /**
+         * Village Collective Join Policy
+         * @description Who may join a collective by their own act, from the least permissive value to the most permissive value
+         * @example invite_only
+         * @example org_members
+         * @example public
+         * @enum {string}
+         */
+        SchemaVillageCollectiveJoinPolicy: Schema.VillageCollectiveJoinPolicy;
+        /**
+         * Village Collective Review Policy
+         * @description Whether a new session contributed to a collective waits for an owner's approval, from the least permissive value to the most permissive value
+         * @example approval_required
+         * @example auto_accept
+         * @enum {string}
+         */
+        SchemaVillageCollectiveReviewPolicy: Schema.VillageCollectiveReviewPolicy;
         /**
          * Village Group Role
          * @description A user's role in one collective

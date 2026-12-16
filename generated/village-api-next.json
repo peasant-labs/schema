@@ -4828,7 +4828,7 @@
         "tags": [
           "contributions"
         ],
-        "description": "Offer selected transcripts from one owned project to one collective in one transaction. Omitted or empty transcript_ids means every owned transcript in the project. visibility_confirmed must be true when any selected private transcript would become visible to the collective.",
+        "description": "Offer selected transcripts from one owned project to one collective in one transaction. Omitted or empty transcript_ids means every owned transcript in the project. visibility_confirmed must be true when any selected private transcript would become visible to the collective. public_read_confirmed true states that the contributor was shown and accepted the notice that anyone can read what is shared to a public collective; absent or false states no consent.",
         "operationId": "batchShareProject",
         "parameters": [
           {
@@ -5022,7 +5022,7 @@
         "tags": [
           "contributions"
         ],
-        "description": "Offer one exact selection of sessions from one project to one collective in one transaction. transcript_ids is required and non-empty, holds at most 1000 ids and lists roots and helpers alike; the server offers exactly the listed transcript_ids and never expands a root into its helpers. project_hash is the project of the selected roots; helpers may belong to other projects and are not checked against it. private_approvals lists the private transcripts among them whose visibility the owner approved and holds at most 1000 ids. One request offers at most 1000 sessions; a client with a larger selection sends it as several requests. A refusal with a closed reason is a VillageContributionErrorResponse: the common error text plus a code (VillageContributionErrorCode) and per-transcript details, and the status says which kind of refusal it is. 400: the request body violates the contract, including a transcript_ids or private_approvals list of more than 1000 ids; it carries no closed code, only the standard error. 403 with code membership: the caller may not contribute to the collective. 403 with code policy: the collective's policy refuses the request as a whole, and its detail has no transcript_id. 409 with code moved, missing, private_unapproved, conflict or stale_selection: a true refusal; the WHOLE request is refused and nothing is written, and details lists every offending transcript with its code. 413: the request body is larger than 1 MiB and nothing was written. A transcript that is already live in the collective, or becomes live before the write commits, is not a refusal: it is returned under already_shared in the 200 response and the rest are shared. The response separates shared from already_shared.",
+        "description": "Offer one exact selection of sessions from one project to one collective in one transaction. transcript_ids is required and non-empty, holds at most 1000 ids and lists roots and helpers alike; the server offers exactly the listed transcript_ids and never expands a root into its helpers. project_hash is the project of the selected roots; helpers may belong to other projects and are not checked against it. private_approvals lists the private transcripts among them whose visibility the owner approved and holds at most 1000 ids. One request offers at most 1000 sessions; a client with a larger selection sends it as several requests. A refusal with a closed reason is a VillageContributionErrorResponse: the common error text plus a code (VillageContributionErrorCode) and per-transcript details, and the status says which kind of refusal it is. 400: the request body violates the contract, including a transcript_ids or private_approvals list of more than 1000 ids; it carries no closed code, only the standard error. 403 with code membership: the caller may not contribute to the collective. 403 with code policy: the collective's policy refuses the request as a whole, and its detail has no transcript_id. 409 with code moved, missing, private_unapproved, conflict or stale_selection: a true refusal; the WHOLE request is refused and nothing is written, and details lists every offending transcript with its code. 413: the request body is larger than 1 MiB and nothing was written. A transcript that is already live in the collective, or becomes live before the write commits, is not a refusal: it is returned under already_shared in the 200 response and the rest are shared. The response separates shared from already_shared. public_read_confirmed true states that the contributor was shown and accepted the notice that anyone can read what is shared to a public collective; absent or false states no consent.",
         "operationId": "batchShareSelection",
         "parameters": [
           {
@@ -7473,7 +7473,7 @@
         "tags": [
           "contributions"
         ],
-        "description": "Offer selected transcripts from one owned project to one collective in one transaction. Omitted or empty transcript_ids means every owned transcript in the project. visibility_confirmed must be true when any selected private transcript would become visible to the collective.",
+        "description": "Offer selected transcripts from one owned project to one collective in one transaction. Omitted or empty transcript_ids means every owned transcript in the project. visibility_confirmed must be true when any selected private transcript would become visible to the collective. public_read_confirmed true states that the contributor was shown and accepted the notice that anyone can read what is shared to a public collective; absent or false states no consent.",
         "operationId": "batchShareProjectDeprecated",
         "parameters": [
           {
@@ -7669,7 +7669,7 @@
         "tags": [
           "contributions"
         ],
-        "description": "Offer one exact selection of sessions from one project to one collective in one transaction. transcript_ids is required and non-empty, holds at most 1000 ids and lists roots and helpers alike; the server offers exactly the listed transcript_ids and never expands a root into its helpers. project_hash is the project of the selected roots; helpers may belong to other projects and are not checked against it. private_approvals lists the private transcripts among them whose visibility the owner approved and holds at most 1000 ids. One request offers at most 1000 sessions; a client with a larger selection sends it as several requests. A refusal with a closed reason is a VillageContributionErrorResponse: the common error text plus a code (VillageContributionErrorCode) and per-transcript details, and the status says which kind of refusal it is. 400: the request body violates the contract, including a transcript_ids or private_approvals list of more than 1000 ids; it carries no closed code, only the standard error. 403 with code membership: the caller may not contribute to the collective. 403 with code policy: the collective's policy refuses the request as a whole, and its detail has no transcript_id. 409 with code moved, missing, private_unapproved, conflict or stale_selection: a true refusal; the WHOLE request is refused and nothing is written, and details lists every offending transcript with its code. 413: the request body is larger than 1 MiB and nothing was written. A transcript that is already live in the collective, or becomes live before the write commits, is not a refusal: it is returned under already_shared in the 200 response and the rest are shared. The response separates shared from already_shared.",
+        "description": "Offer one exact selection of sessions from one project to one collective in one transaction. transcript_ids is required and non-empty, holds at most 1000 ids and lists roots and helpers alike; the server offers exactly the listed transcript_ids and never expands a root into its helpers. project_hash is the project of the selected roots; helpers may belong to other projects and are not checked against it. private_approvals lists the private transcripts among them whose visibility the owner approved and holds at most 1000 ids. One request offers at most 1000 sessions; a client with a larger selection sends it as several requests. A refusal with a closed reason is a VillageContributionErrorResponse: the common error text plus a code (VillageContributionErrorCode) and per-transcript details, and the status says which kind of refusal it is. 400: the request body violates the contract, including a transcript_ids or private_approvals list of more than 1000 ids; it carries no closed code, only the standard error. 403 with code membership: the caller may not contribute to the collective. 403 with code policy: the collective's policy refuses the request as a whole, and its detail has no transcript_id. 409 with code moved, missing, private_unapproved, conflict or stale_selection: a true refusal; the WHOLE request is refused and nothing is written, and details lists every offending transcript with its code. 413: the request body is larger than 1 MiB and nothing was written. A transcript that is already live in the collective, or becomes live before the write commits, is not a refusal: it is returned under already_shared in the 200 response and the rest are shared. The response separates shared from already_shared. public_read_confirmed true states that the contributor was shown and accepted the notice that anyone can read what is shared to a public collective; absent or false states no consent.",
         "operationId": "batchShareSelectionDeprecated",
         "parameters": [
           {
@@ -9281,7 +9281,7 @@
         "tags": [
           "schema"
         ],
-        "description": "Advertise the annotation schema version plus push and pull contract windows and the deployment-specific content-capability set. segmentedReadVersion and minSegmentedReadVersion are emitted together or omitted together; a lone member is invalid, and an absent or empty pair means 0.1.0 only. An empty string counts as absent; null and non-string members are invalid. Clients compare these opaque versions by exact token membership, never inferred ordering. contentCapabilities omitted or empty means none and null is invalid. Its items are opaque, forward-open revision strings: clients match exactly without SemVer or suffix parsing, ignore unknown tokens, and tolerate/deduplicate duplicates; server output contains only pinned known tokens, rejects duplicates, has no semantic order, and is serialized lexicographically. observed_model_v1 is required exactly when any root or nested assistant turn carries observedModel, not for session model alone. It guarantees assistant-only value validation before persistence with no invalid database or blob side effects and byte-exact accepted observedModel strings through storage, typed migration, rewrite, serving, and pull; JSON whitespace and key order are not guaranteed.",
+        "description": "Advertise the annotation schema version plus push and pull contract windows and the deployment-specific content-capability set. segmentedReadVersion and minSegmentedReadVersion are emitted together or omitted together; a lone member is invalid, and an absent or empty pair means 0.1.0 only. An empty string counts as absent; null and non-string members are invalid. Clients compare these opaque versions by exact token membership, never inferred ordering. contentCapabilities omitted or empty means none and null is invalid. Its items are opaque, forward-open revision strings: clients match exactly without SemVer or suffix parsing, ignore unknown tokens, and tolerate/deduplicate duplicates; server output contains only known tokens of the content-capability set and of the server behaviour set, rejects duplicates, has no semantic order, and is serialized lexicographically. A server behaviour token such as public_read_confirmed_v1 says only that the server has a behaviour: a client tests membership, and no payload requires it. observed_model_v1 is required exactly when any root or nested assistant turn carries observedModel, not for session model alone. It guarantees assistant-only value validation before persistence with no invalid database or blob side effects and byte-exact accepted observedModel strings through storage, typed migration, rewrite, serving, and pull; JSON whitespace and key order are not guaranteed.",
         "operationId": "getSchemaVersion",
         "responses": {
           "200": {
@@ -11917,7 +11917,7 @@
         "tags": [
           "contributions"
         ],
-        "description": "Offer one owned transcript to one or more collectives. The response is the transcript's share list, while duplicate or refused collectives are skipped unless every requested collective is already live.",
+        "description": "Offer one owned transcript to one or more collectives. The response is the transcript's share list, while duplicate or refused collectives are skipped unless every requested collective is already live. public_read_confirmed_group_ids names the collectives of group_ids for which the contributor was shown and accepted the notice that anyone can read what is shared to a public collective; each row reports the record to the owner in public_read_recorded.",
         "operationId": "shareTranscriptWithGroups",
         "parameters": [
           {
@@ -17835,7 +17835,7 @@
           },
           "contentCapabilities": {
             "items": {
-              "description": "Opaque, forward-open revision token in the deployment-specific content-capability set. Clients use exact set membership, never parse _v1 as Semantic Versioning or infer ranges, ignore unknown tokens, and tolerate duplicate or unordered input. Servers emit only their pinned known inventory, reject duplicates, and serialize lexicographically; token meanings are immutable. observed_model_v1 is required iff any root or nested assistant turn has observedModel, not for session model alone, and guarantees assistant-only value validation before persistence with no invalid DB/blob side effects plus byte-exact accepted observedModel strings through storage, typed migration, rewrite, serving, and pull; JSON whitespace and key order are excluded. thinking_level_v1 is required iff the session detail carries thinkingLevel, thinkingLevelRaw, or a non-empty thinkingLevelHistory, or any main or earlier-history turn carries thinkingLevel or thinkingLevelRaw, and guarantees canonical, raw-bound, and assistant-only validation before persistence with no invalid side effects plus byte-exact preservation of the values, their history order, and their absence through storage, typed migration, rewrite, serving, and pull. content_parts_v1 is required iff any main or earlier-history turn carries a non-empty contentParts list, text-only or image-bearing, and guarantees ordered preservation of every part through storage, typed migration, rewrite, serving, and publication, including the published not_published image shape.",
+              "description": "Opaque, forward-open revision token in the deployment-specific content-capability set. Clients use exact set membership, never parse _v1 as Semantic Versioning or infer ranges, ignore unknown tokens, and tolerate duplicate or unordered input. The list also carries server behaviour tokens (ServerBehaviourCapability), which a content reader ignores and no payload requires. Servers emit only known tokens of the content set and of the behaviour set, reject duplicates, and serialize lexicographically; token meanings are immutable. observed_model_v1 is required iff any root or nested assistant turn has observedModel, not for session model alone, and guarantees assistant-only value validation before persistence with no invalid DB/blob side effects plus byte-exact accepted observedModel strings through storage, typed migration, rewrite, serving, and pull; JSON whitespace and key order are excluded. thinking_level_v1 is required iff the session detail carries thinkingLevel, thinkingLevelRaw, or a non-empty thinkingLevelHistory, or any main or earlier-history turn carries thinkingLevel or thinkingLevelRaw, and guarantees canonical, raw-bound, and assistant-only validation before persistence with no invalid side effects plus byte-exact preservation of the values, their history order, and their absence through storage, typed migration, rewrite, serving, and pull. content_parts_v1 is required iff any main or earlier-history turn carries a non-empty contentParts list, text-only or image-bearing, and guarantees ordered preservation of every part through storage, typed migration, rewrite, serving, and publication, including the published not_published image shape.",
               "title": "Content Capability",
               "type": "string"
             },
@@ -20153,6 +20153,10 @@
           "project_hash": {
             "$ref": "#/components/schemas/SchemaProjectHash"
           },
+          "public_read_confirmed": {
+            "description": "The contributor was shown a notice (the client's text that says anyone can read what is shared to a public collective) and accepted it, for the collective in the path. Send true only to state that consent. Absent and false mean no consent; never null. Only a person's own submission states it; software that submits without showing the notice sends nothing. A server that advertises public_read_confirmed_v1 records consent only when the collective is public when the submission arrives (a submission is one request that offers a transcript to a collective). Send this member only to a server that advertises public_read_confirmed_v1: a server without it can refuse (400) a request that carries the member, also when the value is false.",
+            "type": "boolean"
+          },
           "transcript_ids": {
             "items": {
               "$ref": "#/components/schemas/SchemaTranscriptID"
@@ -20209,6 +20213,10 @@
             "$ref": "#/components/schemas/SchemaProjectHash",
             "description": "The project of the selected roots. Helpers may belong to other projects and are not checked against it."
           },
+          "public_read_confirmed": {
+            "description": "The contributor was shown a notice (the client's text that says anyone can read what is shared to a public collective) and accepted it, for the collective in the path. Send true only to state that consent. Absent and false mean no consent; never null. Only a person's own submission states it; software that submits without showing the notice sends nothing. A server that advertises public_read_confirmed_v1 records consent only when the collective is public when the submission arrives (a submission is one request that offers a transcript to a collective). Send this member only to a server that advertises public_read_confirmed_v1: a server without it can refuse (400) a request that carries the member, also when the value is false.",
+            "type": "boolean"
+          },
           "transcript_ids": {
             "description": "Exactly the sessions to offer, roots and helpers alike, at most 1000 in one request; a client with a larger selection sends it as several requests. The server never expands a root into its helpers.",
             "items": {
@@ -20229,7 +20237,8 @@
       "SchemaVillageCollective": {
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode",
+            "description": "Deprecated: use join_policy and review_policy instead. This field stays for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept; verified_only is join_policy org_members with review_policy auto_accept; curated is join_policy invite_only with review_policy approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "created_at": {
             "format": "date-time",
@@ -20260,6 +20269,10 @@
           "id": {
             "$ref": "#/components/schemas/SchemaVillageUUID"
           },
+          "join_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
+          },
           "linked_github_org": {
             "anyOf": [
               {
@@ -20281,6 +20294,10 @@
           },
           "prompts_check_mode": {
             "$ref": "#/components/schemas/SchemaVillagePromptsCheckMode"
+          },
+          "review_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
           },
           "transcript_deletion_policy": {
             "$ref": "#/components/schemas/SchemaVillageTranscriptDeletionPolicy"
@@ -20356,7 +20373,8 @@
       "SchemaVillageCollectiveDetailRecord": {
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode",
+            "description": "Deprecated: use join_policy and review_policy instead. This field stays for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept; verified_only is join_policy org_members with review_policy auto_accept; curated is join_policy invite_only with review_policy approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "created_at": {
             "format": "date-time",
@@ -20386,6 +20404,10 @@
           },
           "id": {
             "$ref": "#/components/schemas/SchemaVillageUUID"
+          },
+          "join_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
           },
           "linked_github_org": {
             "anyOf": [
@@ -20425,6 +20447,10 @@
                 "type": "null"
               }
             ]
+          },
+          "review_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
           },
           "transcript_deletion_policy": {
             "$ref": "#/components/schemas/SchemaVillageTranscriptDeletionPolicy"
@@ -20592,6 +20618,21 @@
         ],
         "type": "object"
       },
+      "SchemaVillageCollectiveJoinPolicy": {
+        "description": "Who may join a collective by their own act, from the least permissive value to the most permissive value",
+        "enum": [
+          "invite_only",
+          "org_members",
+          "public"
+        ],
+        "examples": [
+          "invite_only",
+          "org_members",
+          "public"
+        ],
+        "title": "Village Collective Join Policy",
+        "type": "string"
+      },
       "SchemaVillageCollectiveMember": {
         "properties": {
           "github_orgs": {
@@ -20646,6 +20687,19 @@
           "transcript_count"
         ],
         "type": "object"
+      },
+      "SchemaVillageCollectiveReviewPolicy": {
+        "description": "Whether a new session contributed to a collective waits for an owner's approval, from the least permissive value to the most permissive value",
+        "enum": [
+          "approval_required",
+          "auto_accept"
+        ],
+        "examples": [
+          "approval_required",
+          "auto_accept"
+        ],
+        "title": "Village Collective Review Policy",
+        "type": "string"
       },
       "SchemaVillageCollectiveRole": {
         "description": "A user's role in one collective",
@@ -22332,13 +22386,18 @@
         "additionalProperties": false,
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode",
+            "description": "Deprecated: use join_policy and review_policy instead. This field stays for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept; verified_only is join_policy org_members with review_policy auto_accept; curated is join_policy invite_only with review_policy approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "data_access": {
             "$ref": "#/components/schemas/SchemaVillageCollectiveDataAccess"
           },
           "description": {
             "type": "string"
+          },
+          "join_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Optional. Send both join_policy and review_policy or neither; a lone setting is refused (400); omit the field instead of sending an empty string. When acceptance_mode is also sent, the pair must map to that acceptance_mode under the legacy mapping described on acceptance_mode; a request that does not is refused (400) and nothing is written. The server and the Go Validate check these rules; the generated TypeScript validators do not."
           },
           "linked_github_org": {
             "anyOf": [
@@ -22355,6 +22414,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "review_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Optional. Send both join_policy and review_policy or neither; a lone setting is refused (400); omit the field instead of sending an empty string. When acceptance_mode is also sent, the pair must map to that acceptance_mode under the legacy mapping described on acceptance_mode; a request that does not is refused (400) and nothing is written. The server and the Go Validate check these rules; the generated TypeScript validators do not."
           }
         },
         "required": [
@@ -22425,13 +22488,22 @@
       "SchemaVillageEnrichedTranscriptShare": {
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode",
+            "description": "Deprecated: use join_policy and review_policy instead. This field stays for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept; verified_only is join_policy org_members with review_policy auto_accept; curated is join_policy invite_only with review_policy approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "group_id": {
             "$ref": "#/components/schemas/SchemaVillageUUID"
           },
           "group_name": {
             "type": "string"
+          },
+          "join_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
+          },
+          "review_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
           },
           "shared_at": {
             "format": "date-time",
@@ -22627,7 +22699,8 @@
       "SchemaVillageInvitedCollective": {
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode",
+            "description": "Deprecated: use join_policy and review_policy instead. This field stays for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept; verified_only is join_policy org_members with review_policy auto_accept; curated is join_policy invite_only with review_policy approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "description": {
             "anyOf": [
@@ -22645,9 +22718,17 @@
           "id": {
             "$ref": "#/components/schemas/SchemaVillageUUID"
           },
+          "join_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
+          },
           "name": {
             "minLength": 1,
             "type": "string"
+          },
+          "review_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
           }
         },
         "required": [
@@ -23332,7 +23413,8 @@
       "SchemaVillagePublicCollective": {
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode",
+            "description": "Deprecated: use join_policy and review_policy instead. This field stays for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept; verified_only is join_policy org_members with review_policy auto_accept; curated is join_policy invite_only with review_policy approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "created_at": {
             "format": "date-time",
@@ -23357,6 +23439,10 @@
           "id": {
             "$ref": "#/components/schemas/SchemaVillageUUID"
           },
+          "join_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
+          },
           "linked_github_org": {
             "anyOf": [
               {
@@ -23376,6 +23462,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "review_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
           },
           "transcript_count": {
             "format": "int32",
@@ -24190,6 +24280,13 @@
         "additionalProperties": false,
         "properties": {
           "group_ids": {
+            "items": {
+              "$ref": "#/components/schemas/SchemaVillageUUID"
+            },
+            "type": "array"
+          },
+          "public_read_confirmed_group_ids": {
+            "description": "The collectives of group_ids for which the contributor was shown a notice (the client's text that says anyone can read what is shared to a public collective) and accepted it. A set: an id named twice counts once. Ids are canonical lowercase UUIDs, and each id must be one of this request's target collectives in group_ids; the server checks both rules, and the generated TypeScript validators do not check the second. Absent and an empty set mean no consent for any collective; never null. Only a person's own submission states it; software that submits without showing the notice sends nothing. A server that advertises public_read_confirmed_v1 records consent only for a collective that is public when the submission arrives (a submission is one request that offers a transcript to a collective). Send this member only to a server that advertises public_read_confirmed_v1: a server without it can refuse (400) a request that carries the member, also when it is an empty set.",
             "items": {
               "$ref": "#/components/schemas/SchemaVillageUUID"
             },
@@ -25624,6 +25721,10 @@
           "group_name": {
             "type": "string"
           },
+          "public_read_recorded": {
+            "description": "The server's record for the latest attempt of this transcript in this collective. An attempt is one submission of the transcript to the collective, with its own status. True: consent to public read was recorded with the contributor's confirmation. False: no consent was recorded, because no statement arrived for this collective or the collective was not public when the submission arrived. Sent to the transcript's owner only. Absent means the server did not say: it is older than this member, or the viewer is not the owner. Absent is not false. It does not say that anyone can read the transcript now.",
+            "type": "boolean"
+          },
           "shared_at": {
             "format": "date-time",
             "type": "string"
@@ -25665,7 +25766,8 @@
         "additionalProperties": false,
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode",
+            "description": "Deprecated: use join_policy and review_policy instead. This field stays for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept; verified_only is join_policy org_members with review_policy auto_accept; curated is join_policy invite_only with review_policy approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "data_access": {
             "$ref": "#/components/schemas/SchemaVillageCollectiveDataAccess"
@@ -25685,6 +25787,10 @@
                 "type": "null"
               }
             ]
+          },
+          "join_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Optional. Send both join_policy and review_policy or neither; a lone setting is refused (400); omit the field instead of sending an empty string. A client that changes one setting sends both, with the current value for the other. When acceptance_mode is also sent, the pair must map to that acceptance_mode under the legacy mapping described on acceptance_mode; a request that does not is refused (400) and nothing is written. The server and the Go Validate check these rules; the generated TypeScript validators do not."
           },
           "linked_github_org": {
             "anyOf": [
@@ -25717,6 +25823,10 @@
           },
           "prompts_check_mode": {
             "$ref": "#/components/schemas/SchemaVillagePromptsCheckMode"
+          },
+          "review_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Optional. Send both join_policy and review_policy or neither; a lone setting is refused (400); omit the field instead of sending an empty string. A client that changes one setting sends both, with the current value for the other. When acceptance_mode is also sent, the pair must map to that acceptance_mode under the legacy mapping described on acceptance_mode; a request that does not is refused (400) and nothing is written. The server and the Go Validate check these rules; the generated TypeScript validators do not."
           },
           "transcript_deletion_policy": {
             "$ref": "#/components/schemas/SchemaVillageTranscriptDeletionPolicy"
@@ -25871,7 +25981,8 @@
       "SchemaVillageUserCollective": {
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode",
+            "description": "Deprecated: use join_policy and review_policy instead. This field stays for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept; verified_only is join_policy org_members with review_policy auto_accept; curated is join_policy invite_only with review_policy approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "created_at": {
             "format": "date-time",
@@ -25902,6 +26013,10 @@
           "id": {
             "$ref": "#/components/schemas/SchemaVillageUUID"
           },
+          "join_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
+          },
           "linked_github_org": {
             "anyOf": [
               {
@@ -25925,6 +26040,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "review_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
           },
           "role": {
             "$ref": "#/components/schemas/SchemaVillageCollectiveRole"
@@ -26279,7 +26398,8 @@
       "SchemaVillageVisibleCollective": {
         "properties": {
           "acceptance_mode": {
-            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode"
+            "$ref": "#/components/schemas/SchemaVillageCollectiveAcceptanceMode",
+            "description": "Deprecated: use join_policy and review_policy instead. This field stays for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept; verified_only is join_policy org_members with review_policy auto_accept; curated is join_policy invite_only with review_policy approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
           },
           "created_at": {
             "format": "date-time",
@@ -26309,6 +26429,10 @@
           },
           "id": {
             "$ref": "#/components/schemas/SchemaVillageUUID"
+          },
+          "join_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveJoinPolicy",
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
           },
           "linked_github_org": {
             "anyOf": [
@@ -26343,6 +26467,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "review_policy": {
+            "$ref": "#/components/schemas/SchemaVillageCollectiveReviewPolicy",
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
           },
           "role": {
             "anyOf": [

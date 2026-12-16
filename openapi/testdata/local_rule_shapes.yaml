@@ -1,0 +1,59 @@
+# The exact members of the two automatic-publish rule shapes. A rule never
+# makes a transcript public, so neither shape carries a public-read consent
+# member under any name. local_rule_shapes_test.go compares the Types
+# document's components with these cases.
+required_components:
+- AutoPublishRuleRequest
+- AutoPublishRule
+required_names:
+- rule-request-has-no-consent-member
+- rule-record-has-no-consent-member
+cases:
+- name: rule-request-has-no-consent-member
+  component: AutoPublishRuleRequest
+  required:
+  - events
+  - collectives
+  properties:
+    collectives:
+      type: array
+      items:
+        $ref: '#/components/schemas/VillageUUID'
+    events:
+      type: array
+      items:
+        $ref: '#/components/schemas/AutoPublishEvent'
+    kind:
+      $ref: '#/components/schemas/AutoPublishRuleKind'
+    match:
+      type: string
+    sessionId:
+      $ref: '#/components/schemas/SessionID'
+- name: rule-record-has-no-consent-member
+  component: AutoPublishRule
+  required:
+  - id
+  - kind
+  - match
+  - events
+  - collectives
+  - repositories
+  properties:
+    collectives:
+      type: array
+      items:
+        $ref: '#/components/schemas/VillageUUID'
+    events:
+      type: array
+      items:
+        $ref: '#/components/schemas/AutoPublishEvent'
+    id:
+      type: string
+    kind:
+      $ref: '#/components/schemas/AutoPublishRuleKind'
+    match:
+      type: string
+    repositories:
+      type: array
+      items:
+        $ref: '#/components/schemas/AutoPublishRepository'

@@ -266,6 +266,9 @@ type SchemaVersionResponse struct {
 	// perform only this local negotiation and must not upload remotely. Duplicate
 	// server output is invalid, clients tolerate and deduplicate it, order has no
 	// meaning, and canonical server serialization is lexicographically sorted.
+	// The list also carries server behaviour tokens of ServerBehaviourCapability:
+	// readers take them with KnownServerBehaviourCapabilities, content readers
+	// drop them, and a server builds the whole list with CapabilityAdvertisement.
 	ContentCapabilities []ContentCapability `json:"contentCapabilities,omitempty"`
 }
 

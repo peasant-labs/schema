@@ -59,6 +59,8 @@ functions:
   - {name: encodeContributionTraversalRevision, target: runtime-selected-category-token-encoder, surfaces: [root]}
   - {name: parseContributionTraversalRevision, target: runtime-selected-category-token-parser, surfaces: [root]}
   - {name: collectiveFetchHTTPStatus, target: runtime-fetch-status-precedence, surfaces: [root]}
+  - {name: villageCollectivePoliciesForAcceptanceMode, target: runtime-collective-legacy-policies, surfaces: [root]}
+  - {name: villageCollectiveAcceptanceModeForPolicies, target: runtime-collective-legacy-acceptance-mode, surfaces: [root]}
   - {name: validateContributionHistoryQuery, target: runtime-selected-category-page-validator, surfaces: [root]}
   - name: reconcileVillageContributionAttempt
     target: runtime-reconciler:LocalRemoteContributionAttempt
