@@ -16,8 +16,9 @@ var localRuleShapeFixture []byte
 // automatic-publish rule shapes, so no consent member can be added to a rule.
 func TestLocalRuleShapesCarryNoConsentMember(t *testing.T) {
 	var fx struct {
-		RequiredNames []string           `yaml:"required_names"`
-		Cases         []villageShapeCase `yaml:"cases"`
+		RequiredNames      []string           `yaml:"required_names"`
+		RequiredComponents []string           `yaml:"required_components"`
+		Cases              []villageShapeCase `yaml:"cases"`
 	}
 	if err := yaml.Unmarshal(localRuleShapeFixture, &fx); err != nil {
 		t.Fatalf("decode the embedded rule shape fixture: %v", err)
@@ -34,7 +35,7 @@ func TestLocalRuleShapesCarryNoConsentMember(t *testing.T) {
 		components = append(components, c.Component)
 	}
 	// Both rule shapes must be held, so neither can be dropped with its case.
-	assertSameStringSet(t, "rule shape components", components, []string{"AutoPublishRuleRequest", "AutoPublishRule"})
+	assertSameStringSet(t, "rule shape components", components, fx.RequiredComponents)
 	spec, err := specpkg.BuildTypesSpec()
 	if err != nil {
 		t.Fatal(err)

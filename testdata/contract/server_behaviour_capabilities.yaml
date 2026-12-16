@@ -121,4 +121,4 @@ cases:
   - name: content-validation-refuses-the-merged-list
     op: content_validate
     input: {advertised: [content_parts_v1, public_read_confirmed_v1]}
-    expected: {valid: false, error_contains: "public_read_confirmed_v1"}
+    expected: {valid: false, error_contains: "check a list that also carries server behaviour tokens with ValidateCapabilityAdvertisements"}

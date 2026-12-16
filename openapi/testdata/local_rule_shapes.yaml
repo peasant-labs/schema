@@ -2,6 +2,9 @@
 # makes a transcript public, so neither shape carries a public-read consent
 # member under any name. local_rule_shapes_test.go compares the Types
 # document's components with these cases.
+required_components:
+- AutoPublishRuleRequest
+- AutoPublishRule
 required_names:
 - rule-request-has-no-consent-member
 - rule-record-has-no-consent-member

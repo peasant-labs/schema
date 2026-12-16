@@ -3,7 +3,8 @@
 # with the join and review pair none, join only, review only, both valid
 # (agreeing or disagreeing with acceptance_mode) or both with an unknown review or an unknown join,
 # plus each legacy pair with its own acceptance_mode. An empty string counts
-# as absent. The served document holds the menus; the Go Validate also holds
+# as absent to the Go Validate, while the served document refuses it (the
+# explicit-empty cases). The served document holds the menus; the Go Validate also holds
 # both-or-neither and agreement, which the TypeScript validators do not, so
 # those cases are refused by semantics only. The pair agrees when the
 # acceptance_mode it maps to equals the one sent; every pair outside the three
@@ -53,6 +54,14 @@ required_names:
   - update-legacy-open-agrees
   - update-legacy-verified-only-agrees
   - update-legacy-curated-agrees
+  - create-public-approval-pair-alone
+  - create-public-approval-pair-with-curated
+  - create-public-approval-pair-with-open
+  - create-explicit-empty-settings
+  - update-public-approval-pair-alone
+  - update-public-approval-pair-with-curated
+  - update-public-approval-pair-with-open
+  - update-explicit-empty-settings
 cases:
   - name: create-mode-absent-pair-none
     input:
@@ -406,3 +415,67 @@ cases:
     classification: must-pass
     provenance: {source: requirement, ref: "collective settings on create and update"}
     mutation: {description: "update-legacy-curated-agrees"}
+  - name: create-public-approval-pair-alone
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, join_policy: public, review_policy: approval_required}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-public-approval-pair-alone"}
+  - name: create-public-approval-pair-with-curated
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: curated, join_policy: public, review_policy: approval_required}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-public-approval-pair-with-curated"}
+  - name: create-public-approval-pair-with-open
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: open, join_policy: public, review_policy: approval_required}
+    expected: {valid: false, rejected_by: semantics, error_contains: "disagrees with join_policy"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-public-approval-pair-with-open"}
+  - name: create-explicit-empty-settings
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, join_policy: "", review_policy: ""}
+    expected: {valid: false, rejected_by: shape, go_rejects: false, error_contains: "join_policy"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-explicit-empty-settings"}
+  - name: update-public-approval-pair-alone
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, join_policy: public, review_policy: approval_required}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-public-approval-pair-alone"}
+  - name: update-public-approval-pair-with-curated
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: curated, join_policy: public, review_policy: approval_required}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-public-approval-pair-with-curated"}
+  - name: update-public-approval-pair-with-open
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: open, join_policy: public, review_policy: approval_required}
+    expected: {valid: false, rejected_by: semantics, error_contains: "disagrees with join_policy"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-public-approval-pair-with-open"}
+  - name: update-explicit-empty-settings
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, join_policy: "", review_policy: ""}
+    expected: {valid: false, rejected_by: shape, go_rejects: false, error_contains: "join_policy"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-explicit-empty-settings"}
