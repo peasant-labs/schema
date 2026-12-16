@@ -75,36 +75,36 @@ func loadCollectiveSettingsFixture(t *testing.T) collectiveSettingsFixture {
 	if err := decoder.Decode(&f); err != nil {
 		t.Fatalf("decode the embedded collective settings fixture: %v", err)
 	}
-	names := func(rows []collectiveSettingsSet) map[string]bool {
-		out := map[string]bool{}
+	// requireExactNames refuses a missing, an extra and a repeated name.
+	setNames := func(rows []collectiveSettingsSet) []string {
+		out := make([]string, 0, len(rows))
 		for _, row := range rows {
-			out[row.Name] = true
+			out = append(out, row.Name)
 		}
 		return out
 	}
-	requireNames(t, "ordered collective setting sets", f.RequiredNames.OrderedSets, names(f.OrderedSets))
-	requireNames(t, "unchanged collective sets", f.RequiredNames.UnchangedSets, names(f.UnchangedSets))
-	cases := map[string]bool{}
+	requireExactNames(t, f.RequiredNames.OrderedSets, setNames(f.OrderedSets))
+	requireExactNames(t, f.RequiredNames.UnchangedSets, setNames(f.UnchangedSets))
+	var cases, legacy, pairs, refusals []string
 	for _, c := range f.ConstructorCases {
-		cases[c.Name] = true
+		cases = append(cases, c.Name)
 	}
-	requireNames(t, "collective setting constructor cases", f.RequiredNames.ConstructorCases, cases)
-	legacy, pairs, refusals := map[string]bool{}, map[string]bool{}, map[string]bool{}
 	for _, row := range f.LegacyRows {
-		legacy[row.AcceptanceMode] = true
+		legacy = append(legacy, row.AcceptanceMode)
 	}
 	for _, row := range f.PairTable {
 		if row.Name != row.JoinPolicy+"/"+row.ReviewPolicy {
 			t.Fatalf("pair table row %q holds (%s, %s); name each row join_policy/review_policy", row.Name, row.JoinPolicy, row.ReviewPolicy)
 		}
-		pairs[row.Name] = true
+		pairs = append(pairs, row.Name)
 	}
 	for _, refusal := range f.MappingRefusals {
-		refusals[refusal.Name] = true
+		refusals = append(refusals, refusal.Name)
 	}
-	requireNames(t, "legacy acceptance mode rows", f.RequiredNames.LegacyRows, legacy)
-	requireNames(t, "join and review pair table", f.RequiredNames.PairTable, pairs)
-	requireNames(t, "collective settings mapping refusals", f.RequiredNames.MappingRefusals, refusals)
+	requireExactNames(t, f.RequiredNames.ConstructorCases, cases)
+	requireExactNames(t, f.RequiredNames.LegacyRows, legacy)
+	requireExactNames(t, f.RequiredNames.PairTable, pairs)
+	requireExactNames(t, f.RequiredNames.MappingRefusals, refusals)
 	return f
 }
 

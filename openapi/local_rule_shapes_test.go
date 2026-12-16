@@ -27,9 +27,8 @@ func TestLocalRuleShapesCarryNoConsentMember(t *testing.T) {
 		names = append(names, c.Name)
 	}
 	assertSameStringSet(t, "rule shape fixture names", names, fx.RequiredNames)
-	if len(fx.RequiredNames) != 2 {
-		t.Fatalf("rule shape fixture names %v, want the request and the record", fx.RequiredNames)
-	}
+	// The manifest must name both rule shapes, so neither case can be dropped.
+	assertSameStringSet(t, "rule shape required names", fx.RequiredNames, []string{"rule-request-has-no-consent-member", "rule-record-has-no-consent-member"})
 	spec, err := specpkg.BuildTypesSpec()
 	if err != nil {
 		t.Fatal(err)
