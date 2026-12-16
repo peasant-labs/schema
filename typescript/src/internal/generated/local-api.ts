@@ -4331,7 +4331,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description An automatic publish rule never states public-read consent: neither the rule request nor the rule record carries a consent member. */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;

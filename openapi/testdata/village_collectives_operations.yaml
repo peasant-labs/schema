@@ -491,22 +491,22 @@ component_properties:
     property: public_read_confirmed_group_ids
     required: false
     nullable: false
-    description_anchors: ["was shown a notice", "the client's text that says anyone can read what is shared to a public collective", "and accepted it", "public_read_confirmed_v1", "public when the submission arrives", "a submission is one request that offers a transcript to a collective", "An automatic publish rule never carries this member", "A set: an id named twice counts once", "Absent and an empty set mean no consent", "canonical lowercase UUIDs", "one of this request's target collectives in group_ids", "the generated TypeScript validators do not check the second", "can refuse (400) a request that carries the member, also when it is an empty set"]
+    description_anchors: ["was shown a notice", "the client's text that says anyone can read what is shared to a public collective", "and accepted it", "public_read_confirmed_v1", "public when the submission arrives", "a submission is one request that offers a transcript to a collective", "Only a person's own submission states it", "software that submits without showing the notice sends nothing", "A set: an id named twice counts once", "Absent and an empty set mean no consent", "canonical lowercase UUIDs", "one of this request's target collectives in group_ids", "the generated TypeScript validators do not check the second", "can refuse (400) a request that carries the member, also when it is an empty set"]
   - component: VillageBatchShareRequest
     property: public_read_confirmed
     required: false
     nullable: false
-    description_anchors: ["was shown a notice", "the client's text that says anyone can read what is shared to a public collective", "and accepted it", "public_read_confirmed_v1", "public when the submission arrives", "a submission is one request that offers a transcript to a collective", "An automatic publish rule never carries this member", "Absent and false mean no consent", "can refuse (400) a request that carries the member, also when the value is false"]
+    description_anchors: ["was shown a notice", "the client's text that says anyone can read what is shared to a public collective", "and accepted it", "public_read_confirmed_v1", "public when the submission arrives", "a submission is one request that offers a transcript to a collective", "Only a person's own submission states it", "software that submits without showing the notice sends nothing", "Absent and false mean no consent", "can refuse (400) a request that carries the member, also when the value is false"]
   - component: VillageBatchShareSelectionRequest
     property: public_read_confirmed
     required: false
     nullable: false
-    description_anchors: ["was shown a notice", "the client's text that says anyone can read what is shared to a public collective", "and accepted it", "public_read_confirmed_v1", "public when the submission arrives", "a submission is one request that offers a transcript to a collective", "An automatic publish rule never carries this member", "Absent and false mean no consent", "can refuse (400) a request that carries the member, also when the value is false"]
+    description_anchors: ["was shown a notice", "the client's text that says anyone can read what is shared to a public collective", "and accepted it", "public_read_confirmed_v1", "public when the submission arrives", "a submission is one request that offers a transcript to a collective", "Only a person's own submission states it", "software that submits without showing the notice sends nothing", "Absent and false mean no consent", "can refuse (400) a request that carries the member, also when the value is false"]
   - component: VillageTranscriptShare
     property: public_read_recorded
     required: false
     nullable: false
-    description_anchors: ["Absent means the server did not say", "transcript's owner only", "Absent is not false", "latest attempt of this transcript in this collective", "an attempt is one submission of the transcript to the collective", "no statement arrived for this collective", "the collective was not public when the submission arrived"]
+    description_anchors: ["Absent means the server did not say", "transcript's owner only", "Absent is not false", "latest attempt of this transcript in this collective", "An attempt is one submission of the transcript to the collective, with its own status", "no statement arrived for this collective", "the collective was not public when the submission arrived"]
   - component: VillageCollective
     property: join_policy
     required: false
@@ -616,12 +616,12 @@ component_properties:
     property: join_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
-    description_anchors: ["replaces acceptance_mode", "Optional.", "Send both join_policy and review_policy or neither", "a lone setting is refused (400)", "every pair outside the three legacy pairs maps to curated", "refused (400) and nothing is written", "the generated TypeScript validators do not"]
+    description_anchors: ["replaces acceptance_mode", "Optional.", "Send both join_policy and review_policy or neither", "a lone setting is refused (400)", "must map to that acceptance_mode under the legacy mapping described on acceptance_mode", "refused (400) and nothing is written", "the generated TypeScript validators do not"]
   - component: VillageCreateCollectiveRequest
     property: review_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
-    description_anchors: ["replaces acceptance_mode", "Optional.", "Send both join_policy and review_policy or neither", "a lone setting is refused (400)", "every pair outside the three legacy pairs maps to curated", "refused (400) and nothing is written", "the generated TypeScript validators do not"]
+    description_anchors: ["replaces acceptance_mode", "Optional.", "Send both join_policy and review_policy or neither", "a lone setting is refused (400)", "must map to that acceptance_mode under the legacy mapping described on acceptance_mode", "refused (400) and nothing is written", "the generated TypeScript validators do not"]
   - component: VillageCreateCollectiveRequest
     property: acceptance_mode
     required: false
@@ -631,12 +631,12 @@ component_properties:
     property: join_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
-    description_anchors: ["replaces acceptance_mode", "Optional.", "Send both join_policy and review_policy or neither", "a lone setting is refused (400)", "every pair outside the three legacy pairs maps to curated", "refused (400) and nothing is written", "the generated TypeScript validators do not", "A client that changes one setting sends both, with the current value for the other"]
+    description_anchors: ["replaces acceptance_mode", "Optional.", "Send both join_policy and review_policy or neither", "a lone setting is refused (400)", "must map to that acceptance_mode under the legacy mapping described on acceptance_mode", "refused (400) and nothing is written", "the generated TypeScript validators do not", "A client that changes one setting sends both, with the current value for the other"]
   - component: VillageUpdateCollectiveRequest
     property: review_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
-    description_anchors: ["replaces acceptance_mode", "Optional.", "Send both join_policy and review_policy or neither", "a lone setting is refused (400)", "every pair outside the three legacy pairs maps to curated", "refused (400) and nothing is written", "the generated TypeScript validators do not", "A client that changes one setting sends both, with the current value for the other"]
+    description_anchors: ["replaces acceptance_mode", "Optional.", "Send both join_policy and review_policy or neither", "a lone setting is refused (400)", "must map to that acceptance_mode under the legacy mapping described on acceptance_mode", "refused (400) and nothing is written", "the generated TypeScript validators do not", "A client that changes one setting sends both, with the current value for the other"]
   - component: VillageUpdateCollectiveRequest
     property: acceptance_mode
     required: false

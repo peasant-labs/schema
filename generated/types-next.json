@@ -14490,7 +14490,7 @@
             "type": "array"
           },
           "publicReadConfirmed": {
-            "description": "The collectives of add for which the contributor was shown a notice (the client's text that says anyone can read what is shared to a public collective) and accepted it. The client states only that, for each named collective; the local server decides what it sends to peasant online and holds a share it cannot send safely. A set: an id named twice counts once. Ids are canonical lowercase UUIDs, and each id must be one of this request's target collectives in add; the server checks both rules, and the generated TypeScript validators do not check the second. Absent and an empty set mean no consent for any collective; never null. An automatic publish rule never carries this member. A local server older than this contract refuses a request that carries the member.",
+            "description": "The collectives of add for which the contributor was shown a notice (the client's text that says anyone can read what is shared to a public collective) and accepted it. The client states only that the notice was shown and accepted, for each named collective. The local server sends the statement to the Village server only when that server advertises public_read_confirmed_v1; the Local API does not show that list to the client. A set: an id named twice counts once. Ids are canonical lowercase UUIDs, and each id must be one of this request's target collectives in add; the server checks both rules, and the generated TypeScript validators do not check the second. Absent and an empty set mean no consent for any collective; never null. An automatic publish rule never carries this member. A local server older than this contract can refuse (400) a request that carries the member.",
             "items": {
               "$ref": "#/components/schemas/VillageUUID"
             },
@@ -17180,7 +17180,7 @@
             "$ref": "#/components/schemas/ProjectHash"
           },
           "public_read_confirmed": {
-            "description": "The contributor was shown a notice (the client's text that says anyone can read what is shared to a public collective) and accepted it, for the collective in the path. Send true only to state that consent. Absent and false mean no consent; never null. An automatic publish rule never carries this member. A server that advertises public_read_confirmed_v1 records consent only when the collective is public when the submission arrives (a submission is one request that offers a transcript to a collective). Send this member only to a server that advertises public_read_confirmed_v1: a server without it can refuse (400) a request that carries the member, also when the value is false.",
+            "description": "The contributor was shown a notice (the client's text that says anyone can read what is shared to a public collective) and accepted it, for the collective in the path. Send true only to state that consent. Absent and false mean no consent; never null. Only a person's own submission states it; software that submits without showing the notice sends nothing. A server that advertises public_read_confirmed_v1 records consent only when the collective is public when the submission arrives (a submission is one request that offers a transcript to a collective). Send this member only to a server that advertises public_read_confirmed_v1: a server without it can refuse (400) a request that carries the member, also when the value is false.",
             "type": "boolean"
           },
           "transcript_ids": {
@@ -17240,7 +17240,7 @@
             "description": "The project of the selected roots. Helpers may belong to other projects and are not checked against it."
           },
           "public_read_confirmed": {
-            "description": "The contributor was shown a notice (the client's text that says anyone can read what is shared to a public collective) and accepted it, for the collective in the path. Send true only to state that consent. Absent and false mean no consent; never null. An automatic publish rule never carries this member. A server that advertises public_read_confirmed_v1 records consent only when the collective is public when the submission arrives (a submission is one request that offers a transcript to a collective). Send this member only to a server that advertises public_read_confirmed_v1: a server without it can refuse (400) a request that carries the member, also when the value is false.",
+            "description": "The contributor was shown a notice (the client's text that says anyone can read what is shared to a public collective) and accepted it, for the collective in the path. Send true only to state that consent. Absent and false mean no consent; never null. Only a person's own submission states it; software that submits without showing the notice sends nothing. A server that advertises public_read_confirmed_v1 records consent only when the collective is public when the submission arrives (a submission is one request that offers a transcript to a collective). Send this member only to a server that advertises public_read_confirmed_v1: a server without it can refuse (400) a request that carries the member, also when the value is false.",
             "type": "boolean"
           },
           "transcript_ids": {
@@ -19434,7 +19434,7 @@
           },
           "join_policy": {
             "$ref": "#/components/schemas/VillageCollectiveJoinPolicy",
-            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Optional. Send both join_policy and review_policy or neither; a lone setting is refused (400); omit the field instead of sending an empty string. When acceptance_mode is also sent, the pair must agree with it: the pair agrees when the acceptance_mode it maps to equals the one sent, and every pair outside the three legacy pairs maps to curated; a request that disagrees is refused (400) and nothing is written. The server and the Go Validate check these rules; the generated TypeScript validators do not."
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Optional. Send both join_policy and review_policy or neither; a lone setting is refused (400); omit the field instead of sending an empty string. When acceptance_mode is also sent, the pair must map to that acceptance_mode under the legacy mapping described on acceptance_mode; a request that does not is refused (400) and nothing is written. The server and the Go Validate check these rules; the generated TypeScript validators do not."
           },
           "linked_github_org": {
             "anyOf": [
@@ -19454,7 +19454,7 @@
           },
           "review_policy": {
             "$ref": "#/components/schemas/VillageCollectiveReviewPolicy",
-            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Optional. Send both join_policy and review_policy or neither; a lone setting is refused (400); omit the field instead of sending an empty string. When acceptance_mode is also sent, the pair must agree with it: the pair agrees when the acceptance_mode it maps to equals the one sent, and every pair outside the three legacy pairs maps to curated; a request that disagrees is refused (400) and nothing is written. The server and the Go Validate check these rules; the generated TypeScript validators do not."
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Optional. Send both join_policy and review_policy or neither; a lone setting is refused (400); omit the field instead of sending an empty string. When acceptance_mode is also sent, the pair must map to that acceptance_mode under the legacy mapping described on acceptance_mode; a request that does not is refused (400) and nothing is written. The server and the Go Validate check these rules; the generated TypeScript validators do not."
           }
         },
         "required": [
@@ -21336,7 +21336,7 @@
             "type": "array"
           },
           "public_read_confirmed_group_ids": {
-            "description": "The collectives of group_ids for which the contributor was shown a notice (the client's text that says anyone can read what is shared to a public collective) and accepted it. A set: an id named twice counts once. Ids are canonical lowercase UUIDs, and each id must be one of this request's target collectives in group_ids; the server checks both rules, and the generated TypeScript validators do not check the second. Absent and an empty set mean no consent for any collective; never null. An automatic publish rule never carries this member. A server that advertises public_read_confirmed_v1 records consent only for a collective that is public when the submission arrives (a submission is one request that offers a transcript to a collective). Send this member only to a server that advertises public_read_confirmed_v1: a server without it can refuse (400) a request that carries the member, also when it is an empty set.",
+            "description": "The collectives of group_ids for which the contributor was shown a notice (the client's text that says anyone can read what is shared to a public collective) and accepted it. A set: an id named twice counts once. Ids are canonical lowercase UUIDs, and each id must be one of this request's target collectives in group_ids; the server checks both rules, and the generated TypeScript validators do not check the second. Absent and an empty set mean no consent for any collective; never null. Only a person's own submission states it; software that submits without showing the notice sends nothing. A server that advertises public_read_confirmed_v1 records consent only for a collective that is public when the submission arrives (a submission is one request that offers a transcript to a collective). Send this member only to a server that advertises public_read_confirmed_v1: a server without it can refuse (400) a request that carries the member, also when it is an empty set.",
             "items": {
               "$ref": "#/components/schemas/VillageUUID"
             },
@@ -22772,7 +22772,7 @@
             "type": "string"
           },
           "public_read_recorded": {
-            "description": "The server's record for the current submission of this transcript to this collective (the latest attempt of this transcript in this collective; an attempt is one submission of the transcript to the collective, with its own status): true when consent to public read was recorded with the contributor's confirmation; false when no consent was recorded, because no statement arrived for this collective or the collective was not public when the submission arrived. Sent to the transcript's owner only. Absent means the server did not say: it is older than this member, or the viewer is not the owner. Absent is not false. It does not say that anyone can read the transcript now.",
+            "description": "The server's record for the latest attempt of this transcript in this collective. An attempt is one submission of the transcript to the collective, with its own status. True: consent to public read was recorded with the contributor's confirmation. False: no consent was recorded, because no statement arrived for this collective or the collective was not public when the submission arrived. Sent to the transcript's owner only. Absent means the server did not say: it is older than this member, or the viewer is not the owner. Absent is not false. It does not say that anyone can read the transcript now.",
             "type": "boolean"
           },
           "shared_at": {
@@ -22840,7 +22840,7 @@
           },
           "join_policy": {
             "$ref": "#/components/schemas/VillageCollectiveJoinPolicy",
-            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Optional. Send both join_policy and review_policy or neither; a lone setting is refused (400); omit the field instead of sending an empty string. A client that changes one setting sends both, with the current value for the other. When acceptance_mode is also sent, the pair must agree with it: the pair agrees when the acceptance_mode it maps to equals the one sent, and every pair outside the three legacy pairs maps to curated; a request that disagrees is refused (400) and nothing is written. The server and the Go Validate check these rules; the generated TypeScript validators do not."
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Optional. Send both join_policy and review_policy or neither; a lone setting is refused (400); omit the field instead of sending an empty string. A client that changes one setting sends both, with the current value for the other. When acceptance_mode is also sent, the pair must map to that acceptance_mode under the legacy mapping described on acceptance_mode; a request that does not is refused (400) and nothing is written. The server and the Go Validate check these rules; the generated TypeScript validators do not."
           },
           "linked_github_org": {
             "anyOf": [
@@ -22876,7 +22876,7 @@
           },
           "review_policy": {
             "$ref": "#/components/schemas/VillageCollectiveReviewPolicy",
-            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Optional. Send both join_policy and review_policy or neither; a lone setting is refused (400); omit the field instead of sending an empty string. A client that changes one setting sends both, with the current value for the other. When acceptance_mode is also sent, the pair must agree with it: the pair agrees when the acceptance_mode it maps to equals the one sent, and every pair outside the three legacy pairs maps to curated; a request that disagrees is refused (400) and nothing is written. The server and the Go Validate check these rules; the generated TypeScript validators do not."
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Optional. Send both join_policy and review_policy or neither; a lone setting is refused (400); omit the field instead of sending an empty string. A client that changes one setting sends both, with the current value for the other. When acceptance_mode is also sent, the pair must map to that acceptance_mode under the legacy mapping described on acceptance_mode; a request that does not is refused (400) and nothing is written. The server and the Go Validate check these rules; the generated TypeScript validators do not."
           },
           "transcript_deletion_policy": {
             "$ref": "#/components/schemas/VillageTranscriptDeletionPolicy"

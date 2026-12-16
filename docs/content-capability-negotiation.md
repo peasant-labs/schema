@@ -331,14 +331,16 @@ A server that advertises `public_read_confirmed_v1` guarantees three things:
    on `VillageTranscriptShare`.
 
 The Local API push (`POST /api/v1/sync/push`) carries the same statement in
-`collectives.publicReadConfirmed`. The local server passes it on to Village
-through the single-transcript share operation, so it sends the statement only
-when the Village server advertises `public_read_confirmed_v1`. The Local API
-adds no token of its own.
+`collectives.publicReadConfirmed`. The client states only that the notice was
+shown and accepted, for each named collective. The local server sends the
+statement to the Village server only when that server advertises
+`public_read_confirmed_v1`; the Local API does not show that list to the
+client, and adds no token of its own. A local server older than this contract
+can refuse (400) a request that carries the member.
 
-A server without the token refuses a request that carries a statement member
-with 400, also when the value is `false` or an empty set, so a client sends the
-member only to a server that advertises the token.
+A Village server without the token can refuse (400) a request that carries a
+statement member, also when the value is `false` or an empty set, so a client
+sends the member only to a Village server that advertises the token.
 
 It is a token and not a version because an advertisement describes behavior
 proven by the currently deployed code and migrations, and this rule depends on

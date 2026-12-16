@@ -916,6 +916,9 @@ type localOperationSpec struct {
 	response           interface{}
 	positionedResponse interface{}
 	successStatus      int
+	// successDescription, when set, is the success response description. It
+	// keeps a schema description from becoming the response description.
+	successDescription string
 	requiredBody       bool
 	errorStatuses      []int
 	errorResponse      interface{}
@@ -947,11 +950,15 @@ func addLocalOperations(r *openapi31.Reflector, operations []localOperationSpec)
 			oc.AddReqStructure(request)
 		}
 		if op.response != nil {
+			var options []openapicore.ContentOption
 			if op.successStatus != 0 && op.successStatus != http.StatusOK {
-				oc.AddRespStructure(op.response, openapicore.WithHTTPStatus(op.successStatus))
-			} else {
-				oc.AddRespStructure(op.response)
+				options = append(options, openapicore.WithHTTPStatus(op.successStatus))
 			}
+			if op.successDescription != "" {
+				description := op.successDescription
+				options = append(options, func(cu *openapicore.ContentUnit) { cu.Description = description })
+			}
+			oc.AddRespStructure(op.response, options...)
 		}
 		if op.positionedResponse != nil {
 			oc.AddRespStructure(op.positionedResponse)

@@ -2209,8 +2209,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SchemaAutoPublishRule'
-          description: 'An automatic publish rule never states public-read consent:
-            neither the rule request nor the rule record carries a consent member.'
+          description: OK
         "400":
           content:
             application/json:
@@ -9474,15 +9473,17 @@ components:
         publicReadConfirmed:
           description: 'The collectives of add for which the contributor was shown
             a notice (the client''s text that says anyone can read what is shared
-            to a public collective) and accepted it. The client states only that,
-            for each named collective; the local server decides what it sends to peasant
-            online and holds a share it cannot send safely. A set: an id named twice
-            counts once. Ids are canonical lowercase UUIDs, and each id must be one
-            of this request''s target collectives in add; the server checks both rules,
-            and the generated TypeScript validators do not check the second. Absent
-            and an empty set mean no consent for any collective; never null. An automatic
-            publish rule never carries this member. A local server older than this
-            contract refuses a request that carries the member.'
+            to a public collective) and accepted it. The client states only that the
+            notice was shown and accepted, for each named collective. The local server
+            sends the statement to the Village server only when that server advertises
+            public_read_confirmed_v1; the Local API does not show that list to the
+            client. A set: an id named twice counts once. Ids are canonical lowercase
+            UUIDs, and each id must be one of this request''s target collectives in
+            add; the server checks both rules, and the generated TypeScript validators
+            do not check the second. Absent and an empty set mean no consent for any
+            collective; never null. An automatic publish rule never carries this member.
+            A local server older than this contract can refuse (400) a request that
+            carries the member.'
           items:
             $ref: '#/components/schemas/SchemaVillageUUID'
           type: array
