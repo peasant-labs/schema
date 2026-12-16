@@ -13955,14 +13955,16 @@ components:
         project_hash:
           $ref: '#/components/schemas/SchemaProjectHash'
         public_read_confirmed:
-          description: 'The contributor was shown a notice that anyone can read what
-            is shared to a public collective, and accepted it, for the collective
-            in the path. Send true only to state that consent. Absent and false mean
-            no consent; never null. A server that advertises public_read_confirmed_v1
+          description: 'The contributor was shown a notice (the client''s text that
+            says anyone can read what is shared to a public collective) and accepted
+            it, for the collective in the path. Send true only to state that consent.
+            Absent and false mean no consent; never null. An automatic publish rule
+            never carries this member. A server that advertises public_read_confirmed_v1
             records consent only when the collective is public when the submission
-            arrives. Send this member only to a server that advertises public_read_confirmed_v1:
-            a server without it refuses a request that carries the member with 400,
-            also when the value is false or an empty set.'
+            arrives (a submission is one request that offers a transcript to a collective).
+            Send this member only to a server that advertises public_read_confirmed_v1:
+            a server without it can refuse (400) a request that carries the member,
+            also when the value is false.'
           type: boolean
         transcript_ids:
           items:
@@ -14006,14 +14008,16 @@ components:
           description: The project of the selected roots. Helpers may belong to other
             projects and are not checked against it.
         public_read_confirmed:
-          description: 'The contributor was shown a notice that anyone can read what
-            is shared to a public collective, and accepted it, for the collective
-            in the path. Send true only to state that consent. Absent and false mean
-            no consent; never null. A server that advertises public_read_confirmed_v1
+          description: 'The contributor was shown a notice (the client''s text that
+            says anyone can read what is shared to a public collective) and accepted
+            it, for the collective in the path. Send true only to state that consent.
+            Absent and false mean no consent; never null. An automatic publish rule
+            never carries this member. A server that advertises public_read_confirmed_v1
             records consent only when the collective is public when the submission
-            arrives. Send this member only to a server that advertises public_read_confirmed_v1:
-            a server without it refuses a request that carries the member with 400,
-            also when the value is false or an empty set.'
+            arrives (a submission is one request that offers a transcript to a collective).
+            Send this member only to a server that advertises public_read_confirmed_v1:
+            a server without it can refuse (400) a request that carries the member,
+            also when the value is false.'
           type: boolean
         transcript_ids:
           description: Exactly the sessions to offer, roots and helpers alike, at
@@ -14064,7 +14068,7 @@ components:
             neither; omit the field instead of sending an empty string. Absent means
             an older server: read acceptance_mode through the legacy mapping. A later
             release may make this field required on records once every server in service
-            sends it.'
+            sends it. Request members stay optional.'
         linked_github_org:
           anyOf:
           - type:
@@ -14084,7 +14088,8 @@ components:
             Send both join_policy and review_policy or neither; omit the field instead
             of sending an empty string. Absent means an older server: read acceptance_mode
             through the legacy mapping. A later release may make this field required
-            on records once every server in service sends it.'
+            on records once every server in service sends it. Request members stay
+            optional.'
         transcript_deletion_policy:
           $ref: '#/components/schemas/SchemaVillageTranscriptDeletionPolicy'
         updated_at:
@@ -14175,7 +14180,7 @@ components:
             neither; omit the field instead of sending an empty string. Absent means
             an older server: read acceptance_mode through the legacy mapping. A later
             release may make this field required on records once every server in service
-            sends it.'
+            sends it. Request members stay optional.'
         linked_github_org:
           anyOf:
           - type:
@@ -14201,7 +14206,8 @@ components:
             Send both join_policy and review_policy or neither; omit the field instead
             of sending an empty string. Absent means an older server: read acceptance_mode
             through the legacy mapping. A later release may make this field required
-            on records once every server in service sends it.'
+            on records once every server in service sends it. Request members stay
+            optional.'
         transcript_deletion_policy:
           $ref: '#/components/schemas/SchemaVillageTranscriptDeletionPolicy'
         updated_at:
@@ -15453,11 +15459,15 @@ components:
           type: string
         join_policy:
           $ref: '#/components/schemas/SchemaVillageCollectiveJoinPolicy'
-          description: Who may join the collective by their own act. With review_policy
+          description: 'Who may join the collective by their own act. With review_policy
             it replaces acceptance_mode. Optional. Send both join_policy and review_policy
-            or neither; omit the field instead of sending an empty string. When acceptance_mode
-            is also sent and disagrees with the pair under the legacy mapping, the
-            server answers 400 and writes nothing.
+            or neither; a lone setting is refused (400); omit the field instead of
+            sending an empty string. When acceptance_mode is also sent, the pair must
+            agree with it: the pair agrees when the acceptance_mode it maps to equals
+            the one sent, and every pair outside the three legacy pairs maps to curated;
+            a request that disagrees is refused (400) and nothing is written. The
+            server and the Go Validate check these rules; the generated TypeScript
+            validators do not.'
         linked_github_org:
           anyOf:
           - type:
@@ -15468,12 +15478,15 @@ components:
           type: string
         review_policy:
           $ref: '#/components/schemas/SchemaVillageCollectiveReviewPolicy'
-          description: Whether a new session contributed to the collective waits for
-            an owner's approval. With join_policy it replaces acceptance_mode. Optional.
-            Send both join_policy and review_policy or neither; omit the field instead
-            of sending an empty string. When acceptance_mode is also sent and disagrees
-            with the pair under the legacy mapping, the server answers 400 and writes
-            nothing.
+          description: 'Whether a new session contributed to the collective waits
+            for an owner''s approval. With join_policy it replaces acceptance_mode.
+            Optional. Send both join_policy and review_policy or neither; a lone setting
+            is refused (400); omit the field instead of sending an empty string. When
+            acceptance_mode is also sent, the pair must agree with it: the pair agrees
+            when the acceptance_mode it maps to equals the one sent, and every pair
+            outside the three legacy pairs maps to curated; a request that disagrees
+            is refused (400) and nothing is written. The server and the Go Validate
+            check these rules; the generated TypeScript validators do not.'
       required:
       - name
       type: object
@@ -15545,7 +15558,7 @@ components:
             neither; omit the field instead of sending an empty string. Absent means
             an older server: read acceptance_mode through the legacy mapping. A later
             release may make this field required on records once every server in service
-            sends it.'
+            sends it. Request members stay optional.'
         review_policy:
           $ref: '#/components/schemas/SchemaVillageCollectiveReviewPolicy'
           description: 'Whether a new session contributed to the collective waits
@@ -15553,7 +15566,8 @@ components:
             Send both join_policy and review_policy or neither; omit the field instead
             of sending an empty string. Absent means an older server: read acceptance_mode
             through the legacy mapping. A later release may make this field required
-            on records once every server in service sends it.'
+            on records once every server in service sends it. Request members stay
+            optional.'
         shared_at:
           format: date-time
           type: string
@@ -15716,7 +15730,7 @@ components:
             neither; omit the field instead of sending an empty string. Absent means
             an older server: read acceptance_mode through the legacy mapping. A later
             release may make this field required on records once every server in service
-            sends it.'
+            sends it. Request members stay optional.'
         name:
           minLength: 1
           type: string
@@ -15727,7 +15741,8 @@ components:
             Send both join_policy and review_policy or neither; omit the field instead
             of sending an empty string. Absent means an older server: read acceptance_mode
             through the legacy mapping. A later release may make this field required
-            on records once every server in service sends it.'
+            on records once every server in service sends it. Request members stay
+            optional.'
       required:
       - id
       - name
@@ -16193,7 +16208,7 @@ components:
             neither; omit the field instead of sending an empty string. Absent means
             an older server: read acceptance_mode through the legacy mapping. A later
             release may make this field required on records once every server in service
-            sends it.'
+            sends it. Request members stay optional.'
         linked_github_org:
           anyOf:
           - type:
@@ -16212,7 +16227,8 @@ components:
             Send both join_policy and review_policy or neither; omit the field instead
             of sending an empty string. Absent means an older server: read acceptance_mode
             through the legacy mapping. A later release may make this field required
-            on records once every server in service sends it.'
+            on records once every server in service sends it. Request members stay
+            optional.'
         transcript_count:
           format: int32
           type: integer
@@ -16743,14 +16759,18 @@ components:
           type: array
         public_read_confirmed_group_ids:
           description: 'The collectives of group_ids for which the contributor was
-            shown a notice that anyone can read what is shared to a public collective,
-            and accepted it. A set: an id named twice counts once. Each id must be
-            in group_ids; the server refuses another id. Absent and an empty set mean
-            no consent for any collective; never null. A server that advertises public_read_confirmed_v1
+            shown a notice (the client''s text that says anyone can read what is shared
+            to a public collective) and accepted it. A set: an id named twice counts
+            once. Ids are canonical lowercase UUIDs, and each id must be one of this
+            request''s target collectives in group_ids; the server checks both rules,
+            and the generated TypeScript validators do not check the second. Absent
+            and an empty set mean no consent for any collective; never null. An automatic
+            publish rule never carries this member. A server that advertises public_read_confirmed_v1
             records consent only for a collective that is public when the submission
-            arrives. Send this member only to a server that advertises public_read_confirmed_v1:
-            a server without it refuses a request that carries the member with 400,
-            also when the value is false or an empty set.'
+            arrives (a submission is one request that offers a transcript to a collective).
+            Send this member only to a server that advertises public_read_confirmed_v1:
+            a server without it can refuse (400) a request that carries the member,
+            also when it is an empty set.'
           items:
             $ref: '#/components/schemas/SchemaVillageUUID'
           type: array
@@ -17578,12 +17598,15 @@ components:
           type: string
         public_read_recorded:
           description: 'The server''s record for the current submission of this transcript
-            to this collective (the latest attempt of this transcript in this collective):
-            true when it was recorded with the contributor''s confirmation that anyone
-            may read it, false when it was recorded without it. Sent to the transcript''s
-            owner only. Absent means the server did not say: it is older than this
-            member, or the viewer is not the owner. Absent is not false. It does not
-            say that anyone can read the transcript now.'
+            to this collective (the latest attempt of this transcript in this collective;
+            an attempt is one submission of the transcript to the collective, with
+            its own status): true when consent to public read was recorded with the
+            contributor''s confirmation; false when no consent was recorded, because
+            no statement arrived for this collective or the collective was not public
+            when the submission arrived. Sent to the transcript''s owner only. Absent
+            means the server did not say: it is older than this member, or the viewer
+            is not the owner. Absent is not false. It does not say that anyone can
+            read the transcript now.'
           type: boolean
         shared_at:
           format: date-time
@@ -17637,12 +17660,16 @@ components:
           - type: "null"
         join_policy:
           $ref: '#/components/schemas/SchemaVillageCollectiveJoinPolicy'
-          description: Who may join the collective by their own act. With review_policy
+          description: 'Who may join the collective by their own act. With review_policy
             it replaces acceptance_mode. Optional. Send both join_policy and review_policy
-            or neither; omit the field instead of sending an empty string. A client
-            that changes one setting sends both, with the current value for the other.
-            When acceptance_mode is also sent and disagrees with the pair under the
-            legacy mapping, the server answers 400 and writes nothing.
+            or neither; a lone setting is refused (400); omit the field instead of
+            sending an empty string. A client that changes one setting sends both,
+            with the current value for the other. When acceptance_mode is also sent,
+            the pair must agree with it: the pair agrees when the acceptance_mode
+            it maps to equals the one sent, and every pair outside the three legacy
+            pairs maps to curated; a request that disagrees is refused (400) and nothing
+            is written. The server and the Go Validate check these rules; the generated
+            TypeScript validators do not.'
         linked_github_org:
           anyOf:
           - type:
@@ -17661,13 +17688,17 @@ components:
           $ref: '#/components/schemas/SchemaVillagePromptsCheckMode'
         review_policy:
           $ref: '#/components/schemas/SchemaVillageCollectiveReviewPolicy'
-          description: Whether a new session contributed to the collective waits for
-            an owner's approval. With join_policy it replaces acceptance_mode. Optional.
-            Send both join_policy and review_policy or neither; omit the field instead
-            of sending an empty string. A client that changes one setting sends both,
-            with the current value for the other. When acceptance_mode is also sent
-            and disagrees with the pair under the legacy mapping, the server answers
-            400 and writes nothing.
+          description: 'Whether a new session contributed to the collective waits
+            for an owner''s approval. With join_policy it replaces acceptance_mode.
+            Optional. Send both join_policy and review_policy or neither; a lone setting
+            is refused (400); omit the field instead of sending an empty string. A
+            client that changes one setting sends both, with the current value for
+            the other. When acceptance_mode is also sent, the pair must agree with
+            it: the pair agrees when the acceptance_mode it maps to equals the one
+            sent, and every pair outside the three legacy pairs maps to curated; a
+            request that disagrees is refused (400) and nothing is written. The server
+            and the Go Validate check these rules; the generated TypeScript validators
+            do not.'
         transcript_deletion_policy:
           $ref: '#/components/schemas/SchemaVillageTranscriptDeletionPolicy'
       type: object
@@ -17791,7 +17822,7 @@ components:
             neither; omit the field instead of sending an empty string. Absent means
             an older server: read acceptance_mode through the legacy mapping. A later
             release may make this field required on records once every server in service
-            sends it.'
+            sends it. Request members stay optional.'
         linked_github_org:
           anyOf:
           - type:
@@ -17813,7 +17844,8 @@ components:
             Send both join_policy and review_policy or neither; omit the field instead
             of sending an empty string. Absent means an older server: read acceptance_mode
             through the legacy mapping. A later release may make this field required
-            on records once every server in service sends it.'
+            on records once every server in service sends it. Request members stay
+            optional.'
         role:
           $ref: '#/components/schemas/SchemaVillageCollectiveRole'
         transcript_count:
@@ -18075,7 +18107,7 @@ components:
             neither; omit the field instead of sending an empty string. Absent means
             an older server: read acceptance_mode through the legacy mapping. A later
             release may make this field required on records once every server in service
-            sends it.'
+            sends it. Request members stay optional.'
         linked_github_org:
           anyOf:
           - type:
@@ -18101,7 +18133,8 @@ components:
             Send both join_policy and review_policy or neither; omit the field instead
             of sending an empty string. Absent means an older server: read acceptance_mode
             through the legacy mapping. A later release may make this field required
-            on records once every server in service sends it.'
+            on records once every server in service sends it. Request members stay
+            optional.'
         role:
           anyOf:
           - $ref: '#/components/schemas/SchemaVillageCollectiveRole'

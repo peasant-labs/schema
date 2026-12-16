@@ -86,11 +86,13 @@ func KnownContentCapabilities(advertised []ContentCapability) []ContentCapabilit
 
 // ValidateContentCapabilityAdvertisements validates a server-produced list.
 // Discovery readers stay forward-open, but producers must emit only known,
-// unique tokens in canonical lexicographic order.
+// unique tokens in canonical lexicographic order. It refuses every token
+// outside the content set; a list that also carries server behaviour tokens
+// is checked with ValidateCapabilityAdvertisements instead.
 func ValidateContentCapabilityAdvertisements(advertised []ContentCapability) error {
 	for i, capability := range advertised {
 		if err := capability.Validate(); err != nil {
-			return fmt.Errorf("content capability advertisement validation failed at schema.ValidateContentCapabilityAdvertisements while validating item %d: the server emitted an unknown token and clients cannot rely on its semantics; update the schema inventory before advertising it: %w", i, err)
+			return fmt.Errorf("content capability advertisement validation failed at schema.ValidateContentCapabilityAdvertisements while validating item %d: the server emitted an unknown token and clients cannot rely on its semantics; update the schema inventory before advertising it, or check a list that also carries server behaviour tokens with ValidateCapabilityAdvertisements: %w", i, err)
 		}
 		if i > 0 && advertised[i-1] >= capability {
 			return fmt.Errorf("content capability advertisement validation failed at schema.ValidateContentCapabilityAdvertisements while checking item %d: advertisements are duplicated or not in canonical lexicographic order, so server output is nondeterministic; deduplicate and sort with KnownContentCapabilities", i)

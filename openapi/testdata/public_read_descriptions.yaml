@@ -11,13 +11,15 @@ required_names:
   - local-push-operation-names-the-member
   - version-operation-names-the-behaviour-set
   - content-capability-names-the-behaviour-set
+  - rule-request-states-no-consent
+  - rule-record-states-no-consent
 cases:
   - name: local-push-member-states-its-rules
     document: local
     kind: property
     component: SchemaSyncPushCollectives
     property: publicReadConfirmed
-    anchors: [shown, accepted, "Each id must be in add", "no consent", "never null", "public when the submission arrives", public_read_confirmed_v1, "with 400"]
+    anchors: ["was shown a notice", "and accepted it", "for each named collective", "the local server decides what it sends to peasant online", "holds a share it cannot send safely", "canonical lowercase UUIDs", "one of this request's target collectives in add", "the generated TypeScript validators do not check the second", "Absent and an empty set mean no consent", "never null", "An automatic publish rule never carries this member", "A local server older than this contract refuses"]
   - name: local-push-operation-names-the-member
     document: local
     kind: operation
@@ -33,3 +35,13 @@ cases:
     kind: component
     component: ContentCapability
     anchors: ["server behaviour tokens", ServerBehaviourCapability, "no payload requires"]
+  - name: rule-request-states-no-consent
+    document: types
+    kind: component
+    component: AutoPublishRuleRequest
+    anchors: ["never states public-read consent", "neither the rule request nor the rule record carries a consent member"]
+  - name: rule-record-states-no-consent
+    document: types
+    kind: component
+    component: AutoPublishRule
+    anchors: ["never states public-read consent", "neither the rule request nor the rule record carries a consent member"]

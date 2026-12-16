@@ -2806,7 +2806,7 @@
         },
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "An automatic publish rule never states public-read consent: neither the rule request nor the rule record carries a consent member.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5076,6 +5076,7 @@
         "type": "object"
       },
       "SchemaAutoPublishRule": {
+        "description": "An automatic publish rule never states public-read consent: neither the rule request nor the rule record carries a consent member.",
         "properties": {
           "collectives": {
             "items": {
@@ -5132,6 +5133,7 @@
       },
       "SchemaAutoPublishRuleRequest": {
         "additionalProperties": false,
+        "description": "An automatic publish rule never states public-read consent: neither the rule request nor the rule record carries a consent member.",
         "oneOf": [
           {
             "not": {
@@ -13094,7 +13096,7 @@
             "type": "array"
           },
           "publicReadConfirmed": {
-            "description": "The collectives of add for which the contributor was shown a notice that anyone can read what is shared to a public collective, and accepted it. A set: an id named twice counts once. Each id must be in add; the server refuses another id. Absent and an empty set mean no consent for any collective; never null. The Village server records consent only for a collective that is public when the submission arrives. Send this member only when the Village server advertises public_read_confirmed_v1: a Village server without it refuses a request that carries the member with 400, also when the value is an empty set.",
+            "description": "The collectives of add for which the contributor was shown a notice (the client's text that says anyone can read what is shared to a public collective) and accepted it. The client states only that, for each named collective; the local server decides what it sends to peasant online and holds a share it cannot send safely. A set: an id named twice counts once. Ids are canonical lowercase UUIDs, and each id must be one of this request's target collectives in add; the server checks both rules, and the generated TypeScript validators do not check the second. Absent and an empty set mean no consent for any collective; never null. An automatic publish rule never carries this member. A local server older than this contract refuses a request that carries the member.",
             "items": {
               "$ref": "#/components/schemas/SchemaVillageUUID"
             },
@@ -15301,7 +15303,7 @@
           },
           "join_policy": {
             "$ref": "#/components/schemas/SchemaVillageCollectiveJoinPolicy",
-            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it."
+            "description": "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
           },
           "linked_github_org": {
             "anyOf": [
@@ -15329,7 +15331,7 @@
           },
           "review_policy": {
             "$ref": "#/components/schemas/SchemaVillageCollectiveReviewPolicy",
-            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it."
+            "description": "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it. Request members stay optional."
           },
           "role": {
             "$ref": "#/components/schemas/SchemaVillageCollectiveRole"

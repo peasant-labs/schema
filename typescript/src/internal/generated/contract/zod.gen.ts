@@ -6019,6 +6019,9 @@ export const zVillageUUID = z.uuid().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}
 
 export type VillageUUID = z.infer<typeof zVillageUUID>;
 
+/**
+ * An automatic publish rule never states public-read consent: neither the rule request nor the rule record carries a consent member.
+ */
 export const zAutoPublishRule = z.object({
     collectives: z.array(zVillageUUID),
     events: z.array(zAutoPublishEvent),

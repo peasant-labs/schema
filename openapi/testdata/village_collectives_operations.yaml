@@ -491,32 +491,32 @@ component_properties:
     property: public_read_confirmed_group_ids
     required: false
     nullable: false
-    description_anchors: [shown, accepted, Absent, no consent, set, group_ids, public_read_confirmed_v1, "public when the submission arrives", "with 400"]
+    description_anchors: ["was shown a notice", "the client's text that says anyone can read what is shared to a public collective", "and accepted it", "public_read_confirmed_v1", "public when the submission arrives", "a submission is one request that offers a transcript to a collective", "An automatic publish rule never carries this member", "A set: an id named twice counts once", "Absent and an empty set mean no consent", "canonical lowercase UUIDs", "one of this request's target collectives in group_ids", "the generated TypeScript validators do not check the second", "can refuse (400) a request that carries the member, also when it is an empty set"]
   - component: VillageBatchShareRequest
     property: public_read_confirmed
     required: false
     nullable: false
-    description_anchors: [shown, accepted, Absent, no consent, public_read_confirmed_v1, "public when the submission arrives", "with 400"]
+    description_anchors: ["was shown a notice", "the client's text that says anyone can read what is shared to a public collective", "and accepted it", "public_read_confirmed_v1", "public when the submission arrives", "a submission is one request that offers a transcript to a collective", "An automatic publish rule never carries this member", "Absent and false mean no consent", "can refuse (400) a request that carries the member, also when the value is false"]
   - component: VillageBatchShareSelectionRequest
     property: public_read_confirmed
     required: false
     nullable: false
-    description_anchors: [shown, accepted, Absent, no consent, public_read_confirmed_v1, "public when the submission arrives", "with 400"]
+    description_anchors: ["was shown a notice", "the client's text that says anyone can read what is shared to a public collective", "and accepted it", "public_read_confirmed_v1", "public when the submission arrives", "a submission is one request that offers a transcript to a collective", "An automatic publish rule never carries this member", "Absent and false mean no consent", "can refuse (400) a request that carries the member, also when the value is false"]
   - component: VillageTranscriptShare
     property: public_read_recorded
     required: false
     nullable: false
-    description_anchors: [Absent, did not say, "transcript's owner only", Absent is not false, "latest attempt of this transcript in this collective"]
+    description_anchors: ["Absent means the server did not say", "transcript's owner only", "Absent is not false", "latest attempt of this transcript in this collective", "an attempt is one submission of the transcript to the collective", "no statement arrived for this collective", "the collective was not public when the submission arrived"]
   - component: VillageCollective
     property: join_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
-    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
+    description_anchors: [replaces acceptance_mode, "Absent means an older server", "Request members stay optional"]
   - component: VillageCollective
     property: review_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
-    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
+    description_anchors: [replaces acceptance_mode, "Absent means an older server", "Request members stay optional"]
   - component: VillageCollective
     property: acceptance_mode
     required: true
@@ -526,12 +526,12 @@ component_properties:
     property: join_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
-    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
+    description_anchors: [replaces acceptance_mode, "Absent means an older server", "Request members stay optional"]
   - component: VillageCollectiveDetailRecord
     property: review_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
-    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
+    description_anchors: [replaces acceptance_mode, "Absent means an older server", "Request members stay optional"]
   - component: VillageCollectiveDetailRecord
     property: acceptance_mode
     required: true
@@ -541,12 +541,12 @@ component_properties:
     property: join_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
-    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
+    description_anchors: [replaces acceptance_mode, "Absent means an older server", "Request members stay optional"]
   - component: VillagePublicCollective
     property: review_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
-    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
+    description_anchors: [replaces acceptance_mode, "Absent means an older server", "Request members stay optional"]
   - component: VillagePublicCollective
     property: acceptance_mode
     required: true
@@ -556,12 +556,12 @@ component_properties:
     property: join_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
-    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
+    description_anchors: [replaces acceptance_mode, "Absent means an older server", "Request members stay optional"]
   - component: VillageUserCollective
     property: review_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
-    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
+    description_anchors: [replaces acceptance_mode, "Absent means an older server", "Request members stay optional"]
   - component: VillageUserCollective
     property: acceptance_mode
     required: true
@@ -571,12 +571,12 @@ component_properties:
     property: join_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
-    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
+    description_anchors: [replaces acceptance_mode, "Absent means an older server", "Request members stay optional"]
   - component: VillageVisibleCollective
     property: review_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
-    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
+    description_anchors: [replaces acceptance_mode, "Absent means an older server", "Request members stay optional"]
   - component: VillageVisibleCollective
     property: acceptance_mode
     required: true
@@ -586,12 +586,12 @@ component_properties:
     property: join_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
-    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
+    description_anchors: [replaces acceptance_mode, "Absent means an older server", "Request members stay optional"]
   - component: VillageEnrichedTranscriptShare
     property: review_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
-    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
+    description_anchors: [replaces acceptance_mode, "Absent means an older server", "Request members stay optional"]
   - component: VillageEnrichedTranscriptShare
     property: acceptance_mode
     required: true
@@ -601,12 +601,12 @@ component_properties:
     property: join_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
-    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
+    description_anchors: [replaces acceptance_mode, "Absent means an older server", "Request members stay optional"]
   - component: VillageInvitedCollective
     property: review_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
-    description_anchors: [replaces acceptance_mode, "Absent means an older server"]
+    description_anchors: [replaces acceptance_mode, "Absent means an older server", "Request members stay optional"]
   - component: VillageInvitedCollective
     property: acceptance_mode
     required: true
@@ -616,12 +616,12 @@ component_properties:
     property: join_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
-    description_anchors: [replaces acceptance_mode, "Optional."]
+    description_anchors: ["replaces acceptance_mode", "Optional.", "Send both join_policy and review_policy or neither", "a lone setting is refused (400)", "every pair outside the three legacy pairs maps to curated", "refused (400) and nothing is written", "the generated TypeScript validators do not"]
   - component: VillageCreateCollectiveRequest
     property: review_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
-    description_anchors: [replaces acceptance_mode, "Optional."]
+    description_anchors: ["replaces acceptance_mode", "Optional.", "Send both join_policy and review_policy or neither", "a lone setting is refused (400)", "every pair outside the three legacy pairs maps to curated", "refused (400) and nothing is written", "the generated TypeScript validators do not"]
   - component: VillageCreateCollectiveRequest
     property: acceptance_mode
     required: false
@@ -631,12 +631,12 @@ component_properties:
     property: join_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveJoinPolicy"
-    description_anchors: [replaces acceptance_mode, "Optional."]
+    description_anchors: ["replaces acceptance_mode", "Optional.", "Send both join_policy and review_policy or neither", "a lone setting is refused (400)", "every pair outside the three legacy pairs maps to curated", "refused (400) and nothing is written", "the generated TypeScript validators do not", "A client that changes one setting sends both, with the current value for the other"]
   - component: VillageUpdateCollectiveRequest
     property: review_policy
     required: false
     ref: "#/components/schemas/SchemaVillageCollectiveReviewPolicy"
-    description_anchors: [replaces acceptance_mode, "Optional."]
+    description_anchors: ["replaces acceptance_mode", "Optional.", "Send both join_policy and review_policy or neither", "a lone setting is refused (400)", "every pair outside the three legacy pairs maps to curated", "refused (400) and nothing is written", "the generated TypeScript validators do not", "A client that changes one setting sends both, with the current value for the other"]
   - component: VillageUpdateCollectiveRequest
     property: acceptance_mode
     required: false

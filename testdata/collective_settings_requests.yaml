@@ -1,79 +1,354 @@
-# The join and review settings on the collective create and update requests.
-# When a request sends acceptance_mode together with the join_policy and
-# review_policy pair, the two must agree under the legacy mapping; else the
-# server answers 400 and writes nothing. The served document cannot hold the
-# rule, so each disagreeing case is refused by the Go validator only.
+# The collective settings on the create and update requests, as one matrix
+# for each request type: acceptance_mode absent, valid or unknown, crossed
+# with the join and review pair none, join only, review only, both valid
+# (agreeing or disagreeing with acceptance_mode) or both with one unknown,
+# plus each legacy pair with its own acceptance_mode. An empty string counts
+# as absent. The served document holds the menus; the Go Validate also holds
+# both-or-neither and agreement, which the TypeScript validators do not, so
+# those cases are refused by semantics only. The pair agrees when the
+# acceptance_mode it maps to equals the one sent; every pair outside the three
+# legacy pairs maps to curated.
 required_names:
-  - create-settings-agree-valid
-  - create-settings-disagree-rejected
-  - create-non-legacy-pair-with-curated-valid
-  - create-pair-without-acceptance-mode-valid
-  - create-acceptance-mode-without-pair-valid
-  - update-settings-agree-valid
-  - update-settings-disagree-rejected
-  - update-non-legacy-pair-with-curated-valid
+  - create-mode-absent-pair-none
+  - create-mode-absent-pair-join-only
+  - create-mode-absent-pair-review-only
+  - create-mode-absent-pair-both-valid
+  - create-mode-absent-pair-both-one-unknown
+  - create-mode-valid-pair-none
+  - create-mode-valid-pair-join-only
+  - create-mode-valid-pair-review-only
+  - create-mode-valid-pair-both-valid-agree
+  - create-mode-valid-pair-both-valid-disagree
+  - create-mode-valid-pair-both-one-unknown
+  - create-mode-unknown-pair-none
+  - create-mode-unknown-pair-join-only
+  - create-mode-unknown-pair-review-only
+  - create-mode-unknown-pair-both-valid
+  - create-mode-unknown-pair-both-one-unknown
+  - create-legacy-open-agrees
+  - create-legacy-verified-only-agrees
+  - create-legacy-curated-agrees
+  - update-mode-absent-pair-none
+  - update-mode-absent-pair-join-only
+  - update-mode-absent-pair-review-only
+  - update-mode-absent-pair-both-valid
+  - update-mode-absent-pair-both-one-unknown
+  - update-mode-valid-pair-none
+  - update-mode-valid-pair-join-only
+  - update-mode-valid-pair-review-only
+  - update-mode-valid-pair-both-valid-agree
+  - update-mode-valid-pair-both-valid-disagree
+  - update-mode-valid-pair-both-one-unknown
+  - update-mode-unknown-pair-none
+  - update-mode-unknown-pair-join-only
+  - update-mode-unknown-pair-review-only
+  - update-mode-unknown-pair-both-valid
+  - update-mode-unknown-pair-both-one-unknown
+  - update-legacy-open-agrees
+  - update-legacy-verified-only-agrees
+  - update-legacy-curated-agrees
 cases:
-  - name: create-settings-agree-valid
+  - name: create-mode-absent-pair-none
     input:
       schema: VillageCreateCollectiveRequest
-      payload: {name: Acme, acceptance_mode: verified_only, join_policy: org_members, review_policy: auto_accept}
+      payload: {name: Acme}
     expected: {valid: true}
     classification: must-pass
-    provenance: {source: requirement, ref: "acceptance_mode that agrees with the pair is accepted"}
-    mutation: {description: "acceptance_mode that agrees with the pair is accepted"}
-  - name: create-settings-disagree-rejected
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-mode-absent-pair-none"}
+  - name: create-mode-absent-pair-join-only
     input:
       schema: VillageCreateCollectiveRequest
-      payload: {name: Acme, acceptance_mode: open, join_policy: invite_only, review_policy: approval_required}
-    expected: {valid: false, rejected_by: semantics, error_contains: "disagrees with join_policy"}
+      payload: {name: Acme, join_policy: org_members}
+    expected: {valid: false, rejected_by: semantics, error_contains: "must be sent together"}
     classification: must-fail
-    provenance: {source: requirement, ref: "a disagreeing acceptance_mode is refused and nothing is written"}
-    mutation: {description: "a disagreeing acceptance_mode is refused and nothing is written"}
-  - name: create-non-legacy-pair-with-curated-valid
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-mode-absent-pair-join-only"}
+  - name: create-mode-absent-pair-review-only
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, review_policy: approval_required}
+    expected: {valid: false, rejected_by: semantics, error_contains: "must be sent together"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-mode-absent-pair-review-only"}
+  - name: create-mode-absent-pair-both-valid
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, join_policy: org_members, review_policy: approval_required}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-mode-absent-pair-both-valid"}
+  - name: create-mode-absent-pair-both-one-unknown
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, join_policy: org_members, review_policy: Auto_accept}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: "review_policy \"Auto_accept\" is outside", error_contains: "review_policy"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-mode-absent-pair-both-one-unknown"}
+  - name: create-mode-valid-pair-none
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: curated}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-mode-valid-pair-none"}
+  - name: create-mode-valid-pair-join-only
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: curated, join_policy: org_members}
+    expected: {valid: false, rejected_by: semantics, error_contains: "must be sent together"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-mode-valid-pair-join-only"}
+  - name: create-mode-valid-pair-review-only
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: curated, review_policy: approval_required}
+    expected: {valid: false, rejected_by: semantics, error_contains: "must be sent together"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-mode-valid-pair-review-only"}
+  - name: create-mode-valid-pair-both-valid-agree
     input:
       schema: VillageCreateCollectiveRequest
       payload: {name: Acme, acceptance_mode: curated, join_policy: org_members, review_policy: approval_required}
     expected: {valid: true}
     classification: must-pass
-    provenance: {source: requirement, ref: "a pair outside the legacy pairs maps to curated"}
-    mutation: {description: "a pair outside the legacy pairs maps to curated"}
-  - name: create-pair-without-acceptance-mode-valid
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-mode-valid-pair-both-valid-agree"}
+  - name: create-mode-valid-pair-both-valid-disagree
     input:
       schema: VillageCreateCollectiveRequest
-      payload: {name: Acme, join_policy: public, review_policy: approval_required}
-    expected: {valid: true}
-    classification: must-pass
-    provenance: {source: requirement, ref: "the pair alone is accepted"}
-    mutation: {description: "the pair alone is accepted"}
-  - name: create-acceptance-mode-without-pair-valid
+      payload: {name: Acme, acceptance_mode: open, join_policy: org_members, review_policy: approval_required}
+    expected: {valid: false, rejected_by: semantics, error_contains: "disagrees with join_policy"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-mode-valid-pair-both-valid-disagree"}
+  - name: create-mode-valid-pair-both-one-unknown
     input:
       schema: VillageCreateCollectiveRequest
-      payload: {name: Acme, acceptance_mode: open}
+      payload: {name: Acme, acceptance_mode: curated, join_policy: org_members, review_policy: Auto_accept}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: "review_policy \"Auto_accept\" is outside", error_contains: "review_policy"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-mode-valid-pair-both-one-unknown"}
+  - name: create-mode-unknown-pair-none
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: everyone}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: "acceptance_mode \"everyone\" is outside", error_contains: "acceptance_mode"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-mode-unknown-pair-none"}
+  - name: create-mode-unknown-pair-join-only
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: everyone, join_policy: org_members}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: "acceptance_mode \"everyone\" is outside", error_contains: "acceptance_mode"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-mode-unknown-pair-join-only"}
+  - name: create-mode-unknown-pair-review-only
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: everyone, review_policy: approval_required}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: "acceptance_mode \"everyone\" is outside", error_contains: "acceptance_mode"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-mode-unknown-pair-review-only"}
+  - name: create-mode-unknown-pair-both-valid
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: everyone, join_policy: org_members, review_policy: approval_required}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: "acceptance_mode \"everyone\" is outside", error_contains: "acceptance_mode"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-mode-unknown-pair-both-valid"}
+  - name: create-mode-unknown-pair-both-one-unknown
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: everyone, join_policy: org_members, review_policy: Auto_accept}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: "acceptance_mode \"everyone\" is outside", error_contains: "acceptance_mode"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-mode-unknown-pair-both-one-unknown"}
+  - name: create-legacy-open-agrees
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: open, join_policy: public, review_policy: auto_accept}
     expected: {valid: true}
     classification: must-pass
-    provenance: {source: requirement, ref: "an old client sends acceptance_mode alone"}
-    mutation: {description: "an old client sends acceptance_mode alone"}
-  - name: update-settings-agree-valid
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-legacy-open-agrees"}
+  - name: create-legacy-verified-only-agrees
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: verified_only, join_policy: org_members, review_policy: auto_accept}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-legacy-verified-only-agrees"}
+  - name: create-legacy-curated-agrees
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: curated, join_policy: invite_only, review_policy: approval_required}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "create-legacy-curated-agrees"}
+  - name: update-mode-absent-pair-none
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-mode-absent-pair-none"}
+  - name: update-mode-absent-pair-join-only
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, join_policy: org_members}
+    expected: {valid: false, rejected_by: semantics, error_contains: "must be sent together"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-mode-absent-pair-join-only"}
+  - name: update-mode-absent-pair-review-only
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, review_policy: approval_required}
+    expected: {valid: false, rejected_by: semantics, error_contains: "must be sent together"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-mode-absent-pair-review-only"}
+  - name: update-mode-absent-pair-both-valid
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, join_policy: org_members, review_policy: approval_required}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-mode-absent-pair-both-valid"}
+  - name: update-mode-absent-pair-both-one-unknown
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, join_policy: org_members, review_policy: Auto_accept}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: "review_policy \"Auto_accept\" is outside", error_contains: "review_policy"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-mode-absent-pair-both-one-unknown"}
+  - name: update-mode-valid-pair-none
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: curated}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-mode-valid-pair-none"}
+  - name: update-mode-valid-pair-join-only
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: curated, join_policy: org_members}
+    expected: {valid: false, rejected_by: semantics, error_contains: "must be sent together"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-mode-valid-pair-join-only"}
+  - name: update-mode-valid-pair-review-only
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: curated, review_policy: approval_required}
+    expected: {valid: false, rejected_by: semantics, error_contains: "must be sent together"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-mode-valid-pair-review-only"}
+  - name: update-mode-valid-pair-both-valid-agree
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: curated, join_policy: org_members, review_policy: approval_required}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-mode-valid-pair-both-valid-agree"}
+  - name: update-mode-valid-pair-both-valid-disagree
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: open, join_policy: org_members, review_policy: approval_required}
+    expected: {valid: false, rejected_by: semantics, error_contains: "disagrees with join_policy"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-mode-valid-pair-both-valid-disagree"}
+  - name: update-mode-valid-pair-both-one-unknown
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: curated, join_policy: org_members, review_policy: Auto_accept}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: "review_policy \"Auto_accept\" is outside", error_contains: "review_policy"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-mode-valid-pair-both-one-unknown"}
+  - name: update-mode-unknown-pair-none
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: everyone}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: "acceptance_mode \"everyone\" is outside", error_contains: "acceptance_mode"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-mode-unknown-pair-none"}
+  - name: update-mode-unknown-pair-join-only
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: everyone, join_policy: org_members}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: "acceptance_mode \"everyone\" is outside", error_contains: "acceptance_mode"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-mode-unknown-pair-join-only"}
+  - name: update-mode-unknown-pair-review-only
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: everyone, review_policy: approval_required}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: "acceptance_mode \"everyone\" is outside", error_contains: "acceptance_mode"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-mode-unknown-pair-review-only"}
+  - name: update-mode-unknown-pair-both-valid
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: everyone, join_policy: org_members, review_policy: approval_required}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: "acceptance_mode \"everyone\" is outside", error_contains: "acceptance_mode"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-mode-unknown-pair-both-valid"}
+  - name: update-mode-unknown-pair-both-one-unknown
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: everyone, join_policy: org_members, review_policy: Auto_accept}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: "acceptance_mode \"everyone\" is outside", error_contains: "acceptance_mode"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-mode-unknown-pair-both-one-unknown"}
+  - name: update-legacy-open-agrees
     input:
       schema: VillageUpdateCollectiveRequest
       payload: {name: Acme, acceptance_mode: open, join_policy: public, review_policy: auto_accept}
     expected: {valid: true}
     classification: must-pass
-    provenance: {source: requirement, ref: "acceptance_mode that agrees with the pair is accepted"}
-    mutation: {description: "acceptance_mode that agrees with the pair is accepted"}
-  - name: update-settings-disagree-rejected
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-legacy-open-agrees"}
+  - name: update-legacy-verified-only-agrees
     input:
       schema: VillageUpdateCollectiveRequest
-      payload: {name: Acme, acceptance_mode: verified_only, join_policy: public, review_policy: auto_accept}
-    expected: {valid: false, rejected_by: semantics, error_contains: "disagrees with join_policy"}
-    classification: must-fail
-    provenance: {source: requirement, ref: "a disagreeing acceptance_mode is refused and nothing is written"}
-    mutation: {description: "a disagreeing acceptance_mode is refused and nothing is written"}
-  - name: update-non-legacy-pair-with-curated-valid
-    input:
-      schema: VillageUpdateCollectiveRequest
-      payload: {name: Acme, acceptance_mode: curated, join_policy: public, review_policy: approval_required}
+      payload: {name: Acme, acceptance_mode: verified_only, join_policy: org_members, review_policy: auto_accept}
     expected: {valid: true}
     classification: must-pass
-    provenance: {source: requirement, ref: "a pair outside the legacy pairs maps to curated"}
-    mutation: {description: "a pair outside the legacy pairs maps to curated"}
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-legacy-verified-only-agrees"}
+  - name: update-legacy-curated-agrees
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: curated, join_policy: invite_only, review_policy: approval_required}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "collective settings on create and update"}
+    mutation: {description: "update-legacy-curated-agrees"}

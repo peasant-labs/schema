@@ -1090,6 +1090,7 @@ export interface components {
         SchemaAutoPublishInstallRequest: Schema.AutoPublishInstallRequest;
         SchemaAutoPublishRemovalResponse: Schema.AutoPublishRemovalResponse;
         SchemaAutoPublishRepository: Schema.AutoPublishRepository;
+        /** @description An automatic publish rule never states public-read consent: neither the rule request nor the rule record carries a consent member. */
         SchemaAutoPublishRule: Schema.AutoPublishRule;
         /**
          * Auto Publish Rule Kind
@@ -1099,6 +1100,7 @@ export interface components {
          * @enum {string}
          */
         SchemaAutoPublishRuleKind: Schema.AutoPublishRuleKind;
+        /** @description An automatic publish rule never states public-read consent: neither the rule request nor the rule record carries a consent member. */
         SchemaAutoPublishRuleRequest: Schema.AutoPublishRuleRequest;
         /**
          * Change Binding
@@ -4329,7 +4331,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description An automatic publish rule never states public-read consent: neither the rule request nor the rule record carries a consent member. */
             200: {
                 headers: {
                     [name: string]: unknown;

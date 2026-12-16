@@ -460,6 +460,7 @@ func (AutoPublishRuleRequest) PrepareJSONSchema(s *jsonschema.Schema) error {
 	patternPresent.WithAnyOf(kindPresent.ToSchemaOrBool(), matchPresent.ToSchemaOrBool())
 	session.WithNot(patternPresent.ToSchemaOrBool())
 	s.WithOneOf(pattern.ToSchemaOrBool(), session.ToSchemaOrBool())
+	s.WithDescription(autoPublishRuleConsentDescription)
 	return nil
 }
 
@@ -523,6 +524,12 @@ type AutoPublishRule struct {
 	Events       []AutoPublishEvent      `json:"events" nullable:"false"`
 	Collectives  []VillageUUID           `json:"collectives" nullable:"false"`
 	Repositories []AutoPublishRepository `json:"repositories" nullable:"false"`
+}
+
+// PrepareJSONSchema states that a rule never carries public-read consent.
+func (AutoPublishRule) PrepareJSONSchema(s *jsonschema.Schema) error {
+	s.WithDescription(autoPublishRuleConsentDescription)
+	return nil
 }
 
 // Validate checks the rule, each repository, and that every repository
