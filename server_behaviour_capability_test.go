@@ -59,11 +59,12 @@ func TestServerBehaviourCapabilities(t *testing.T) {
 	if err := decoder.Decode(&f); err != nil {
 		t.Fatalf("decode the embedded server behaviour fixture: %v", err)
 	}
-	names := map[string]bool{}
+	names := make([]string, 0, len(f.Cases))
 	for _, c := range f.Cases {
-		names[c.Name] = true
+		names = append(names, c.Name)
 	}
-	requireNames(t, "server behaviour capability cases", f.RequiredNames, names)
+	// requireExactNames also refuses a case name that repeats.
+	requireExactNames(t, f.RequiredNames, names)
 	for _, c := range f.Cases {
 		t.Run(c.Name, func(t *testing.T) {
 			var got []string
@@ -96,6 +97,15 @@ func TestServerBehaviourCapabilities(t *testing.T) {
 				var list []schema.ContentCapability
 				list, err = schema.CapabilityAdvertisement(contentTokens(c.Input.Content), behaviour)
 				got = tokenStrings(list)
+				if err == nil {
+					if verr := schema.ValidateCapabilityAdvertisements(list); verr != nil {
+						t.Fatalf("a built list fails ValidateCapabilityAdvertisements: %v", verr)
+					}
+				}
+			case "validate":
+				err = schema.ValidateCapabilityAdvertisements(contentTokens(c.Input.Advertised))
+			case "content_validate":
+				err = schema.ValidateContentCapabilityAdvertisements(contentTokens(c.Input.Advertised))
 			default:
 				t.Fatalf("case names unknown op %q", c.Op)
 			}

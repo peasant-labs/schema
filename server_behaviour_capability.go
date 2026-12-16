@@ -31,10 +31,12 @@ var AllServerBehaviourCapabilities = []ServerBehaviourCapability{
 	ServerBehaviourCapabilityPublicReadConfirmedV1,
 }
 
+// IsValid reports whether c is a member of AllServerBehaviourCapabilities.
 func (c ServerBehaviourCapability) IsValid() bool {
 	return slices.Contains(AllServerBehaviourCapabilities, c)
 }
 
+// String returns the wire token.
 func (c ServerBehaviourCapability) String() string { return string(c) }
 
 // NewServerBehaviourCapability parses one token and refuses a value outside
@@ -76,8 +78,8 @@ func KnownServerBehaviourCapabilities(advertised []ContentCapability) []ServerBe
 //
 // A server must not pass the merged list to
 // ValidateContentCapabilityAdvertisements, which refuses every token outside
-// the content set; a server that advertises a behaviour token checks its built
-// list against both sets instead.
+// the content set; it checks the list it serves with
+// ValidateCapabilityAdvertisements instead.
 func CapabilityAdvertisement(content []ContentCapability, behaviour []ServerBehaviourCapability) ([]ContentCapability, error) {
 	list := make([]ContentCapability, 0, len(content)+len(behaviour))
 	for i, token := range content {
@@ -94,4 +96,21 @@ func CapabilityAdvertisement(content []ContentCapability, behaviour []ServerBeha
 	}
 	slices.Sort(list)
 	return slices.Compact(list), nil
+}
+
+// ValidateCapabilityAdvertisements validates the contentCapabilities list a
+// server serves when the list may carry tokens of both sets. Each token must
+// be a member of AllContentCapabilities or AllServerBehaviourCapabilities,
+// and the list must be strictly ascending, so unique and sorted. An empty
+// list is valid. CapabilityAdvertisement builds a list that passes.
+func ValidateCapabilityAdvertisements(advertised []ContentCapability) error {
+	for i, token := range advertised {
+		if !token.IsValid() && !ServerBehaviourCapability(token).IsValid() {
+			return fmt.Errorf("capability advertisement validation failed at schema.ValidateCapabilityAdvertisements while checking item %d: %q is in neither AllContentCapabilities %v nor AllServerBehaviourCapabilities %v; clients cannot rely on its semantics; remove it or add it to one set before advertising it", i, token, AllContentCapabilities, AllServerBehaviourCapabilities)
+		}
+		if i > 0 && advertised[i-1] >= token {
+			return fmt.Errorf("capability advertisement validation failed at schema.ValidateCapabilityAdvertisements while checking item %d: %q follows %q, so the list is duplicated or not in lexicographic order and server output is nondeterministic; build the list with CapabilityAdvertisement", i, token, advertised[i-1])
+		}
+	}
+	return nil
 }

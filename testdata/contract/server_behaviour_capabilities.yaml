@@ -9,7 +9,14 @@
 #   construct           NewServerBehaviourCapability(input.raw)
 #   behaviour_reader    KnownServerBehaviourCapabilities(input.advertised)
 #   content_reader      KnownContentCapabilities(input.advertised)
-#   advertise           CapabilityAdvertisement(input.content, input.behaviour)
+#   advertise           CapabilityAdvertisement(input.content, input.behaviour);
+#                       a built list must also pass ValidateCapabilityAdvertisements
+#   validate            ValidateCapabilityAdvertisements(input.advertised)
+#   content_validate    ValidateContentCapabilityAdvertisements(input.advertised)
+#
+# KnownServerBehaviourCapabilities sorts its result, but the behaviour set has
+# one token, so no case can fail for a missing sort; add one when a second
+# behaviour token exists.
 required_names:
   - behaviour-set-is-exact
   - sets-share-no-token
@@ -25,6 +32,13 @@ required_names:
   - advertisement-collapses-duplicates
   - advertisement-refuses-a-content-token-outside-its-set
   - advertisement-refuses-a-behaviour-token-outside-its-set
+  - advertisement-of-nothing-is-empty
+  - validation-accepts-both-sets-in-order
+  - validation-accepts-an-empty-list
+  - validation-refuses-an-unknown-token
+  - validation-refuses-an-unsorted-list
+  - validation-refuses-a-duplicate
+  - content-validation-refuses-the-merged-list
 cases:
   - name: behaviour-set-is-exact
     op: inventory
@@ -80,3 +94,31 @@ cases:
     op: advertise
     input: {content: [], behaviour: [observed_model_v1]}
     expected: {valid: false, error_contains: "behaviour token"}
+  - name: advertisement-of-nothing-is-empty
+    op: advertise
+    input: {content: [], behaviour: []}
+    expected: {valid: true, tokens: []}
+  - name: validation-accepts-both-sets-in-order
+    op: validate
+    input: {advertised: [content_parts_v1, public_read_confirmed_v1, tool_namespace_v1]}
+    expected: {valid: true}
+  - name: validation-accepts-an-empty-list
+    op: validate
+    input: {advertised: []}
+    expected: {valid: true}
+  - name: validation-refuses-an-unknown-token
+    op: validate
+    input: {advertised: [content_parts_v1, future_behaviour_v9]}
+    expected: {valid: false, error_contains: "\"future_behaviour_v9\" is in neither"}
+  - name: validation-refuses-an-unsorted-list
+    op: validate
+    input: {advertised: [tool_namespace_v1, public_read_confirmed_v1]}
+    expected: {valid: false, error_contains: "not in lexicographic order"}
+  - name: validation-refuses-a-duplicate
+    op: validate
+    input: {advertised: [public_read_confirmed_v1, public_read_confirmed_v1]}
+    expected: {valid: false, error_contains: "duplicated"}
+  - name: content-validation-refuses-the-merged-list
+    op: content_validate
+    input: {advertised: [content_parts_v1, public_read_confirmed_v1]}
+    expected: {valid: false, error_contains: "public_read_confirmed_v1"}
