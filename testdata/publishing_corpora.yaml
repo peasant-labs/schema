@@ -8,6 +8,7 @@ corpora:
   - testdata/local-api/publications.yaml
   - testdata/local-api/sync_push.yaml
   - testdata/public_read_consent.yaml
+  - testdata/collective_settings_requests.yaml
   - testdata/local-api/village_collectives.yaml
   - testdata/local-api/sync_auth.yaml
   - testdata/local-api/settings.yaml

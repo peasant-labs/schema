@@ -68,6 +68,40 @@ const (
 	villageCollectiveAcceptanceModeDescription      = "Deprecated: use join_policy and review_policy instead. This field stays for readers that predate them. The three legacy pairs map one to one: open is join_policy public with review_policy auto_accept; verified_only is join_policy org_members with review_policy auto_accept; curated is join_policy invite_only with review_policy approval_required. Any other pair of join_policy and review_policy reads as curated. The value set of this field does not change."
 	villageCollectiveJoinPolicyRecordDescription    = "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it."
 	villageCollectiveReviewPolicyRecordDescription  = "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. Absent means an older server: read acceptance_mode through the legacy mapping. A later release may make this field required on records once every server in service sends it."
-	villageCollectiveJoinPolicyRequestDescription   = "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Optional. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string."
-	villageCollectiveReviewPolicyRequestDescription = "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Optional. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string."
+	villageCollectiveJoinPolicyRequestDescription   = "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Optional. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. When acceptance_mode is also sent and disagrees with the pair under the legacy mapping, the server answers 400 and writes nothing."
+	villageCollectiveJoinPolicyUpdateDescription    = "Who may join the collective by their own act. With review_policy it replaces acceptance_mode. Optional. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. A client that changes one setting sends both, with the current value for the other. When acceptance_mode is also sent and disagrees with the pair under the legacy mapping, the server answers 400 and writes nothing."
+	villageCollectiveReviewPolicyUpdateDescription  = "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Optional. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. A client that changes one setting sends both, with the current value for the other. When acceptance_mode is also sent and disagrees with the pair under the legacy mapping, the server answers 400 and writes nothing."
+	villageCollectiveReviewPolicyRequestDescription = "Whether a new session contributed to the collective waits for an owner's approval. With join_policy it replaces acceptance_mode. Optional. Send both join_policy and review_policy or neither; omit the field instead of sending an empty string. When acceptance_mode is also sent and disagrees with the pair under the legacy mapping, the server answers 400 and writes nothing."
 )
+
+// validateCollectiveSettingsAgree refuses a request that sends acceptance_mode
+// together with a join_policy and review_policy pair that maps to another
+// legacy value. The server answers such a request with 400 and writes nothing.
+func validateCollectiveSettingsAgree(at string, mode VillageCollectiveAcceptanceMode, join VillageCollectiveJoinPolicy, review VillageCollectiveReviewPolicy) error {
+	if mode == "" || join == "" || review == "" {
+		return nil
+	}
+	if _, _, err := VillageCollectivePoliciesForAcceptanceMode(mode); err != nil {
+		return fmt.Errorf("collective settings validation failed at %s: acceptance_mode: %w", at, err)
+	}
+	legacy, err := VillageCollectiveAcceptanceModeForPolicies(join, review)
+	if err != nil {
+		return fmt.Errorf("collective settings validation failed at %s: %w", at, err)
+	}
+	if legacy != mode {
+		return fmt.Errorf("collective settings validation failed at %s: acceptance_mode %q disagrees with join_policy %q and review_policy %q, which map to %q; the server cannot tell which setting the client means and writes nothing; send acceptance_mode %q, or omit acceptance_mode", at, mode, join, review, legacy, legacy)
+	}
+	return nil
+}
+
+// Validate refuses acceptance_mode that disagrees with the join and review
+// pair under the legacy mapping. Each part alone is accepted.
+func (r VillageCreateCollectiveRequest) Validate() error {
+	return validateCollectiveSettingsAgree("schema.VillageCreateCollectiveRequest.Validate", r.AcceptanceMode, r.JoinPolicy, r.ReviewPolicy)
+}
+
+// Validate refuses acceptance_mode that disagrees with the join and review
+// pair under the legacy mapping. Each part alone is accepted.
+func (r VillageUpdateCollectiveRequest) Validate() error {
+	return validateCollectiveSettingsAgree("schema.VillageUpdateCollectiveRequest.Validate", r.AcceptanceMode, r.JoinPolicy, r.ReviewPolicy)
+}

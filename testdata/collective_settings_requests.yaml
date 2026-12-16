@@ -1,0 +1,79 @@
+# The join and review settings on the collective create and update requests.
+# When a request sends acceptance_mode together with the join_policy and
+# review_policy pair, the two must agree under the legacy mapping; else the
+# server answers 400 and writes nothing. The served document cannot hold the
+# rule, so each disagreeing case is refused by the Go validator only.
+required_names:
+  - create-settings-agree-valid
+  - create-settings-disagree-rejected
+  - create-non-legacy-pair-with-curated-valid
+  - create-pair-without-acceptance-mode-valid
+  - create-acceptance-mode-without-pair-valid
+  - update-settings-agree-valid
+  - update-settings-disagree-rejected
+  - update-non-legacy-pair-with-curated-valid
+cases:
+  - name: create-settings-agree-valid
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: verified_only, join_policy: org_members, review_policy: auto_accept}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "acceptance_mode that agrees with the pair is accepted"}
+    mutation: {description: "acceptance_mode that agrees with the pair is accepted"}
+  - name: create-settings-disagree-rejected
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: open, join_policy: invite_only, review_policy: approval_required}
+    expected: {valid: false, rejected_by: semantics, error_contains: "disagrees with join_policy"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "a disagreeing acceptance_mode is refused and nothing is written"}
+    mutation: {description: "a disagreeing acceptance_mode is refused and nothing is written"}
+  - name: create-non-legacy-pair-with-curated-valid
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: curated, join_policy: org_members, review_policy: approval_required}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "a pair outside the legacy pairs maps to curated"}
+    mutation: {description: "a pair outside the legacy pairs maps to curated"}
+  - name: create-pair-without-acceptance-mode-valid
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, join_policy: public, review_policy: approval_required}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "the pair alone is accepted"}
+    mutation: {description: "the pair alone is accepted"}
+  - name: create-acceptance-mode-without-pair-valid
+    input:
+      schema: VillageCreateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: open}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "an old client sends acceptance_mode alone"}
+    mutation: {description: "an old client sends acceptance_mode alone"}
+  - name: update-settings-agree-valid
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: open, join_policy: public, review_policy: auto_accept}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "acceptance_mode that agrees with the pair is accepted"}
+    mutation: {description: "acceptance_mode that agrees with the pair is accepted"}
+  - name: update-settings-disagree-rejected
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: verified_only, join_policy: public, review_policy: auto_accept}
+    expected: {valid: false, rejected_by: semantics, error_contains: "disagrees with join_policy"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "a disagreeing acceptance_mode is refused and nothing is written"}
+    mutation: {description: "a disagreeing acceptance_mode is refused and nothing is written"}
+  - name: update-non-legacy-pair-with-curated-valid
+    input:
+      schema: VillageUpdateCollectiveRequest
+      payload: {name: Acme, acceptance_mode: curated, join_policy: public, review_policy: approval_required}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "a pair outside the legacy pairs maps to curated"}
+    mutation: {description: "a pair outside the legacy pairs maps to curated"}

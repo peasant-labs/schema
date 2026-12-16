@@ -1,0 +1,35 @@
+# Description anchors for the public-read consent text that the Village
+# collectives fixture cannot reach: the Local push member and operation, the
+# version operation, and the content-capability token description. Each anchor
+# is a phrase the description must contain, so a lost rule turns a case red.
+#
+# document: local (the Local API), village (the Village API) or types (the
+# Types catalog). kind: property (component + property), component (component
+# description) or operation (operation_id).
+required_names:
+  - local-push-member-states-its-rules
+  - local-push-operation-names-the-member
+  - version-operation-names-the-behaviour-set
+  - content-capability-names-the-behaviour-set
+cases:
+  - name: local-push-member-states-its-rules
+    document: local
+    kind: property
+    component: SchemaSyncPushCollectives
+    property: publicReadConfirmed
+    anchors: [shown, accepted, "Each id must be in add", "no consent", "never null", "public when the submission arrives", public_read_confirmed_v1, "with 400"]
+  - name: local-push-operation-names-the-member
+    document: local
+    kind: operation
+    operation_id: pushSyncSessions
+    anchors: [collectives.publicReadConfirmed, "shown and accepted", "states no consent for any other collective"]
+  - name: version-operation-names-the-behaviour-set
+    document: village
+    kind: operation
+    operation_id: getSchemaVersion
+    anchors: ["server behaviour set", public_read_confirmed_v1, "no payload requires it"]
+  - name: content-capability-names-the-behaviour-set
+    document: types
+    kind: component
+    component: ContentCapability
+    anchors: ["server behaviour tokens", ServerBehaviourCapability, "no payload requires"]

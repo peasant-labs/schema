@@ -97,6 +97,8 @@ var boundaryDecoders = map[string]func([]byte) (any, error){
 	"VillageBatchShareRequest":                 decodeOnly[schema.VillageBatchShareRequest],
 	"VillageBatchShareSelectionRequest":        decodeOnly[schema.VillageBatchShareSelectionRequest],
 	"VillageTranscriptShare":                   decodeOnly[schema.VillageTranscriptShare],
+	"VillageCreateCollectiveRequest":           decodeValidated[schema.VillageCreateCollectiveRequest],
+	"VillageUpdateCollectiveRequest":           decodeValidated[schema.VillageUpdateCollectiveRequest],
 	"SyncPushResponse":                         decodeValidated[schema.SyncPushResponse],
 	"LocalVillageCollectivesResponse":          decodeValidated[schema.LocalVillageCollectivesResponse],
 	"SyncAuthResponse":                         decodeValidated[schema.SyncAuthResponse],

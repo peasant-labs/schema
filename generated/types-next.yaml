@@ -9624,7 +9624,11 @@ components:
             a notice that anyone can read what is shared to a public collective, and
             accepted it. A set: an id named twice counts once. Each id must be in
             add; the server refuses another id. Absent and an empty set mean no consent
-            for any collective; never null.'
+            for any collective; never null. The Village server records consent only
+            for a collective that is public when the submission arrives. Send this
+            member only when the Village server advertises public_read_confirmed_v1:
+            a Village server without it refuses a request that carries the member
+            with 400, also when the value is an empty set.'
           items:
             $ref: '#/components/schemas/VillageUUID'
           type: array
@@ -11473,12 +11477,14 @@ components:
         project_hash:
           $ref: '#/components/schemas/ProjectHash'
         public_read_confirmed:
-          description: The contributor was shown a notice that anyone can read what
+          description: 'The contributor was shown a notice that anyone can read what
             is shared to a public collective, and accepted it, for the collective
             in the path. Send true only to state that consent. Absent and false mean
             no consent; never null. A server that advertises public_read_confirmed_v1
             records consent only when the collective is public when the submission
-            arrives.
+            arrives. Send this member only to a server that advertises public_read_confirmed_v1:
+            a server without it refuses a request that carries the member with 400,
+            also when the value is false or an empty set.'
           type: boolean
         transcript_ids:
           items:
@@ -11522,12 +11528,14 @@ components:
           description: The project of the selected roots. Helpers may belong to other
             projects and are not checked against it.
         public_read_confirmed:
-          description: The contributor was shown a notice that anyone can read what
+          description: 'The contributor was shown a notice that anyone can read what
             is shared to a public collective, and accepted it, for the collective
             in the path. Send true only to state that consent. Absent and false mean
             no consent; never null. A server that advertises public_read_confirmed_v1
             records consent only when the collective is public when the submission
-            arrives.
+            arrives. Send this member only to a server that advertises public_read_confirmed_v1:
+            a server without it refuses a request that carries the member with 400,
+            also when the value is false or an empty set.'
           type: boolean
         transcript_ids:
           description: Exactly the sessions to offer, roots and helpers alike, at
@@ -12976,7 +12984,9 @@ components:
           $ref: '#/components/schemas/VillageCollectiveJoinPolicy'
           description: Who may join the collective by their own act. With review_policy
             it replaces acceptance_mode. Optional. Send both join_policy and review_policy
-            or neither; omit the field instead of sending an empty string.
+            or neither; omit the field instead of sending an empty string. When acceptance_mode
+            is also sent and disagrees with the pair under the legacy mapping, the
+            server answers 400 and writes nothing.
         linked_github_org:
           anyOf:
           - type:
@@ -12990,7 +13000,9 @@ components:
           description: Whether a new session contributed to the collective waits for
             an owner's approval. With join_policy it replaces acceptance_mode. Optional.
             Send both join_policy and review_policy or neither; omit the field instead
-            of sending an empty string.
+            of sending an empty string. When acceptance_mode is also sent and disagrees
+            with the pair under the legacy mapping, the server answers 400 and writes
+            nothing.
       required:
       - name
       type: object
@@ -14276,7 +14288,9 @@ components:
             in group_ids; the server refuses another id. Absent and an empty set mean
             no consent for any collective; never null. A server that advertises public_read_confirmed_v1
             records consent only for a collective that is public when the submission
-            arrives.'
+            arrives. Send this member only to a server that advertises public_read_confirmed_v1:
+            a server without it refuses a request that carries the member with 400,
+            also when the value is false or an empty set.'
           items:
             $ref: '#/components/schemas/VillageUUID'
           type: array
@@ -15104,12 +15118,12 @@ components:
           type: string
         public_read_recorded:
           description: 'The server''s record for the current submission of this transcript
-            to this collective: true when it was recorded with the contributor''s
-            confirmation that anyone may read it, false when it was recorded without
-            it. Sent to the transcript''s owner only. Absent means the server did
-            not say: it is older than this member, or the viewer is not the owner.
-            Absent is not false. It does not say that anyone can read the transcript
-            now.'
+            to this collective (the latest attempt of this transcript in this collective):
+            true when it was recorded with the contributor''s confirmation that anyone
+            may read it, false when it was recorded without it. Sent to the transcript''s
+            owner only. Absent means the server did not say: it is older than this
+            member, or the viewer is not the owner. Absent is not false. It does not
+            say that anyone can read the transcript now.'
           type: boolean
         shared_at:
           format: date-time
@@ -15165,7 +15179,10 @@ components:
           $ref: '#/components/schemas/VillageCollectiveJoinPolicy'
           description: Who may join the collective by their own act. With review_policy
             it replaces acceptance_mode. Optional. Send both join_policy and review_policy
-            or neither; omit the field instead of sending an empty string.
+            or neither; omit the field instead of sending an empty string. A client
+            that changes one setting sends both, with the current value for the other.
+            When acceptance_mode is also sent and disagrees with the pair under the
+            legacy mapping, the server answers 400 and writes nothing.
         linked_github_org:
           anyOf:
           - type:
@@ -15187,7 +15204,10 @@ components:
           description: Whether a new session contributed to the collective waits for
             an owner's approval. With join_policy it replaces acceptance_mode. Optional.
             Send both join_policy and review_policy or neither; omit the field instead
-            of sending an empty string.
+            of sending an empty string. A client that changes one setting sends both,
+            with the current value for the other. When acceptance_mode is also sent
+            and disagrees with the pair under the legacy mapping, the server answers
+            400 and writes nothing.
         transcript_deletion_policy:
           $ref: '#/components/schemas/VillageTranscriptDeletionPolicy'
       type: object

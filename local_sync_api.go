@@ -122,7 +122,7 @@ type SyncPushCollectives struct {
 	Remove []VillageUUID `json:"remove,omitempty" nullable:"false" description:"Collectives to take the published transcripts back from"`
 	// PublicReadConfirmed is the public-read consent statement. It has no
 	// "Ids" suffix, like its neighbours add and remove.
-	PublicReadConfirmed []VillageUUID `json:"publicReadConfirmed,omitempty" nullable:"false" description:"The collectives of add for which the contributor was shown a notice that anyone can read what is shared to a public collective, and accepted it. A set: an id named twice counts once. Each id must be in add; the server refuses another id. Absent and an empty set mean no consent for any collective; never null."`
+	PublicReadConfirmed []VillageUUID `json:"publicReadConfirmed,omitempty" nullable:"false" description:"The collectives of add for which the contributor was shown a notice that anyone can read what is shared to a public collective, and accepted it. A set: an id named twice counts once. Each id must be in add; the server refuses another id. Absent and an empty set mean no consent for any collective; never null. The Village server records consent only for a collective that is public when the submission arrives. Send this member only when the Village server advertises public_read_confirmed_v1: a Village server without it refuses a request that carries the member with 400, also when the value is an empty set."`
 }
 
 // SyncPushRequest is the body of POST /api/v1/sync/push. Publishing is

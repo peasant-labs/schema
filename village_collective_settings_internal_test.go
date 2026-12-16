@@ -54,9 +54,8 @@ func TestCollectiveSettingDescriptionsHaveOneSource(t *testing.T) {
 	for _, record := range records {
 		check(record, villageCollectiveJoinPolicyRecordDescription, villageCollectiveReviewPolicyRecordDescription)
 	}
-	for _, request := range requests {
-		check(request, villageCollectiveJoinPolicyRequestDescription, villageCollectiveReviewPolicyRequestDescription)
-	}
+	check(VillageCreateCollectiveRequest{}, villageCollectiveJoinPolicyRequestDescription, villageCollectiveReviewPolicyRequestDescription)
+	check(VillageUpdateCollectiveRequest{}, villageCollectiveJoinPolicyUpdateDescription, villageCollectiveReviewPolicyUpdateDescription)
 }
 
 //go:embed testdata/village_collective_settings.yaml

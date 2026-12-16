@@ -491,22 +491,22 @@ component_properties:
     property: public_read_confirmed_group_ids
     required: false
     nullable: false
-    description_anchors: [shown, accepted, Absent, no consent, set, group_ids]
+    description_anchors: [shown, accepted, Absent, no consent, set, group_ids, public_read_confirmed_v1, "public when the submission arrives", "with 400"]
   - component: VillageBatchShareRequest
     property: public_read_confirmed
     required: false
     nullable: false
-    description_anchors: [shown, accepted, Absent, no consent]
+    description_anchors: [shown, accepted, Absent, no consent, public_read_confirmed_v1, "public when the submission arrives", "with 400"]
   - component: VillageBatchShareSelectionRequest
     property: public_read_confirmed
     required: false
     nullable: false
-    description_anchors: [shown, accepted, Absent, no consent]
+    description_anchors: [shown, accepted, Absent, no consent, public_read_confirmed_v1, "public when the submission arrives", "with 400"]
   - component: VillageTranscriptShare
     property: public_read_recorded
     required: false
     nullable: false
-    description_anchors: [Absent, did not say, "transcript's owner only", Absent is not false]
+    description_anchors: [Absent, did not say, "transcript's owner only", Absent is not false, "latest attempt of this transcript in this collective"]
   - component: VillageCollective
     property: join_policy
     required: false
