@@ -338,10 +338,18 @@ func keys[V any](values map[string]V) []string {
 func assertSameStringSet(t *testing.T, label string, left, right []string) {
 	t.Helper()
 	l, r := map[string]struct{}{}, map[string]struct{}{}
+	// A repeated value is refused: a map would hide it, so a duplicated case
+	// or member name could stand in for a missing one.
 	for _, value := range left {
+		if _, repeated := l[value]; repeated {
+			t.Errorf("%s: %q repeats on left", label, value)
+		}
 		l[value] = struct{}{}
 	}
 	for _, value := range right {
+		if _, repeated := r[value]; repeated {
+			t.Errorf("%s: %q repeats on right", label, value)
+		}
 		r[value] = struct{}{}
 	}
 	for value := range l {

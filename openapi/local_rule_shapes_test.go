@@ -26,9 +26,15 @@ func TestLocalRuleShapesCarryNoConsentMember(t *testing.T) {
 	for _, c := range fx.Cases {
 		names = append(names, c.Name)
 	}
+	// The fixture's required_names is the one source of the case names; a
+	// missing, extra or repeated case fails here.
 	assertSameStringSet(t, "rule shape fixture names", names, fx.RequiredNames)
-	// The manifest must name both rule shapes, so neither case can be dropped.
-	assertSameStringSet(t, "rule shape required names", fx.RequiredNames, []string{"rule-request-has-no-consent-member", "rule-record-has-no-consent-member"})
+	components := make([]string, 0, len(fx.Cases))
+	for _, c := range fx.Cases {
+		components = append(components, c.Component)
+	}
+	// Both rule shapes must be held, so neither can be dropped with its case.
+	assertSameStringSet(t, "rule shape components", components, []string{"AutoPublishRuleRequest", "AutoPublishRule"})
 	spec, err := specpkg.BuildTypesSpec()
 	if err != nil {
 		t.Fatal(err)
