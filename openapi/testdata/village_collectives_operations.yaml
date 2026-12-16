@@ -506,7 +506,7 @@ component_properties:
     property: public_read_recorded
     required: false
     nullable: false
-    description_anchors: [Absent, did not say, owner]
+    description_anchors: [Absent, did not say, "transcript's owner only", Absent is not false]
   - component: VillageCollective
     property: join_policy
     required: false
