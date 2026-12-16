@@ -42,8 +42,9 @@ infer version ranges.
   build the list with `CapabilityAdvertisement`, which sorts and deduplicates it.
   A server must not pass that merged list to
   `ValidateContentCapabilityAdvertisements`, which refuses every token outside
-  the content set; a server that advertises a behaviour token checks its built
-  list against both sets instead.
+  the content set; it checks the list it serves with
+  `ValidateCapabilityAdvertisements`, which accepts tokens of both sets, sorted
+  and unique.
 - Duplicate server emission is invalid. Clients tolerate and deduplicate it.
 - Ordering has no meaning. Canonical server serialization deduplicates and sorts
   tokens lexicographically.
@@ -307,8 +308,11 @@ reject every local field. Requirements accumulate with every other token.
 
 A server behaviour token says only that the server has a behaviour. It says
 nothing about transcript content: no payload requires it, and
-`RequiredContentCapabilities` never returns it. A client tests membership with
-`KnownServerBehaviourCapabilities` and decides what to send. An older reader
+`RequiredContentCapabilities` never returns it. A Go client tests membership
+with `KnownServerBehaviourCapabilities` and decides what to send. A TypeScript
+client filters the served list with the generated guard
+`isServerBehaviourCapability`; this release has no TypeScript reader function
+for the behaviour set. An older reader
 drops the token as unknown. Like a content token, its meaning never changes; a
 changed behaviour mints a new token.
 
@@ -325,6 +329,16 @@ A server that advertises `public_read_confirmed_v1` guarantees three things:
    submission arrives. A request with no statement records none.
 3. It reports the record to the transcript's owner in `public_read_recorded`
    on `VillageTranscriptShare`.
+
+The Local API push (`POST /api/v1/sync/push`) carries the same statement in
+`collectives.publicReadConfirmed`. The local server passes it on to Village
+through the single-transcript share operation, so it sends the statement only
+when the Village server advertises `public_read_confirmed_v1`. The Local API
+adds no token of its own.
+
+A server without the token refuses a request that carries a statement member
+with 400, also when the value is `false` or an empty set, so a client sends the
+member only to a server that advertises the token.
 
 It is a token and not a version because an advertisement describes behavior
 proven by the currently deployed code and migrations, and this rule depends on

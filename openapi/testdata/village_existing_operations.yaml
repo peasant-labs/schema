@@ -11,7 +11,8 @@
 against_version: 0.51.0
 allowed_changes:
   operations:
-    # Differ only through the collective records below, which gain join_policy and review_policy.
+    # Differ through the collective records below, which gain join_policy and review_policy;
+    # getTranscriptMetadata also differs through its shares rows, which gain public_read_recorded.
     - createGroup
     - createGroupDeprecated
     - getGroup
