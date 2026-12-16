@@ -1,0 +1,52 @@
+package schema
+
+import "fmt"
+
+// The public-read consent statement and its record.
+//
+// A client states that the contributor was shown a notice that anyone can
+// read what is shared to a public collective, and accepted it. The statement
+// is a boolean where the path names the collective and a set where the body
+// names several. It is optional: absent, false and an empty set all mean no
+// consent, and a client sends the member only to state consent. The server
+// reports its record to the transcript's owner in public_read_recorded on
+// VillageTranscriptShare.
+//
+// Struct tags cannot name a constant, so each tag repeats one of these texts
+// and a test holds every tag byte-equal to its constant.
+const (
+	publicReadConfirmedDescription           = "The contributor was shown a notice that anyone can read what is shared to a public collective, and accepted it, for the collective in the path. Send true only to state that consent. Absent and false mean no consent; never null. A server that advertises public_read_confirmed_v1 records consent only when the collective is public when the submission arrives."
+	publicReadConfirmedGroupIDsDescription   = "The collectives of group_ids for which the contributor was shown a notice that anyone can read what is shared to a public collective, and accepted it. A set: an id named twice counts once. Each id must be in group_ids; the server refuses another id. Absent and an empty set mean no consent for any collective; never null. A server that advertises public_read_confirmed_v1 records consent only for a collective that is public when the submission arrives."
+	localPublicReadConfirmedDescription      = "The collectives of add for which the contributor was shown a notice that anyone can read what is shared to a public collective, and accepted it. A set: an id named twice counts once. Each id must be in add; the server refuses another id. Absent and an empty set mean no consent for any collective; never null."
+	publicReadRecordedDescription            = "The server's record for the current submission of this transcript to this collective: true when it was recorded with the contributor's confirmation that anyone may read it, false when it was recorded without it. Sent to the transcript's owner only. Absent means the server did not say: it is older than this member, or the viewer is not the owner. Absent is not false. It does not say that anyone can read the transcript now."
+)
+
+// validatePublicReadStatement refuses a statement id that is not a canonical
+// lowercase UUID, then one that is not a target of the same request.
+func validatePublicReadStatement(at, member, targets string, statement, targetIDs []VillageUUID) error {
+	if len(statement) == 0 {
+		return nil
+	}
+	isTarget := make(map[VillageUUID]struct{}, len(targetIDs))
+	for _, id := range targetIDs {
+		isTarget[id] = struct{}{}
+	}
+	for _, id := range statement {
+		if !transcriptIDUUID.MatchString(string(id)) {
+			return fmt.Errorf("public-read consent validation failed at %s: %s holds %q, which is not a canonical lowercase UUID; the server cannot match it to a collective; send the collective id in lowercase", at, member, id)
+		}
+	}
+	for _, id := range statement {
+		if _, ok := isTarget[id]; !ok {
+			return fmt.Errorf("public-read consent validation failed at %s: %s holds %q, which is not in %s; consent can be stated only for a collective this request shares to; add the collective to %s or remove it from %s", at, member, id, targets, targets, member)
+		}
+	}
+	return nil
+}
+
+// Validate refuses a statement for a collective that this request does not
+// share to. A duplicate id is valid. The rule is Go only: the served
+// document and the TypeScript validator accept such a body.
+func (r VillageShareTranscriptRequest) Validate() error {
+	return validatePublicReadStatement("schema.VillageShareTranscriptRequest.Validate", "public_read_confirmed_group_ids", "group_ids", r.PublicReadConfirmedGroupIDs, r.GroupIDs)
+}

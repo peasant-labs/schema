@@ -686,7 +686,7 @@ export type Confidence = z.infer<typeof zConfidence>;
 /**
  * Content Capability
  *
- * Opaque, forward-open revision token in the deployment-specific content-capability set. Clients use exact set membership, never parse _v1 as Semantic Versioning or infer ranges, ignore unknown tokens, and tolerate duplicate or unordered input. Servers emit only their pinned known inventory, reject duplicates, and serialize lexicographically; token meanings are immutable. observed_model_v1 is required iff any root or nested assistant turn has observedModel, not for session model alone, and guarantees assistant-only value validation before persistence with no invalid DB/blob side effects plus byte-exact accepted observedModel strings through storage, typed migration, rewrite, serving, and pull; JSON whitespace and key order are excluded. thinking_level_v1 is required iff the session detail carries thinkingLevel, thinkingLevelRaw, or a non-empty thinkingLevelHistory, or any main or earlier-history turn carries thinkingLevel or thinkingLevelRaw, and guarantees canonical, raw-bound, and assistant-only validation before persistence with no invalid side effects plus byte-exact preservation of the values, their history order, and their absence through storage, typed migration, rewrite, serving, and pull. content_parts_v1 is required iff any main or earlier-history turn carries a non-empty contentParts list, text-only or image-bearing, and guarantees ordered preservation of every part through storage, typed migration, rewrite, serving, and publication, including the published not_published image shape.
+ * Opaque, forward-open revision token in the deployment-specific content-capability set. Clients use exact set membership, never parse _v1 as Semantic Versioning or infer ranges, ignore unknown tokens, and tolerate duplicate or unordered input. The list also carries server behaviour tokens (ServerBehaviourCapability), which a content reader ignores and no payload requires. Servers emit only known tokens of the content set and of the behaviour set, reject duplicates, and serialize lexicographically; token meanings are immutable. observed_model_v1 is required iff any root or nested assistant turn has observedModel, not for session model alone, and guarantees assistant-only value validation before persistence with no invalid DB/blob side effects plus byte-exact accepted observedModel strings through storage, typed migration, rewrite, serving, and pull; JSON whitespace and key order are excluded. thinking_level_v1 is required iff the session detail carries thinkingLevel, thinkingLevelRaw, or a non-empty thinkingLevelHistory, or any main or earlier-history turn carries thinkingLevel or thinkingLevelRaw, and guarantees canonical, raw-bound, and assistant-only validation before persistence with no invalid side effects plus byte-exact preservation of the values, their history order, and their absence through storage, typed migration, rewrite, serving, and pull. content_parts_v1 is required iff any main or earlier-history turn carries a non-empty contentParts list, text-only or image-bearing, and guarantees ordered preservation of every part through storage, typed migration, rewrite, serving, and publication, including the published not_published image shape.
  */
 export const zContentCapability = z.string();
 
@@ -2784,6 +2784,15 @@ export const zSearchPayload = z.object({
 });
 
 export type SearchPayload = z.infer<typeof zSearchPayload>;
+
+/**
+ * Server Behaviour Capability
+ *
+ * A server behaviour that a server may advertise in contentCapabilities. It says only that the server has the behaviour, never anything about transcript content
+ */
+export const zServerBehaviourCapability = closedSet<ClosedSets.ServerBehaviourCapability>()(z.enum(['public_read_confirmed_v1']));
+
+export type ServerBehaviourCapability = z.infer<typeof zServerBehaviourCapability>;
 
 export const zServerMessage = z.object({
     axis: zAnnotationAxis.optional(),
@@ -5032,6 +5041,7 @@ export type VillageBatchReviewResponse = z.infer<typeof zVillageBatchReviewRespo
 
 export const zVillageBatchShareRequest = z.object({
     project_hash: zProjectHash,
+    public_read_confirmed: z.boolean().optional(),
     transcript_ids: z.array(zTranscriptID).optional(),
     visibility_confirmed: z.boolean()
 });
@@ -5041,6 +5051,7 @@ export type VillageBatchShareRequest = z.infer<typeof zVillageBatchShareRequest>
 export const zVillageBatchShareSelectionRequest = z.object({
     private_approvals: z.array(zTranscriptID).max(1000),
     project_hash: zProjectHash,
+    public_read_confirmed: z.boolean().optional(),
     transcript_ids: z.array(zTranscriptID).min(1).max(1000)
 });
 
@@ -6509,6 +6520,7 @@ export type SessionsPayload = z.infer<typeof zSessionsPayload>;
 
 export const zSyncPushCollectives = z.object({
     add: z.array(zVillageUUID).optional(),
+    publicReadConfirmed: z.array(zVillageUUID).optional(),
     remove: z.array(zVillageUUID).optional()
 }).strict();
 
@@ -6934,7 +6946,8 @@ export const zVillagePullRequestAttachmentResponse = z.object({
 export type VillagePullRequestAttachmentResponse = z.infer<typeof zVillagePullRequestAttachmentResponse>;
 
 export const zVillageShareTranscriptRequest = z.object({
-    group_ids: z.array(zVillageUUID)
+    group_ids: z.array(zVillageUUID),
+    public_read_confirmed_group_ids: z.array(zVillageUUID).optional()
 });
 
 export type VillageShareTranscriptRequest = z.infer<typeof zVillageShareTranscriptRequest>;
@@ -7014,6 +7027,7 @@ export type VillageTranscriptListResponse = z.infer<typeof zVillageTranscriptLis
 export const zVillageTranscriptShare = z.object({
     group_id: zVillageUUID,
     group_name: z.string(),
+    public_read_recorded: z.boolean().optional(),
     shared_at: z.iso.datetime({ offset: true })
 });
 

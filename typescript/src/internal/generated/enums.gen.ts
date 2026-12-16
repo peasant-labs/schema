@@ -76,6 +76,7 @@ import { zVillageContributionStatus } from "./contract/zod.gen.js";
 import { zVillageCollectiveAcceptanceMode } from "./contract/zod.gen.js";
 import { zVillageCollectiveJoinPolicy } from "./contract/zod.gen.js";
 import { zVillageCollectiveReviewPolicy } from "./contract/zod.gen.js";
+import { zServerBehaviourCapability } from "./contract/zod.gen.js";
 import { zVillageCollectiveDataAccess } from "./contract/zod.gen.js";
 import { zVillageCollectiveRole } from "./contract/zod.gen.js";
 import { zVillageCollectiveViewerRole } from "./contract/zod.gen.js";
@@ -1077,6 +1078,15 @@ export type VillageCollectiveReviewPolicy = (typeof VillageCollectiveReviewPolic
 export const AllVillageCollectiveReviewPolicies = /*#__PURE__*/ Object.freeze([VillageCollectiveReviewPolicy.ApprovalRequired, VillageCollectiveReviewPolicy.AutoAccept]) as readonly VillageCollectiveReviewPolicy[];
 export function isVillageCollectiveReviewPolicy(value: unknown): value is VillageCollectiveReviewPolicy {
   return zVillageCollectiveReviewPolicy.safeParse(value).success;
+}
+
+export const ServerBehaviourCapability = /*#__PURE__*/ Object.freeze({
+  PublicReadConfirmedV1: "public_read_confirmed_v1",
+} as const);
+export type ServerBehaviourCapability = (typeof ServerBehaviourCapability)[keyof typeof ServerBehaviourCapability];
+export const AllServerBehaviourCapabilities = /*#__PURE__*/ Object.freeze([ServerBehaviourCapability.PublicReadConfirmedV1]) as readonly ServerBehaviourCapability[];
+export function isServerBehaviourCapability(value: unknown): value is ServerBehaviourCapability {
+  return zServerBehaviourCapability.safeParse(value).success;
 }
 
 export const VillageCollectiveDataAccess = /*#__PURE__*/ Object.freeze({

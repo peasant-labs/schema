@@ -120,6 +120,9 @@ func (p LocalSyncSessionsPayload) Validate() error {
 type SyncPushCollectives struct {
 	Add    []VillageUUID `json:"add,omitempty" nullable:"false" description:"Collectives to share the published transcripts with"`
 	Remove []VillageUUID `json:"remove,omitempty" nullable:"false" description:"Collectives to take the published transcripts back from"`
+	// PublicReadConfirmed is the public-read consent statement. It has no
+	// "Ids" suffix, like its neighbours add and remove.
+	PublicReadConfirmed []VillageUUID `json:"publicReadConfirmed,omitempty" nullable:"false" description:"The collectives of add for which the contributor was shown a notice that anyone can read what is shared to a public collective, and accepted it. A set: an id named twice counts once. Each id must be in add; the server refuses another id. Absent and an empty set mean no consent for any collective; never null."`
 }
 
 // SyncPushRequest is the body of POST /api/v1/sync/push. Publishing is
@@ -169,7 +172,7 @@ func (r SyncPushRequest) Validate() error {
 		}
 		removed[id] = struct{}{}
 	}
-	return nil
+	return validatePublicReadStatement("schema.SyncPushRequest.Validate", "collectives.publicReadConfirmed", "collectives.add", r.Collectives.PublicReadConfirmed, r.Collectives.Add)
 }
 
 // SyncPushSessionStatus is the outcome of one session in a push.

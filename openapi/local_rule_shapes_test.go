@@ -1,0 +1,56 @@
+package openapi_test
+
+import (
+	_ "embed"
+	"encoding/json"
+	"testing"
+
+	specpkg "github.com/peasant-labs/schema/openapi"
+	"gopkg.in/yaml.v3"
+)
+
+//go:embed testdata/local_rule_shapes.yaml
+var localRuleShapeFixture []byte
+
+// TestLocalRuleShapesCarryNoConsentMember holds the exact members of the two
+// automatic-publish rule shapes, so no consent member can be added to a rule.
+func TestLocalRuleShapesCarryNoConsentMember(t *testing.T) {
+	var fx struct {
+		RequiredNames []string           `yaml:"required_names"`
+		Cases         []villageShapeCase `yaml:"cases"`
+	}
+	if err := yaml.Unmarshal(localRuleShapeFixture, &fx); err != nil {
+		t.Fatalf("decode the embedded rule shape fixture: %v", err)
+	}
+	names := make([]string, 0, len(fx.Cases))
+	for _, c := range fx.Cases {
+		names = append(names, c.Name)
+	}
+	assertSameStringSet(t, "rule shape fixture names", names, fx.RequiredNames)
+	if len(fx.RequiredNames) != 2 {
+		t.Fatalf("rule shape fixture names %v, want the request and the record", fx.RequiredNames)
+	}
+	spec, err := specpkg.BuildTypesSpec()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range fx.Cases {
+		t.Run(c.Name, func(t *testing.T) {
+			got, ok := spec.Components.Schemas[c.Component]
+			if !ok {
+				t.Fatalf("the Types document has no component %s", c.Component)
+			}
+			raw, err := json.Marshal(got)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var component villageComponentShape
+			if err := json.Unmarshal(raw, &component); err != nil {
+				t.Fatal(err)
+			}
+			if !villageShapeMatches(t, component, c) {
+				t.Fatalf("component %s members differ from the fixture: %s; a rule shape never carries a consent member", c.Component, raw)
+			}
+		})
+	}
+}

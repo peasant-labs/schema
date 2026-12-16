@@ -462,6 +462,11 @@ enums:
       - {name: ApprovalRequired, value: "approval_required"}
       - {name: AutoAccept, value: "auto_accept"}
     all_values: ["approval_required", "auto_accept"]
+  - name: ServerBehaviourCapability
+    all_name: AllServerBehaviourCapabilities
+    members:
+      - {name: PublicReadConfirmedV1, value: "public_read_confirmed_v1"}
+    all_values: ["public_read_confirmed_v1"]
   - name: VillageCollectiveDataAccess
     all_name: AllVillageCollectiveDataAccessPolicies
     members:

@@ -978,10 +978,14 @@ type VillageTranscriptShare struct {
 	GroupID   VillageUUID `json:"group_id"`
 	GroupName string      `json:"group_name"`
 	SharedAt  time.Time   `json:"shared_at"`
+	// PublicReadRecorded is the server's public-read record, for the owner only.
+	PublicReadRecorded *bool `json:"public_read_recorded,omitempty" nullable:"false" description:"The server's record for the current submission of this transcript to this collective: true when it was recorded with the contributor's confirmation that anyone may read it, false when it was recorded without it. Sent to the transcript's owner only. Absent means the server did not say: it is older than this member, or the viewer is not the owner. Absent is not false. It does not say that anyone can read the transcript now."`
 }
 
 type VillageShareTranscriptRequest struct {
 	GroupIDs []VillageUUID `json:"group_ids" nullable:"false"`
+	// PublicReadConfirmedGroupIDs is the public-read consent statement.
+	PublicReadConfirmedGroupIDs []VillageUUID `json:"public_read_confirmed_group_ids,omitempty" nullable:"false" description:"The collectives of group_ids for which the contributor was shown a notice that anyone can read what is shared to a public collective, and accepted it. A set: an id named twice counts once. Each id must be in group_ids; the server refuses another id. Absent and an empty set mean no consent for any collective; never null. A server that advertises public_read_confirmed_v1 records consent only for a collective that is public when the submission arrives."`
 }
 
 type VillageContributedCollective struct {
@@ -1095,6 +1099,8 @@ type VillageBatchShareRequest struct {
 	ProjectHash         ProjectHash    `json:"project_hash"`
 	TranscriptIDs       []TranscriptID `json:"transcript_ids,omitempty"`
 	VisibilityConfirmed bool           `json:"visibility_confirmed"`
+	// PublicReadConfirmed is the public-read consent statement.
+	PublicReadConfirmed *bool `json:"public_read_confirmed,omitempty" nullable:"false" description:"The contributor was shown a notice that anyone can read what is shared to a public collective, and accepted it, for the collective in the path. Send true only to state that consent. Absent and false mean no consent; never null. A server that advertises public_read_confirmed_v1 records consent only when the collective is public when the submission arrives."`
 }
 
 type VillageBatchShareEntry struct {

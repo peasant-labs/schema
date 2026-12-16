@@ -27,6 +27,14 @@ allowed_changes:
     - listVisibleGroupsDeprecated
     - updateGroup
     - updateGroupDeprecated
+    # Gain the optional public-read consent statement or its record, and one sentence of description.
+    - batchShareProject
+    - batchShareProjectDeprecated
+    - batchShareSelection
+    - batchShareSelectionDeprecated
+    - shareTranscriptWithGroups
+    # Its description and its contentCapabilities list now say that the list also carries server behaviour tokens.
+    - getSchemaVersion
   components:
     # Gain join_policy and review_policy (optional on the two requests), and acceptance_mode is described as deprecated.
     - SchemaVillageCollective
@@ -38,3 +46,10 @@ allowed_changes:
     - SchemaVillageUpdateCollectiveRequest
     - SchemaVillageUserCollective
     - SchemaVillageVisibleCollective
+    # Gain the optional public-read consent statement (the three share requests) or its record (the share row).
+    - SchemaVillageBatchShareRequest
+    - SchemaVillageBatchShareSelectionRequest
+    - SchemaVillageShareTranscriptRequest
+    - SchemaVillageTranscriptShare
+    # Its contentCapabilities items describe the server behaviour tokens the list also carries.
+    - SchemaSchemaVersionResponse

@@ -166,14 +166,14 @@ operations:
     request_components: [VillageBatchShareSelectionRequest]
     response_components: [VillageBatchShareResponse]
     statuses: ["200", "400", "401", "403", "404", "409", "413", "500"]
-    description_anchors: [one exact selection, closed code, already_shared, offers exactly the listed transcript_ids, never expands a root into its helpers, project of the selected roots, not checked against it, "400: the request body violates the contract", "a transcript_ids or private_approvals list of more than 1000 ids", "holds at most 1000 ids", "One request offers at most 1000 sessions", "sends it as several requests", "403 with code membership", "403 with code policy", "409 with code moved, missing, private_unapproved, conflict or stale_selection", "the WHOLE request is refused and nothing is written", "413: the request body is larger than 1 MiB and nothing was written", becomes live before the write commits, is not a refusal]
+    description_anchors: [public_read_confirmed, one exact selection, closed code, already_shared, offers exactly the listed transcript_ids, never expands a root into its helpers, project of the selected roots, not checked against it, "400: the request body violates the contract", "a transcript_ids or private_approvals list of more than 1000 ids", "holds at most 1000 ids", "One request offers at most 1000 sessions", "sends it as several requests", "403 with code membership", "403 with code policy", "409 with code moved, missing, private_unapproved, conflict or stale_selection", "the WHOLE request is refused and nothing is written", "413: the request body is larger than 1 MiB and nothing was written", becomes live before the write commits, is not a refusal]
   - path: /api/v1/collectives/{id}/shares
     method: post
     operation_id: batchShareProject
     request_components: [VillageBatchShareRequest]
     response_components: [VillageBatchShareResponse]
     statuses: ["200", "400", "401", "403", "404", "409", "422", "500"]
-    description_anchors: [one transaction, visibility_confirmed]
+    description_anchors: [public_read_confirmed, one transaction, visibility_confirmed]
   - path: /api/v1/collectives/{id}/pending
     method: get
     operation_id: listPendingShares
@@ -215,7 +215,7 @@ operations:
     request_components: [VillageShareTranscriptRequest]
     response_components: [VillageTranscriptShare]
     statuses: ["200", "400", "401", "403", "404", "409", "500"]
-    description_anchors: [share list, every requested collective]
+    description_anchors: [public_read_confirmed_group_ids, share list, every requested collective]
   - path: /api/v1/transcripts/{id}/share/{groupID}
     method: delete
     operation_id: unshareTranscriptFromGroup
@@ -487,6 +487,26 @@ component_required:
     contains: [project_hash, transcript_ids, private_approvals]
     excludes: []
 component_properties:
+  - component: VillageShareTranscriptRequest
+    property: public_read_confirmed_group_ids
+    required: false
+    nullable: false
+    description_anchors: [shown, accepted, Absent, no consent, set, group_ids]
+  - component: VillageBatchShareRequest
+    property: public_read_confirmed
+    required: false
+    nullable: false
+    description_anchors: [shown, accepted, Absent, no consent]
+  - component: VillageBatchShareSelectionRequest
+    property: public_read_confirmed
+    required: false
+    nullable: false
+    description_anchors: [shown, accepted, Absent, no consent]
+  - component: VillageTranscriptShare
+    property: public_read_recorded
+    required: false
+    nullable: false
+    description_anchors: [Absent, did not say, owner]
   - component: VillageCollective
     property: join_policy
     required: false
@@ -894,6 +914,11 @@ removed_operations:
   - {path: '/api/v1/groups/{id}/members', method: post, reason: an owner can no longer make a person a member without their consent; createGroupInvitation replaces it}
   - {path: '/api/v1/collectives/{id}/members', method: post, reason: the canonical alias of the removed add-member operation}
 request_body_names:
+  - share-statement-served-valid
+  - share-empty-statement-served-valid
+  - share-one-boolean-for-many-rejected
+  - batch-statement-served-valid
+  - selection-statement-served-valid
   - selection-valid
   - selection-empty-transcripts-rejected
   - selection-missing-approvals-rejected
@@ -915,6 +940,31 @@ request_body_names:
   - create-group-missing-name-rejected
   - update-group-null-organization
 request_bodies:
+  - name: share-statement-served-valid
+    path: /api/v1/transcripts/{id}/share
+    method: post
+    body: {group_ids: [11111111-1111-4111-8111-111111111111, 22222222-2222-4222-8222-222222222222], public_read_confirmed_group_ids: [22222222-2222-4222-8222-222222222222]}
+    valid: true
+  - name: share-empty-statement-served-valid
+    path: /api/v1/transcripts/{id}/share
+    method: post
+    body: {group_ids: [11111111-1111-4111-8111-111111111111], public_read_confirmed_group_ids: []}
+    valid: true
+  - name: share-one-boolean-for-many-rejected
+    path: /api/v1/transcripts/{id}/share
+    method: post
+    body: {group_ids: [11111111-1111-4111-8111-111111111111, 22222222-2222-4222-8222-222222222222], public_read_confirmed: true}
+    valid: false
+  - name: batch-statement-served-valid
+    path: /api/v1/collectives/{id}/shares
+    method: post
+    body: {project_hash: "abababababababababababababababababababababababababababababababab", visibility_confirmed: true, public_read_confirmed: true}
+    valid: true
+  - name: selection-statement-served-valid
+    path: /api/v1/collectives/{id}/shares/selection
+    method: post
+    body: {project_hash: "abababababababababababababababababababababababababababababababab", transcript_ids: ["00000000-0000-4000-8000-000000000001"], private_approvals: [], public_read_confirmed: true}
+    valid: true
   - name: create-group-null-organization
     path: /api/v1/groups
     method: post

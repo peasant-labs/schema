@@ -299,4 +299,6 @@ type VillageBatchShareSelectionRequest struct {
 	ProjectHash      ProjectHash    `json:"project_hash" description:"The project of the selected roots. Helpers may belong to other projects and are not checked against it."`
 	TranscriptIDs    []TranscriptID `json:"transcript_ids" nullable:"false" minItems:"1" maxItems:"1000" description:"Exactly the sessions to offer, roots and helpers alike, at most 1000 in one request; a client with a larger selection sends it as several requests. The server never expands a root into its helpers."`
 	PrivateApprovals []TranscriptID `json:"private_approvals" nullable:"false" maxItems:"1000" description:"The private transcripts among transcript_ids whose owner approved their visibility, at most 1000 in one request."`
+	// PublicReadConfirmed is the public-read consent statement.
+	PublicReadConfirmed *bool `json:"public_read_confirmed,omitempty" nullable:"false" description:"The contributor was shown a notice that anyone can read what is shared to a public collective, and accepted it, for the collective in the path. Send true only to state that consent. Absent and false mean no consent; never null. A server that advertises public_read_confirmed_v1 records consent only when the collective is public when the submission arrives."`
 }

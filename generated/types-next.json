@@ -4477,7 +4477,7 @@
         "type": "string"
       },
       "ContentCapability": {
-        "description": "Opaque, forward-open revision token in the deployment-specific content-capability set. Clients use exact set membership, never parse _v1 as Semantic Versioning or infer ranges, ignore unknown tokens, and tolerate duplicate or unordered input. Servers emit only their pinned known inventory, reject duplicates, and serialize lexicographically; token meanings are immutable. observed_model_v1 is required iff any root or nested assistant turn has observedModel, not for session model alone, and guarantees assistant-only value validation before persistence with no invalid DB/blob side effects plus byte-exact accepted observedModel strings through storage, typed migration, rewrite, serving, and pull; JSON whitespace and key order are excluded. thinking_level_v1 is required iff the session detail carries thinkingLevel, thinkingLevelRaw, or a non-empty thinkingLevelHistory, or any main or earlier-history turn carries thinkingLevel or thinkingLevelRaw, and guarantees canonical, raw-bound, and assistant-only validation before persistence with no invalid side effects plus byte-exact preservation of the values, their history order, and their absence through storage, typed migration, rewrite, serving, and pull. content_parts_v1 is required iff any main or earlier-history turn carries a non-empty contentParts list, text-only or image-bearing, and guarantees ordered preservation of every part through storage, typed migration, rewrite, serving, and publication, including the published not_published image shape.",
+        "description": "Opaque, forward-open revision token in the deployment-specific content-capability set. Clients use exact set membership, never parse _v1 as Semantic Versioning or infer ranges, ignore unknown tokens, and tolerate duplicate or unordered input. The list also carries server behaviour tokens (ServerBehaviourCapability), which a content reader ignores and no payload requires. Servers emit only known tokens of the content set and of the behaviour set, reject duplicates, and serialize lexicographically; token meanings are immutable. observed_model_v1 is required iff any root or nested assistant turn has observedModel, not for session model alone, and guarantees assistant-only value validation before persistence with no invalid DB/blob side effects plus byte-exact accepted observedModel strings through storage, typed migration, rewrite, serving, and pull; JSON whitespace and key order are excluded. thinking_level_v1 is required iff the session detail carries thinkingLevel, thinkingLevelRaw, or a non-empty thinkingLevelHistory, or any main or earlier-history turn carries thinkingLevel or thinkingLevelRaw, and guarantees canonical, raw-bound, and assistant-only validation before persistence with no invalid side effects plus byte-exact preservation of the values, their history order, and their absence through storage, typed migration, rewrite, serving, and pull. content_parts_v1 is required iff any main or earlier-history turn carries a non-empty contentParts list, text-only or image-bearing, and guarantees ordered preservation of every part through storage, typed migration, rewrite, serving, and publication, including the published not_published image shape.",
         "title": "Content Capability",
         "type": "string"
       },
@@ -12326,7 +12326,7 @@
           },
           "contentCapabilities": {
             "items": {
-              "description": "Opaque, forward-open revision token in the deployment-specific content-capability set. Clients use exact set membership, never parse _v1 as Semantic Versioning or infer ranges, ignore unknown tokens, and tolerate duplicate or unordered input. Servers emit only their pinned known inventory, reject duplicates, and serialize lexicographically; token meanings are immutable. observed_model_v1 is required iff any root or nested assistant turn has observedModel, not for session model alone, and guarantees assistant-only value validation before persistence with no invalid DB/blob side effects plus byte-exact accepted observedModel strings through storage, typed migration, rewrite, serving, and pull; JSON whitespace and key order are excluded. thinking_level_v1 is required iff the session detail carries thinkingLevel, thinkingLevelRaw, or a non-empty thinkingLevelHistory, or any main or earlier-history turn carries thinkingLevel or thinkingLevelRaw, and guarantees canonical, raw-bound, and assistant-only validation before persistence with no invalid side effects plus byte-exact preservation of the values, their history order, and their absence through storage, typed migration, rewrite, serving, and pull. content_parts_v1 is required iff any main or earlier-history turn carries a non-empty contentParts list, text-only or image-bearing, and guarantees ordered preservation of every part through storage, typed migration, rewrite, serving, and publication, including the published not_published image shape.",
+              "description": "Opaque, forward-open revision token in the deployment-specific content-capability set. Clients use exact set membership, never parse _v1 as Semantic Versioning or infer ranges, ignore unknown tokens, and tolerate duplicate or unordered input. The list also carries server behaviour tokens (ServerBehaviourCapability), which a content reader ignores and no payload requires. Servers emit only known tokens of the content set and of the behaviour set, reject duplicates, and serialize lexicographically; token meanings are immutable. observed_model_v1 is required iff any root or nested assistant turn has observedModel, not for session model alone, and guarantees assistant-only value validation before persistence with no invalid DB/blob side effects plus byte-exact accepted observedModel strings through storage, typed migration, rewrite, serving, and pull; JSON whitespace and key order are excluded. thinking_level_v1 is required iff the session detail carries thinkingLevel, thinkingLevelRaw, or a non-empty thinkingLevelHistory, or any main or earlier-history turn carries thinkingLevel or thinkingLevelRaw, and guarantees canonical, raw-bound, and assistant-only validation before persistence with no invalid side effects plus byte-exact preservation of the values, their history order, and their absence through storage, typed migration, rewrite, serving, and pull. content_parts_v1 is required iff any main or earlier-history turn carries a non-empty contentParts list, text-only or image-bearing, and guarantees ordered preservation of every part through storage, typed migration, rewrite, serving, and publication, including the published not_published image shape.",
               "title": "Content Capability",
               "type": "string"
             },
@@ -12544,6 +12544,17 @@
           "score"
         ],
         "type": "object"
+      },
+      "ServerBehaviourCapability": {
+        "description": "A server behaviour that a server may advertise in contentCapabilities. It says only that the server has the behaviour, never anything about transcript content",
+        "enum": [
+          "public_read_confirmed_v1"
+        ],
+        "examples": [
+          "public_read_confirmed_v1"
+        ],
+        "title": "Server Behaviour Capability",
+        "type": "string"
       },
       "ServerMessage": {
         "properties": {
@@ -14471,6 +14482,13 @@
         "properties": {
           "add": {
             "description": "Collectives to share the published transcripts with",
+            "items": {
+              "$ref": "#/components/schemas/VillageUUID"
+            },
+            "type": "array"
+          },
+          "publicReadConfirmed": {
+            "description": "The collectives of add for which the contributor was shown a notice that anyone can read what is shared to a public collective, and accepted it. A set: an id named twice counts once. Each id must be in add; the server refuses another id. Absent and an empty set mean no consent for any collective; never null.",
             "items": {
               "$ref": "#/components/schemas/VillageUUID"
             },
@@ -17159,6 +17177,10 @@
           "project_hash": {
             "$ref": "#/components/schemas/ProjectHash"
           },
+          "public_read_confirmed": {
+            "description": "The contributor was shown a notice that anyone can read what is shared to a public collective, and accepted it, for the collective in the path. Send true only to state that consent. Absent and false mean no consent; never null. A server that advertises public_read_confirmed_v1 records consent only when the collective is public when the submission arrives.",
+            "type": "boolean"
+          },
           "transcript_ids": {
             "items": {
               "$ref": "#/components/schemas/TranscriptID"
@@ -17214,6 +17236,10 @@
           "project_hash": {
             "$ref": "#/components/schemas/ProjectHash",
             "description": "The project of the selected roots. Helpers may belong to other projects and are not checked against it."
+          },
+          "public_read_confirmed": {
+            "description": "The contributor was shown a notice that anyone can read what is shared to a public collective, and accepted it, for the collective in the path. Send true only to state that consent. Absent and false mean no consent; never null. A server that advertises public_read_confirmed_v1 records consent only when the collective is public when the submission arrives.",
+            "type": "boolean"
           },
           "transcript_ids": {
             "description": "Exactly the sessions to offer, roots and helpers alike, at most 1000 in one request; a client with a larger selection sends it as several requests. The server never expands a root into its helpers.",
@@ -21306,6 +21332,13 @@
               "$ref": "#/components/schemas/VillageUUID"
             },
             "type": "array"
+          },
+          "public_read_confirmed_group_ids": {
+            "description": "The collectives of group_ids for which the contributor was shown a notice that anyone can read what is shared to a public collective, and accepted it. A set: an id named twice counts once. Each id must be in group_ids; the server refuses another id. Absent and an empty set mean no consent for any collective; never null. A server that advertises public_read_confirmed_v1 records consent only for a collective that is public when the submission arrives.",
+            "items": {
+              "$ref": "#/components/schemas/VillageUUID"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -22735,6 +22768,10 @@
           },
           "group_name": {
             "type": "string"
+          },
+          "public_read_recorded": {
+            "description": "The server's record for the current submission of this transcript to this collective: true when it was recorded with the contributor's confirmation that anyone may read it, false when it was recorded without it. Sent to the transcript's owner only. Absent means the server did not say: it is older than this member, or the viewer is not the owner. Absent is not false. It does not say that anyone can read the transcript now.",
+            "type": "boolean"
           },
           "shared_at": {
             "format": "date-time",
