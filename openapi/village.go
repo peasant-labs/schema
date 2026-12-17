@@ -872,7 +872,7 @@ func addVillageCollectiveOperations(r *openapi31.Reflector) error {
 			path:                 "/api/v1/groups/{id}",
 			id:                   "getGroup",
 			tag:                  "collectives",
-			description:          "Get a collective with roster, stats, model breakdown, contributors, the caller's role, and a transcript page. pending_members is present only for owners. transcripts is an empty array when the caller may see the collective but may not read its data.",
+			description:          "Get a collective with roster, stats, model breakdown, contributors, the caller's role, and a transcript page. pending_members is present only for owners. transcripts is an empty array when the caller may see the collective but may not read its data. On the flat read, limit and offset count root transcripts (stats.total_root_transcripts) and transcripts holds each page root followed by its child sessions, so a family is never split across pages. A family has no size cap inside a page.",
 			requests:             []interface{}{groupPath, groupListQuery, groupedViewQuery},
 			response:             new(schema.VillageGroupDetailResponse),
 			responseAlternatives: []interface{}{new(schema.VillageGroupDetailResponse), new(schema.VillageGroupedGroupDetailResponse)},

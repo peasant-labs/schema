@@ -17858,6 +17858,10 @@
               }
             ]
           },
+          "contributed_at": {
+            "format": "date-time",
+            "type": "string"
+          },
           "conversation_turn_count": {
             "anyOf": [
               {
@@ -18642,6 +18646,7 @@
           "blob_size_bytes",
           "schema_version",
           "published_at",
+          "contributed_at",
           "updated_at",
           "parent_session_id",
           "parent_transcript_id",
@@ -18712,6 +18717,11 @@
             "format": "int64",
             "type": "integer"
           },
+          "total_root_transcripts": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
           "total_tokens": {
             "format": "int64",
             "type": "integer"
@@ -18727,6 +18737,7 @@
         },
         "required": [
           "total_transcripts",
+          "total_root_transcripts",
           "contributor_count",
           "total_turns",
           "total_duration_ms",

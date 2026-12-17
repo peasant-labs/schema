@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"time"
 
 	schema "github.com/peasant-labs/schema"
 	"github.com/peasant-labs/schema/openapi"
@@ -194,11 +195,11 @@ func TestVillagePublicOwnerResponsesKeepAnonymousPeopleAnonymous(t *testing.T) {
 			case "flat_detail":
 				err = schema.VillageCollectiveDetailResponse{Members: []schema.VillageCollectiveMember{{Member: person, GithubOrgs: orgs}}}.Validate()
 			case "flat_detail_transcript":
-				err = schema.VillageCollectiveDetailResponse{Members: []schema.VillageCollectiveMember{{Member: person, GithubOrgs: orgs}}, Transcripts: []schema.VillageCollectiveTranscript{{}}}.Validate()
+				err = schema.VillageCollectiveDetailResponse{Members: []schema.VillageCollectiveMember{{Member: person, GithubOrgs: orgs}}, Transcripts: []schema.VillageCollectiveTranscript{{ContributedAt: contributedAt}}}.Validate()
 			case "metadata_invalid_attester":
 				err = schema.VillageTranscriptMetadataResponse{Tags: []schema.VillageTag{}, Shares: []schema.VillageTranscriptShare{}, EnrichedShares: []schema.VillageEnrichedTranscriptShare{}, Owner: person, OwnerOrgs: []schema.VillageMetadataUserOrganization{}, Attestations: []schema.VillageTranscriptAttestation{{}}}.Validate()
 			case "flat_detail_transcript_remote":
-				err = schema.VillageCollectiveDetailResponse{Transcripts: []schema.VillageCollectiveTranscript{{Owner: person, GitRemote: remote}}}.Validate()
+				err = schema.VillageCollectiveDetailResponse{Transcripts: []schema.VillageCollectiveTranscript{{Owner: person, GitRemote: remote, ContributedAt: contributedAt}}}.Validate()
 			default:
 				t.Fatalf("unknown response target %q", c.Input.Target)
 			}
@@ -247,7 +248,7 @@ func TestVillagePublicOwnerWithholdsRepositoryFromAnonymousOwners(t *testing.T) 
 	}
 	bases := map[string]any{
 		"VillageTranscript":           schema.VillageTranscript{},
-		"VillageCollectiveTranscript": schema.VillageCollectiveTranscript{Owner: schema.AnonymousVillageOwner()},
+		"VillageCollectiveTranscript": schema.VillageCollectiveTranscript{Owner: schema.AnonymousVillageOwner(), ContributedAt: contributedAt},
 		"VillagePendingShare":         schema.VillagePendingShare{Owner: schema.AnonymousVillageOwner()},
 		"PullTranscriptInfo":          schema.PullTranscriptInfo{Owner: schema.AnonymousVillageOwner()},
 	}
@@ -560,3 +561,7 @@ func assertSameStrings(t *testing.T, label string, want, got []string) {
 		}
 	}
 }
+
+// contributedAt is a fixed contribution time, so a collective row passes the
+// contributed_at rule and each case checks only the owner rule it names.
+var contributedAt = time.Date(2026, 9, 8, 0, 0, 0, 0, time.UTC)

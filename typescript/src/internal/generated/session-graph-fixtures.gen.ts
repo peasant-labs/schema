@@ -7460,6 +7460,7 @@ export const canonicalSessionGraphFixtures = {
               "members": [],
               "stats": {
                 "total_transcripts": 0,
+                "total_root_transcripts": 0,
                 "contributor_count": 0,
                 "total_turns": 0,
                 "total_duration_ms": 0,
@@ -7513,6 +7514,7 @@ export const canonicalSessionGraphFixtures = {
               "members": [],
               "stats": {
                 "total_transcripts": 0,
+                "total_root_transcripts": 0,
                 "contributor_count": 0,
                 "total_turns": 0,
                 "total_duration_ms": 0,
@@ -7575,6 +7577,7 @@ export const canonicalSessionGraphFixtures = {
               "members": [],
               "stats": {
                 "total_transcripts": 0,
+                "total_root_transcripts": 0,
                 "contributor_count": 0,
                 "total_turns": 0,
                 "total_duration_ms": 0,
@@ -7630,6 +7633,7 @@ export const canonicalSessionGraphFixtures = {
               "members": [],
               "stats": {
                 "total_transcripts": 0,
+                "total_root_transcripts": 0,
                 "contributor_count": 0,
                 "total_turns": 0,
                 "total_duration_ms": 0,
@@ -9013,6 +9017,7 @@ export const canonicalSessionGraphFixtures = {
                       "content_hash": null,
                       "license_id": null,
                       "session_origin": "agent",
+                      "contributed_at": "2026-09-08T00:00:00Z",
                       "owner": {
                         "kind": "profile",
                         "id": "123e4567-e89b-12d3-a456-426614174001",
@@ -9206,6 +9211,7 @@ export const canonicalSessionGraphFixtures = {
                       "content_hash": null,
                       "license_id": null,
                       "session_origin": "agent",
+                      "contributed_at": "2026-09-08T00:00:00Z",
                       "owner": {
                         "kind": "profile",
                         "id": "123e4567-e89b-12d3-a456-426614174001",
@@ -9396,6 +9402,7 @@ export const canonicalSessionGraphFixtures = {
                       "content_hash": null,
                       "license_id": null,
                       "session_origin": "agent",
+                      "contributed_at": "2026-09-08T00:00:00Z",
                       "owner": {
                         "kind": "profile",
                         "id": "123e4567-e89b-12d3-a456-426614174001",
@@ -9585,6 +9592,7 @@ export const canonicalSessionGraphFixtures = {
                       "content_hash": null,
                       "license_id": null,
                       "session_origin": "agent",
+                      "contributed_at": "2026-09-08T00:00:00Z",
                       "owner": {
                         "kind": "anonymous"
                       },
@@ -9988,6 +9996,7 @@ export const canonicalSessionGraphFixtures = {
                       "content_hash": null,
                       "license_id": null,
                       "session_origin": "agent",
+                      "contributed_at": "2026-09-08T00:00:00Z",
                       "owner": {
                         "kind": "anonymous"
                       },
@@ -10437,6 +10446,7 @@ export const canonicalSessionGraphFixtures = {
                       "content_hash": null,
                       "license_id": null,
                       "session_origin": "agent",
+                      "contributed_at": "2026-09-08T00:00:00Z",
                       "owner": {
                         "kind": "profile",
                         "id": "123e4567-e89b-12d3-a456-426614174001",
