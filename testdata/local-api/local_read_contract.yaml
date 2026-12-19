@@ -223,7 +223,7 @@ round_trip:
       mutation: {description: "carries session metadata and earlier-history state with no turns"}
     - name: session-detail-header-payload
       input: {kind: detail-header-payload, json: '{"id":"ses_3cd91f52effeXd3QAJ54jOyzv5","harness":"claude-code","startTime":"2026-11-09T00:00:00Z","endTime":"2026-11-09T00:10:00Z","durationMins":10,"totalTokens":100,"tokensIn":60,"tokensOut":40,"turnCount":55,"toolCallCount":91,"relationshipNavigation":[{"kind":"started_by","status":"unknown"}],"teammate":{"team":"review-crew","name":"parser-reviewer","evidence":"native_dynamic_workflow"}}' }
-      expected: {valid: true, requiredKeys: [id, relationshipNavigation, teammate], forbiddenKeys: [turns, nativeMetadata]}
+      expected: {valid: true, requiredKeys: [id, relationshipNavigation, teammate], forbiddenKeys: [turns, nativeMetadata, owner, adapterVersion]}
       classification: must-pass
       provenance: {source: requirement, ref: "the session_detail frame is the header plus local navigation and teammate evidence"}
       mutation: {description: "carries one unresolved relationship link and one exact teammate identity beside the header"}
