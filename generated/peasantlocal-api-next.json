@@ -15445,6 +15445,11 @@
       },
       "SessionDetailHeaderPayload": {
         "properties": {
+          "adapterVersion": {
+            "description": "Successful Peasant adapter/parser revision for this local artifact, not the native harness release. Omit when unknown; a present revision must be positive.",
+            "minimum": 1,
+            "type": "integer"
+          },
           "childSessionCount": {
             "maximum": 9007199254740991,
             "minimum": 0,
@@ -15510,6 +15515,9 @@
           },
           "outcome": {
             "$ref": "#/components/schemas/SchemaSessionOutcome"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/SchemaLocalArtifactIdentity"
           },
           "parentSessionId": {
             "$ref": "#/components/schemas/SchemaSessionID"

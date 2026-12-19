@@ -45,7 +45,7 @@ func TestSessionDetailHeaderMirrorsDurableMetadata(t *testing.T) {
 			t.Errorf("SessionDetailHeader carries %q; the metadata-only frame must not ship turn content or turn-coupled native metadata", name)
 		}
 	}
-	for _, name := range []string{"relationshipNavigation", "teammate"} {
+	for _, name := range []string{"relationshipNavigation", "teammate", "owner", "adapterVersion"} {
 		if !payload[name] {
 			t.Errorf("SessionDetailHeaderPayload lacks local frame field %q", name)
 		}

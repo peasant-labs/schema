@@ -1293,8 +1293,8 @@ func (h SessionDetailHeader) metadataPayload() SessionDetailPayload {
 }
 
 // SessionDetailHeaderPayload is the session_detail frame body: the metadata
-// header plus the local navigation and teammate evidence the durable push never
-// carries.
+// header plus the local navigation, teammate, owner, and producer evidence the
+// durable push never carries.
 type SessionDetailHeaderPayload struct {
 	SessionDetailHeader
 	ChildSessionCount      *int                            `json:"childSessionCount,omitempty" minimum:"0" maximum:"9007199254740991" nullable:"false"`
@@ -1303,10 +1303,19 @@ type SessionDetailHeaderPayload struct {
 	Revision               string                          `json:"revision,omitempty"`
 	RelationshipNavigation []SessionRelationshipNavigation `json:"relationshipNavigation,omitempty"`
 	Teammate               *SessionTeammate                `json:"teammate,omitempty"`
+	// Owner names whose artifact this session is in the local store. An absent
+	// value means this server does not project owners; {"kind":"unknown"} means
+	// the owner is projected but withheld. It is never guessed and never falls
+	// back to the local holder for a pulled row.
+	Owner *LocalArtifactIdentity `json:"owner,omitempty" nullable:"false"`
+	// AdapterVersion identifies the Peasant adapter/parser that produced this
+	// local artifact, not the native harness release. It is omitted when
+	// unknown; a present revision is positive.
+	AdapterVersion *int `json:"adapterVersion,omitempty" minimum:"1" nullable:"false" description:"Successful Peasant adapter/parser revision for this local artifact, not the native harness release. Omit when unknown; a present revision must be positive."`
 }
 
 // Validate checks the header, the authorized navigation metadata, and the
-// optional local teammate evidence.
+// optional local teammate, owner, and producer evidence.
 func (p SessionDetailHeaderPayload) Validate() error {
 	if err := p.SessionDetailHeader.Validate(); err != nil {
 		return err
@@ -1319,7 +1328,13 @@ func (p SessionDetailHeaderPayload) Validate() error {
 			return err
 		}
 	}
-	return p.Teammate.Validate()
+	if err := p.Teammate.Validate(); err != nil {
+		return err
+	}
+	if err := p.Owner.Validate(); err != nil {
+		return err
+	}
+	return validateArtifactAdapterVersion(p.AdapterVersion, "schema.SessionDetailHeaderPayload.Validate")
 }
 
 // --- Trends ---

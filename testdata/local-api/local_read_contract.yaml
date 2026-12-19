@@ -44,6 +44,9 @@ required_names:
   - transcript-window
   - session-detail-header
   - session-detail-header-payload
+  - session-detail-header-payload-owner-adapter
+  - session-detail-header-payload-invalid-owner-kind
+  - session-detail-header-payload-nonpositive-adapter-version
   - detail-read-metadata
   - detail-read-omitted-metadata
   - detail-read-empty-medians
@@ -224,6 +227,12 @@ round_trip:
       classification: must-pass
       provenance: {source: requirement, ref: "the session_detail frame is the header plus local navigation and teammate evidence"}
       mutation: {description: "carries one unresolved relationship link and one exact teammate identity beside the header"}
+    - name: session-detail-header-payload-owner-adapter
+      input: {kind: detail-header-payload, json: '{"id":"ses_3cd91f52effeXd3QAJ54jOyzv5","harness":"claude-code","startTime":"2026-11-09T00:00:00Z","endTime":"2026-11-09T00:10:00Z","durationMins":10,"totalTokens":100,"tokensIn":60,"tokensOut":40,"turnCount":55,"toolCallCount":91,"owner":{"kind":"village","villageUrl":"https://village.example/base","userId":"123e4567-e89b-12d3-a456-426614174000","claimId":"clm_1","username":"ada"},"adapterVersion":12}' }
+      expected: {valid: true, requiredKeys: [id, owner, adapterVersion], forbiddenKeys: [turns, nativeMetadata]}
+      classification: must-pass
+      provenance: {source: requirement, ref: "the session_detail frame carries the artifact owner and producer revision beside the header, never on the durable push payload"}
+      mutation: {description: "adds a village owner and adapterVersion 12 to a valid session_detail header payload"}
 validation:
   cases:
     - name: mismatched-sync-count
@@ -388,3 +397,15 @@ validation:
       classification: must-fail
       provenance: {source: boundary, ref: "one saved transcript has one producer revision across its route summaries"}
       mutation: {description: "changes only the sync adapterVersion away from the session value"}
+    - name: session-detail-header-payload-invalid-owner-kind
+      input: {kind: detail-header-payload, json: '{"id":"ses_3cd91f52effeXd3QAJ54jOyzv5","harness":"claude-code","startTime":"2026-11-09T00:00:00Z","endTime":"2026-11-09T00:10:00Z","durationMins":10,"totalTokens":100,"tokensIn":60,"tokensOut":40,"turnCount":55,"toolCallCount":91,"owner":{"kind":"creator","localOwnerId":"own_1"}}' }
+      expected: false
+      classification: must-fail
+      provenance: {source: boundary, ref: "artifact owner kind is a closed menu, not an open label"}
+      mutation: {description: "changes only the owner kind to creator on an otherwise valid session_detail header payload"}
+    - name: session-detail-header-payload-nonpositive-adapter-version
+      input: {kind: detail-header-payload, json: '{"id":"ses_3cd91f52effeXd3QAJ54jOyzv5","harness":"claude-code","startTime":"2026-11-09T00:00:00Z","endTime":"2026-11-09T00:10:00Z","durationMins":10,"totalTokens":100,"tokensIn":60,"tokensOut":40,"turnCount":55,"toolCallCount":91,"adapterVersion":0}' }
+      expected: false
+      classification: must-fail
+      provenance: {source: boundary, ref: "a present producer revision is positive; an unknown revision is omitted"}
+      mutation: {description: "changes only adapterVersion to zero on an otherwise valid session_detail header payload"}

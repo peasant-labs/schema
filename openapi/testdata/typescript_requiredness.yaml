@@ -487,12 +487,12 @@ cases:
     input:
       component: SessionDetailHeaderPayload
       required: [id, harness, startTime, endTime, durationMins, totalTokens, tokensIn, tokensOut, turnCount, toolCallCount]
-      optional: [relationshipNavigation, teammate, earlierHistory]
+      optional: [relationshipNavigation, teammate, earlierHistory, owner, adapterVersion]
       nullable: [teammate]
-      nonnullable: [id, harness, startTime, endTime, durationMins, totalTokens, tokensIn, tokensOut, turnCount, toolCallCount, relationshipNavigation, earlierHistory]
+      nonnullable: [id, harness, startTime, endTime, durationMins, totalTokens, tokensIn, tokensOut, turnCount, toolCallCount, relationshipNavigation, earlierHistory, owner, adapterVersion]
     expected: true
     classification: must-pass
-    provenance: {source: requirement, ref: "the metadata-only frame promotes the header fields and adds local navigation and teammate evidence"}
+    provenance: {source: requirement, ref: "the metadata-only frame promotes the header fields and adds local navigation, teammate, owner, and adapter evidence"}
     mutation: {description: "contrasts the required header metadata with the optional local frame additions"}
   - name: local annotation row
     input:

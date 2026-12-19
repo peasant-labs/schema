@@ -8511,6 +8511,12 @@ components:
       type: object
     SessionDetailHeaderPayload:
       properties:
+        adapterVersion:
+          description: Successful Peasant adapter/parser revision for this local artifact,
+            not the native harness release. Omit when unknown; a present revision
+            must be positive.
+          minimum: 1
+          type: integer
         childSessionCount:
           maximum: 9.007199254740991e+15
           minimum: 0
@@ -8555,6 +8561,8 @@ components:
           type: string
         outcome:
           $ref: '#/components/schemas/SessionOutcome'
+        owner:
+          $ref: '#/components/schemas/LocalArtifactIdentity'
         parentSessionId:
           $ref: '#/components/schemas/SessionID'
         project:
