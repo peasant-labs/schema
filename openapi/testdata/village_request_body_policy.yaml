@@ -149,6 +149,12 @@ cases:
     mutation: {description: Leaving request body open allows unknown fields silently}
     input: {operation_id: createTranscriptAttestation, method: POST, path: "/api/v1/transcripts/{id}/attestations"}
     expected: {class: closed}
+  - name: startTranscriptUpload
+    classification: must-pass
+    provenance: {source: requirement, ref: Plain JSON request bodies refuse unknown fields}
+    mutation: {description: Leaving request body open allows unknown fields silently}
+    input: {operation_id: startTranscriptUpload, method: POST, path: /api/v1/transcripts/uploads}
+    expected: {class: closed}
   - name: locateTranscriptEntry
     classification: must-pass
     provenance: {source: requirement, ref: Plain JSON request bodies refuse unknown fields}

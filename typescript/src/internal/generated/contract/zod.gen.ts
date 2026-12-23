@@ -1480,6 +1480,7 @@ export const zLocalKickstartNode = z.object({
     id: z.string().min(1),
     kind: zLocalKickstartNodeKind,
     label: z.string().min(1),
+    lastActiveAt: z.iso.datetime({ offset: true }).optional(),
     locked: z.boolean().optional(),
     parentId: z.string().optional(),
     sessionId: z.string().optional(),
@@ -3329,6 +3330,39 @@ export const zSyncHoldReason = closedSet<ClosedSets.SyncHoldReason>()(z.enum(['m
 
 export type SyncHoldReason = z.infer<typeof zSyncHoldReason>;
 
+export const zSyncJobBytes = z.object({
+    done: z.coerce.bigint().gte(BigInt(0)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    part: z.coerce.bigint().gte(BigInt(1)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).optional(),
+    total: z.coerce.bigint().gte(BigInt(1)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
+});
+
+export type SyncJobBytes = z.infer<typeof zSyncJobBytes>;
+
+/**
+ * Sync Job Error Code
+ *
+ * Machine-readable reason a local route refused to act on a running job. Each token answers with one HTTP status
+ */
+export const zSyncJobErrorCode = closedSet<ClosedSets.SyncJobErrorCode>()(z.enum(['sync_job_not_found', 'sync_push_running']));
+
+export type SyncJobErrorCode = z.infer<typeof zSyncJobErrorCode>;
+
+/**
+ * Sync Job Step
+ *
+ * Step of one running publish or privacy check
+ */
+export const zSyncJobStep = closedSet<ClosedSets.SyncJobStep>()(z.enum([
+    'checking',
+    'waiting',
+    'preparing',
+    'uploading',
+    'confirming',
+    'sharing'
+]));
+
+export type SyncJobStep = z.infer<typeof zSyncJobStep>;
+
 /**
  * Sync Login Status
  *
@@ -5118,18 +5152,6 @@ export const zVillageCollectiveStatusRoleResponse = z.object({
 
 export type VillageCollectiveStatusRoleResponse = z.infer<typeof zVillageCollectiveStatusRoleResponse>;
 
-export const zVillageCollectiveTranscriptStats = z.object({
-    contributor_count: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
-    pull_request_count: z.int().gte(0).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
-    total_duration_ms: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
-    total_root_transcripts: z.int().gte(0).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
-    total_tokens: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
-    total_transcripts: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
-    total_turns: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
-});
-
-export type VillageCollectiveTranscriptStats = z.infer<typeof zVillageCollectiveTranscriptStats>;
-
 /**
  * Village Group Viewer Role
  *
@@ -5144,6 +5166,26 @@ export const zVillageCollectiveViewerRole = closedSet<ClosedSets.VillageCollecti
 ]));
 
 export type VillageCollectiveViewerRole = z.infer<typeof zVillageCollectiveViewerRole>;
+
+export const zVillageCollectiveWeek = z.object({
+    transcripts: z.int().gte(1).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
+    week_start: z.iso.date()
+});
+
+export type VillageCollectiveWeek = z.infer<typeof zVillageCollectiveWeek>;
+
+export const zVillageCollectiveTranscriptStats = z.object({
+    contributor_count: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
+    pull_request_count: z.int().gte(0).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
+    total_duration_ms: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    total_root_transcripts: z.int().gte(0).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
+    total_tokens: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    total_transcripts: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
+    total_turns: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    weekly_transcripts: z.array(zVillageCollectiveWeek)
+});
+
+export type VillageCollectiveTranscriptStats = z.infer<typeof zVillageCollectiveTranscriptStats>;
 
 /**
  * Village Contributable View
@@ -5744,6 +5786,13 @@ export const zVillageTranscriptPullRequestsResponse = z.object({
 });
 
 export type VillageTranscriptPullRequestsResponse = z.infer<typeof zVillageTranscriptPullRequestsResponse>;
+
+export const zVillageTranscriptUploadRequest = z.object({
+    metadataBytes: z.coerce.bigint().gte(BigInt(1)).lte(BigInt(134217728)),
+    transcriptBytes: z.coerce.bigint().gte(BigInt(1)).lte(BigInt(134217728))
+});
+
+export type VillageTranscriptUploadRequest = z.infer<typeof zVillageTranscriptUploadRequest>;
 
 /**
  * Village Transcript Visibility
@@ -6492,6 +6541,21 @@ export const zSyncPushCollectives = z.object({
 
 export type SyncPushCollectives = z.infer<typeof zSyncPushCollectives>;
 
+export const zSyncJob = z.object({
+    bytes: zSyncJobBytes.optional(),
+    collectives: zSyncPushCollectives.optional(),
+    sessionId: z.string(),
+    step: zSyncJobStep
+});
+
+export type SyncJob = z.infer<typeof zSyncJob>;
+
+export const zSyncJobsResponse = z.object({
+    jobs: z.array(zSyncJob)
+});
+
+export type SyncJobsResponse = z.infer<typeof zSyncJobsResponse>;
+
 export const zSyncPushRequest = z.object({
     collectives: zSyncPushCollectives.optional(),
     redactionLevel: z.string().optional(),
@@ -7006,6 +7070,13 @@ export const zVillageTranscriptMetadataResponse = z.object({
   });
 
 export type VillageTranscriptMetadataResponse = z.infer<typeof zVillageTranscriptMetadataResponse>;
+
+export const zVillageTranscriptUpload = z.object({
+    partBytes: z.coerce.bigint().gte(BigInt(1)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    uploadId: zVillageUUID
+});
+
+export type VillageTranscriptUpload = z.infer<typeof zVillageTranscriptUpload>;
 
 export const zVillageUpdateCollectiveRequest = z.object({
     acceptance_mode: zVillageCollectiveAcceptanceMode.optional(),

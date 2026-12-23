@@ -1,0 +1,28 @@
+# The coded refusals of the operations that act on running jobs, and the one
+# code each carries. This is the independent record: the generated Local API
+# document and the closed SyncJobErrorCode set are checked against it. It is
+# not a publishing boundary corpus: it has no cases key.
+#
+# The codes are a closed set on these routes, carried in the shared
+# LocalErrorResponse body, whose code stays an open string. 403 is the shared
+# cross-origin refusal, pinned by cross_origin_writes.yaml.
+required_routes:
+  - pushSyncSessions
+  - cancelSyncJob
+body: OpenapiLocalErrorResponse
+routes:
+  - operation_id: pushSyncSessions
+    method: post
+    path: /api/v1/sync/push
+    errors:
+      "409": [sync_push_running]
+    other_statuses: ["403"]
+  - operation_id: cancelSyncJob
+    method: delete
+    path: "/api/v1/sync/jobs/{sessionId}"
+    errors:
+      "404": [sync_job_not_found]
+    other_statuses: ["403"]
+code_status:
+  sync_job_not_found: 404
+  sync_push_running: 409

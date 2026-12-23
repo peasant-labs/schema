@@ -5,7 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"os"
+	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -33,9 +36,12 @@ import (
 const publishingCorpora = "testdata/publishing_corpora.yaml"
 
 type boundaryFixture struct {
-	RequiredNames []string                                         `yaml:"required_names"`
-	Operations    []boundaryOperation                              `yaml:"operations"`
-	Cases         []testcase.Case[boundaryInput, boundaryExpected] `yaml:"cases"`
+	RequiredNames []string `yaml:"required_names"`
+	// PropertySets pins the exact property names of a component, as published
+	// and as Go encodes it, so a derivable property cannot be added unseen.
+	PropertySets map[string][]string                              `yaml:"property_sets,omitempty"`
+	Operations   []boundaryOperation                              `yaml:"operations"`
+	Cases        []testcase.Case[boundaryInput, boundaryExpected] `yaml:"cases"`
 }
 
 // boundaryOperation binds an operation to the Types components it carries.
@@ -94,6 +100,9 @@ var boundaryDecoders = map[string]func([]byte) (any, error){
 	"LocalPublicationsResponse":                decodeValidated[schema.LocalPublicationsResponse],
 	"SyncPushRequest":                          decodeValidated[schema.SyncPushRequest],
 	"SyncPushResponse":                         decodeValidated[schema.SyncPushResponse],
+	"SyncJobsResponse":                         decodeValidated[schema.SyncJobsResponse],
+	"SyncJob":                                  decodeValidated[schema.SyncJob],
+	"SyncJobBytes":                             decodeValidated[schema.SyncJobBytes],
 	"LocalVillageCollectivesResponse":          decodeValidated[schema.LocalVillageCollectivesResponse],
 	"SyncAuthResponse":                         decodeValidated[schema.SyncAuthResponse],
 	"SyncLoginResponse":                        decodeValidated[schema.SyncLoginResponse],
@@ -116,9 +125,12 @@ var boundaryDecoders = map[string]func([]byte) (any, error){
 	"VillagePullRequestsSummary":               decodeValidated[schema.VillagePullRequestsSummary],
 	"VillageUserStats":                         decodeValidated[schema.VillageUserStats],
 	"VillageCollectiveTranscriptStats":         decodeValidated[schema.VillageCollectiveTranscriptStats],
+	"VillageCollectiveWeek":                    decodeValidated[schema.VillageCollectiveWeek],
 	"VillageCollectiveTranscript":              decodeValidated[schema.VillageCollectiveTranscript],
 	"VillageAvailableRepositoriesResponse":     decodeOnly[schema.VillageAvailableRepositoriesResponse],
 	"VillageCollectiveInvitationsSentResponse": decodeValidated[schema.VillageCollectiveInvitationsSentResponse],
+	"VillageTranscriptUploadRequest":           decodeValidated[schema.VillageTranscriptUploadRequest],
+	"VillageTranscriptUpload":                  decodeValidated[schema.VillageTranscriptUpload],
 	"VillageMyInvitationsResponse":             decodeValidated[schema.VillageMyInvitationsResponse],
 	"VillageSetNotificationEmailRequest":       decodeValidated[schema.VillageSetNotificationEmailRequest],
 	"ScryCheckRequest":                         decodeValidated[schema.ScryCheckRequest],
@@ -222,6 +234,9 @@ func TestPublishingContractBoundaries(t *testing.T) {
 		}
 		t.Run(path, func(t *testing.T) {
 			fixture := loadBoundaryFixture(t, data)
+			for component, properties := range fixture.PropertySets {
+				harness.requirePropertySet(t, component, properties)
+			}
 			for _, operation := range fixture.Operations {
 				harness.requireOperation(t, operation)
 			}
@@ -321,6 +336,35 @@ func newBoundaryHarness(t *testing.T) *boundaryHarness {
 		}
 	}
 	return harness
+}
+
+// requirePropertySet requires the published component and the Go type to carry
+// exactly the named properties.
+func (h *boundaryHarness) requirePropertySet(t *testing.T, component string, want []string) {
+	t.Helper()
+	decode, ok := boundaryDecoders[component]
+	if !ok {
+		t.Fatalf("property_sets names component %q, which has no Go decoder in the boundary harness", component)
+	}
+	raw, err := json.Marshal(h.documents["types"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var document struct {
+		Components struct {
+			Schemas map[string]struct {
+				Properties map[string]json.RawMessage `json:"properties"`
+			} `json:"schemas"`
+		} `json:"components"`
+	}
+	if err := json.Unmarshal(raw, &document); err != nil {
+		t.Fatal(err)
+	}
+	requireSameSet(t, component+" published properties", want, slices.Collect(maps.Keys(document.Components.Schemas[component].Properties)))
+	// The empty object fails most validators, but it always decodes, which is
+	// all the Go type's name needs.
+	value, _ := decode([]byte("{}"))
+	requireSameSet(t, component+" Go properties", want, jsonNames(reflect.TypeOf(value)))
 }
 
 func (h *boundaryHarness) contract(t *testing.T, document, component string) *jsonschema.Schema {
@@ -558,7 +602,7 @@ func requireSameSet(t *testing.T, label string, want, got []string) {
 // a list entry cannot silently stop a corpus from running in both languages.
 func requireEveryCorpusListed(t *testing.T, listed map[string]bool) {
 	t.Helper()
-	for _, dir := range []string{"testdata/local-api", "testdata/pulls", "testdata/invitations"} {
+	for _, dir := range []string{"testdata/local-api", "testdata/publish", "testdata/pulls", "testdata/invitations"} {
 		entries, err := os.ReadDir(dir)
 		if err != nil {
 			t.Fatal(err)

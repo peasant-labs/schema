@@ -8,6 +8,7 @@ operations:
   - {path: /api/v1/annotation-types, method: get, operation_id: listAnnotationTypes}
   - {path: /api/v1/annotations, method: get, operation_id: listAnnotations}
   - {path: /api/v1/annotations, method: post, operation_id: createAnnotation}
+  - {path: "/api/v1/annotations/{id}", method: delete, operation_id: deleteAnnotation}
   - {path: /api/v1/config/mock, method: get, operation_id: getMockConfig}
   - {path: /api/v1/config/capabilities, method: get, operation_id: getUICapabilities}
   - {path: /api/v1/health, method: get, operation_id: getHealth}
@@ -80,6 +81,8 @@ operations:
   - {path: "/api/v1/settings/auto-publish/{id}", method: put, operation_id: saveAutoPublishRule}
   - {path: "/api/v1/settings/auto-publish/{id}/install", method: post, operation_id: installAutoPublishHooks}
   - {path: /api/v1/sync/auth, method: get, operation_id: getSyncAuth}
+  - {path: /api/v1/sync/jobs, method: get, operation_id: listSyncJobs}
+  - {path: "/api/v1/sync/jobs/{sessionId}", method: delete, operation_id: cancelSyncJob}
   - {path: /api/v1/sync/login, method: post, operation_id: syncLogin}
   - {path: /api/v1/sync/logout, method: post, operation_id: syncLogout}
   - {path: /api/v1/sync/push, method: post, operation_id: pushSyncSessions}

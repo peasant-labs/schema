@@ -130,4 +130,4 @@ formatted:
     - VillageUserStats.total_turns
     - VillageVisibleCollective.member_count
     - VillageVisibleCollective.transcript_count
-  sha256: 379c29d12ee7dbce27069487a3b2edc4e9f04d13a02ab33ee77afcf51471e8f4
+  sha256: 44c457db5af695b9dbe852e9ed2247619699b355e9ace2b67f79ceab4d6856c8

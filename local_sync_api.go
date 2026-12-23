@@ -122,9 +122,11 @@ type SyncPushCollectives struct {
 	Remove []VillageUUID `json:"remove,omitempty" nullable:"false" description:"Collectives to take the published transcripts back from"`
 }
 
-// SyncPushRequest is the body of POST /api/v1/sync/push. Publishing is
-// collectives only: the request carries no visibility and no license, and the
-// server applies no default license to a publish that names collectives.
+// SyncPushRequest is the body of POST /api/v1/sync/push. No collective is
+// needed: with none, a first publish can be read only by its owner, and an
+// update keeps who can read it. The request carries no visibility and no
+// license, and the server applies no default license to a publish that names
+// collectives.
 type SyncPushRequest struct {
 	SessionIDs []string `json:"sessionIds" nullable:"false" minItems:"1" description:"Local sessions to publish or update"`
 	// RedactionLevel is a request for a level. Omission lets the server resolve
@@ -149,23 +151,29 @@ func (r SyncPushRequest) Validate() error {
 		}
 		seen[id] = struct{}{}
 	}
-	if r.Collectives == nil {
+	return validateSyncPushCollectives(r.Collectives, "sync push validation failed at schema.SyncPushRequest.Validate")
+}
+
+// validateSyncPushCollectives checks that each list names a collective once and
+// that no collective is in both. where opens the message and names the caller.
+func validateSyncPushCollectives(collectives *SyncPushCollectives, where string) error {
+	if collectives == nil {
 		return nil
 	}
-	added := make(map[VillageUUID]struct{}, len(r.Collectives.Add))
-	for _, id := range r.Collectives.Add {
+	added := make(map[VillageUUID]struct{}, len(collectives.Add))
+	for _, id := range collectives.Add {
 		if _, duplicate := added[id]; duplicate {
-			return fmt.Errorf("sync push validation failed at schema.SyncPushRequest.Validate: collectives.add names %q twice; remove the duplicate", id)
+			return fmt.Errorf("%s: collectives.add names %q twice; remove the duplicate", where, id)
 		}
 		added[id] = struct{}{}
 	}
-	removed := make(map[VillageUUID]struct{}, len(r.Collectives.Remove))
-	for _, id := range r.Collectives.Remove {
+	removed := make(map[VillageUUID]struct{}, len(collectives.Remove))
+	for _, id := range collectives.Remove {
 		if _, duplicate := removed[id]; duplicate {
-			return fmt.Errorf("sync push validation failed at schema.SyncPushRequest.Validate: collectives.remove names %q twice; remove the duplicate", id)
+			return fmt.Errorf("%s: collectives.remove names %q twice; remove the duplicate", where, id)
 		}
 		if _, both := added[id]; both {
-			return fmt.Errorf("sync push validation failed at schema.SyncPushRequest.Validate: collective %q is both added and removed; the resulting access is ambiguous; name it in one list only", id)
+			return fmt.Errorf("%s: collective %q is both added and removed; the resulting access is ambiguous; name it in one list only", where, id)
 		}
 		removed[id] = struct{}{}
 	}

@@ -897,6 +897,10 @@ types:
     disposition: catalog
     component: VillageCollectiveTranscriptStats
     reason: schema-owned Village collectives wire contract
+  - go_name: VillageCollectiveWeek
+    disposition: catalog
+    component: VillageCollectiveWeek
+    reason: schema-owned Village collectives wire contract
   - go_name: VillageCollectiveViewerRole
     disposition: catalog
     component: VillageCollectiveViewerRole
@@ -1583,6 +1587,13 @@ types:
   - {go_name: SyncPushStepResult, disposition: catalog, component: SyncPushStepResult, reason: local publishing sign-in and settings contract}
   - {go_name: SyncPushSessionResult, disposition: catalog, component: SyncPushSessionResult, reason: local publishing sign-in and settings contract}
   - {go_name: SyncPushResponse, disposition: catalog, component: SyncPushResponse, reason: local publishing sign-in and settings contract}
+  - {go_name: SyncJobStep, disposition: catalog, component: SyncJobStep, reason: running job closed step menu}
+  - {go_name: SyncJobBytes, disposition: catalog, component: SyncJobBytes, reason: running publish and privacy check contract}
+  - {go_name: SyncJob, disposition: catalog, component: SyncJob, reason: running publish and privacy check contract}
+  - {go_name: SyncJobsResponse, disposition: catalog, component: SyncJobsResponse, reason: running publish and privacy check contract}
+  - {go_name: SyncJobErrorCode, disposition: catalog, component: SyncJobErrorCode, reason: running job closed error-code menu}
+  - {go_name: VillageTranscriptUploadRequest, disposition: catalog, component: VillageTranscriptUploadRequest, reason: publish sent in parts contract}
+  - {go_name: VillageTranscriptUpload, disposition: catalog, component: VillageTranscriptUpload, reason: publish sent in parts contract}
   - {go_name: SyncAuthResponse, disposition: catalog, component: SyncAuthResponse, reason: local publishing sign-in and settings contract}
   - {go_name: SyncLoginStatus, disposition: catalog, component: SyncLoginStatus, reason: local publishing sign-in and settings contract}
   - {go_name: SyncLoginResponse, disposition: catalog, component: SyncLoginResponse, reason: local publishing sign-in and settings contract}

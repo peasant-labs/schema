@@ -118,6 +118,8 @@ import { zSyncHoldReason } from "./contract/zod.gen.js";
 import { zSyncPushSessionStatus } from "./contract/zod.gen.js";
 import { zSyncPushStep } from "./contract/zod.gen.js";
 import { zSyncPushStepOutcome } from "./contract/zod.gen.js";
+import { zSyncJobStep } from "./contract/zod.gen.js";
+import { zSyncJobErrorCode } from "./contract/zod.gen.js";
 import { zSyncLoginStatus } from "./contract/zod.gen.js";
 import { zSyncLogoutStatus } from "./contract/zod.gen.js";
 import { zLocalPublicationState } from "./contract/zod.gen.js";
@@ -1578,6 +1580,30 @@ export type SyncPushStepOutcome = (typeof SyncPushStepOutcome)[keyof typeof Sync
 export const AllSyncPushStepOutcomes = /*#__PURE__*/ Object.freeze([SyncPushStepOutcome.Succeeded, SyncPushStepOutcome.PendingApproval, SyncPushStepOutcome.Skipped, SyncPushStepOutcome.Failed, SyncPushStepOutcome.NotAttempted]) as readonly SyncPushStepOutcome[];
 export function isSyncPushStepOutcome(value: unknown): value is SyncPushStepOutcome {
   return zSyncPushStepOutcome.safeParse(value).success;
+}
+
+export const SyncJobStep = /*#__PURE__*/ Object.freeze({
+  Checking: "checking",
+  Waiting: "waiting",
+  Preparing: "preparing",
+  Uploading: "uploading",
+  Confirming: "confirming",
+  Sharing: "sharing",
+} as const);
+export type SyncJobStep = (typeof SyncJobStep)[keyof typeof SyncJobStep];
+export const AllSyncJobSteps = /*#__PURE__*/ Object.freeze([SyncJobStep.Checking, SyncJobStep.Waiting, SyncJobStep.Preparing, SyncJobStep.Uploading, SyncJobStep.Confirming, SyncJobStep.Sharing]) as readonly SyncJobStep[];
+export function isSyncJobStep(value: unknown): value is SyncJobStep {
+  return zSyncJobStep.safeParse(value).success;
+}
+
+export const SyncJobErrorCode = /*#__PURE__*/ Object.freeze({
+  NotFound: "sync_job_not_found",
+  PushRunning: "sync_push_running",
+} as const);
+export type SyncJobErrorCode = (typeof SyncJobErrorCode)[keyof typeof SyncJobErrorCode];
+export const AllSyncJobErrorCodes = /*#__PURE__*/ Object.freeze([SyncJobErrorCode.NotFound, SyncJobErrorCode.PushRunning]) as readonly SyncJobErrorCode[];
+export function isSyncJobErrorCode(value: unknown): value is SyncJobErrorCode {
+  return zSyncJobErrorCode.safeParse(value).success;
 }
 
 export const SyncLoginStatus = /*#__PURE__*/ Object.freeze({

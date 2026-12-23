@@ -401,7 +401,7 @@ component_required:
     contains: [transcript, tags, pull_requests]
     excludes: []
   - component: VillageCollectiveTranscriptStats
-    contains: [total_transcripts, pull_request_count]
+    contains: [total_transcripts, pull_request_count, weekly_transcripts]
     excludes: []
   - component: VillageAvailableRepository
     contains: [owner, name, is_private, publisher_count]

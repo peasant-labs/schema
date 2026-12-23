@@ -460,6 +460,22 @@ export const VillageRoute = Object.freeze({
    */
   PublishTranscriptBatch: routeMember(HttpMethod.Post, "/api/v1/transcripts/publish/batch", "publishTranscriptBatch"),
   /**
+   * `POST /api/v1/transcripts/uploads` (operationId `startTranscriptUpload`).
+   */
+  StartTranscriptUpload: routeMember(HttpMethod.Post, "/api/v1/transcripts/uploads", "startTranscriptUpload"),
+  /**
+   * `DELETE /api/v1/transcripts/uploads/{id}` (operationId `cancelTranscriptUpload`).
+   */
+  CancelTranscriptUpload: routeMember(HttpMethod.Delete, "/api/v1/transcripts/uploads/{id}", "cancelTranscriptUpload"),
+  /**
+   * `POST /api/v1/transcripts/uploads/{id}/complete` (operationId `completeTranscriptUpload`).
+   */
+  CompleteTranscriptUpload: routeMember(HttpMethod.Post, "/api/v1/transcripts/uploads/{id}/complete", "completeTranscriptUpload"),
+  /**
+   * `PUT /api/v1/transcripts/uploads/{id}/parts/{number}` (operationId `putTranscriptUploadPart`).
+   */
+  PutTranscriptUploadPart: routeMember(HttpMethod.Put, "/api/v1/transcripts/uploads/{id}/parts/{number}", "putTranscriptUploadPart"),
+  /**
    * `GET /api/v1/transcripts/{id}` (operationId `getTranscriptMetadata`).
    */
   GetTranscriptMetadata: routeMember(HttpMethod.Get, "/api/v1/transcripts/{id}", "getTranscriptMetadata"),
@@ -717,6 +733,10 @@ export const ALL_VILLAGE_ROUTES = Object.freeze([
   VillageRoute.ListTranscripts,
   VillageRoute.PublishTranscript,
   VillageRoute.PublishTranscriptBatch,
+  VillageRoute.StartTranscriptUpload,
+  VillageRoute.CancelTranscriptUpload,
+  VillageRoute.CompleteTranscriptUpload,
+  VillageRoute.PutTranscriptUploadPart,
   VillageRoute.GetTranscriptMetadata,
   VillageRoute.UpdateTranscript,
   VillageRoute.DeleteTranscript,
@@ -771,6 +791,10 @@ export const LocalRoute = Object.freeze({
    * `POST /api/v1/annotations` (operationId `createAnnotation`).
    */
   CreateAnnotation: routeMember(HttpMethod.Post, "/api/v1/annotations", "createAnnotation"),
+  /**
+   * `DELETE /api/v1/annotations/{id}` (operationId `deleteAnnotation`).
+   */
+  DeleteAnnotation: routeMember(HttpMethod.Delete, "/api/v1/annotations/{id}", "deleteAnnotation"),
   /**
    * `GET /api/v1/attachments/{ref}` (operationId `getAttachment`).
    */
@@ -952,6 +976,14 @@ export const LocalRoute = Object.freeze({
    */
   GetSyncAuth: routeMember(HttpMethod.Get, "/api/v1/sync/auth", "getSyncAuth"),
   /**
+   * `GET /api/v1/sync/jobs` (operationId `listSyncJobs`).
+   */
+  ListSyncJobs: routeMember(HttpMethod.Get, "/api/v1/sync/jobs", "listSyncJobs"),
+  /**
+   * `DELETE /api/v1/sync/jobs/{sessionId}` (operationId `cancelSyncJob`).
+   */
+  CancelSyncJob: routeMember(HttpMethod.Delete, "/api/v1/sync/jobs/{sessionId}", "cancelSyncJob"),
+  /**
    * `POST /api/v1/sync/login` (operationId `syncLogin`).
    */
   SyncLogin: routeMember(HttpMethod.Post, "/api/v1/sync/login", "syncLogin"),
@@ -1001,6 +1033,7 @@ export const ALL_LOCAL_ROUTES = Object.freeze([
   LocalRoute.ListAnnotationTypes,
   LocalRoute.ListAnnotations,
   LocalRoute.CreateAnnotation,
+  LocalRoute.DeleteAnnotation,
   LocalRoute.GetAttachment,
   LocalRoute.GetUICapabilities,
   LocalRoute.GetMockConfig,
@@ -1046,6 +1079,8 @@ export const ALL_LOCAL_ROUTES = Object.freeze([
   LocalRoute.InstallAutoPublishHooks,
   LocalRoute.PostShutdown,
   LocalRoute.GetSyncAuth,
+  LocalRoute.ListSyncJobs,
+  LocalRoute.CancelSyncJob,
   LocalRoute.SyncLogin,
   LocalRoute.SyncLogout,
   LocalRoute.PushSyncSessions,

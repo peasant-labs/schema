@@ -1,0 +1,266 @@
+# The running publishes and privacy checks: the list, and the stop of one job.
+# The list holds running work only, so it has no page and no finished or failed
+# row. A job says which step it is on, how many bytes that step has covered,
+# and the audience its push asked for. Each case states which layer refuses it:
+# shape is the published component (and the generated Zod schema), semantics is
+# the Go validator only.
+required_names:
+  - jobs-none-running-valid
+  - jobs-one-in-each-step-valid
+  - jobs-missing-rejected
+  - jobs-null-rejected
+  - jobs-session-listed-twice-rejected
+  - jobs-invalid-row-rejected
+  - job-uploading-in-parts-valid
+  - job-uploading-in-one-request-valid
+  - job-upload-not-started-valid
+  - job-uploading-without-bytes-valid
+  - job-upload-of-one-short-part-valid
+  - job-session-missing-rejected
+  - job-session-empty-rejected
+  - job-step-missing-rejected
+  - job-step-outside-set-rejected
+  - job-bytes-null-rejected
+  - job-collectives-null-rejected
+  - job-waiting-with-bytes-rejected
+  - job-preparing-with-bytes-rejected
+  - job-confirming-with-bytes-rejected
+  - job-sharing-with-bytes-rejected
+  - job-checking-with-collectives-rejected
+  - job-checking-with-part-rejected
+  - job-collective-added-and-removed-rejected
+  - bytes-done-missing-rejected
+  - bytes-total-missing-rejected
+  - bytes-done-negative-rejected
+  - bytes-total-zero-rejected
+  - bytes-part-zero-rejected
+  - bytes-part-negative-rejected
+  - bytes-done-over-total-rejected
+# The exact properties of each object. Everything a reader can compute stays
+# out: titles, collective names, percent, time left, the number of parts, and
+# finished publishes.
+property_sets:
+  SyncJobsResponse: [jobs]
+  SyncJob: [sessionId, step, bytes, collectives]
+  SyncJobBytes: [done, total, part]
+operations:
+  - api: local
+    method: get
+    path: /api/v1/sync/jobs
+    response: SyncJobsResponse
+    statuses: ["200"]
+  - api: local
+    method: delete
+    path: "/api/v1/sync/jobs/{sessionId}"
+    response: ""
+    statuses: ["204", "403", "404"]
+    error_responses: {"403": OpenapiLocalErrorResponse, "404": OpenapiLocalErrorResponse}
+    parameters:
+      - {name: sessionId, in: path, required: true}
+cases:
+  - name: jobs-none-running-valid
+    input: {schema: SyncJobsResponse, payload: {jobs: []}}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: boundary, ref: "an idle server lists no job"}
+    mutation: {description: "nothing is running"}
+  - name: jobs-one-in-each-step-valid
+    input:
+      schema: SyncJobsResponse
+      payload:
+        jobs:
+          - {sessionId: s-1, step: checking, bytes: {done: 4096, total: 8192}}
+          - {sessionId: s-2, step: waiting, collectives: {add: [11111111-1111-4111-8111-111111111111]}}
+          - {sessionId: s-3, step: preparing}
+          - {sessionId: s-4, step: uploading, bytes: {done: 10, total: 100}}
+          - {sessionId: s-5, step: confirming}
+          - {sessionId: s-6, step: sharing, collectives: {remove: [22222222-2222-4222-8222-222222222222]}}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: enum, ref: "AllSyncJobSteps"}
+    mutation: {description: "one job in every published step"}
+  - name: jobs-missing-rejected
+    input: {schema: SyncJobsResponse, payload: {}}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: jobs is null}
+    classification: must-fail
+    provenance: {source: boundary, ref: "jobs is required"}
+    mutation: {description: "omits the list"}
+  - name: jobs-null-rejected
+    input: {schema: SyncJobsResponse, payload: {jobs: null}}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: jobs is null}
+    classification: must-fail
+    provenance: {source: boundary, ref: "an empty list is [], not null"}
+    mutation: {description: "sends null for the list"}
+  - name: jobs-session-listed-twice-rejected
+    input:
+      schema: SyncJobsResponse
+      payload:
+        jobs:
+          - {sessionId: s-1, step: checking}
+          - {sessionId: s-1, step: preparing}
+    expected: {valid: false, rejected_by: semantics, error_contains: listed twice}
+    classification: must-fail
+    provenance: {source: requirement, ref: "one row per session"}
+    mutation: {description: "lists one session as two jobs"}
+  - name: jobs-invalid-row-rejected
+    input: {schema: SyncJobsResponse, payload: {jobs: [{sessionId: s-1, step: waiting, bytes: {done: 0, total: 5}}]}}
+    expected: {valid: false, rejected_by: semantics, error_contains: carries bytes}
+    classification: must-fail
+    provenance: {source: requirement, ref: "the list checks every row"}
+    mutation: {description: "holds a row the job validator refuses"}
+  - name: job-uploading-in-parts-valid
+    input:
+      schema: SyncJob
+      payload:
+        sessionId: s-1
+        step: uploading
+        bytes: {done: 20971520, total: 78643200, part: 16777216}
+        collectives: {add: [11111111-1111-4111-8111-111111111111]}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "part 2 of 5 is computed from done, total and part"}
+    mutation: {description: "a publish sent in parts to one collective"}
+  - name: job-uploading-in-one-request-valid
+    input: {schema: SyncJob, payload: {sessionId: s-1, step: uploading, bytes: {done: 100, total: 100}}}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: boundary, ref: "done can equal total"}
+    mutation: {description: "a publish in one request carries no part"}
+  - name: job-upload-not-started-valid
+    input: {schema: SyncJob, payload: {sessionId: s-1, step: uploading, bytes: {done: 0, total: 1}}}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: boundary, ref: "done starts at 0"}
+    mutation: {description: "no byte has left yet"}
+  - name: job-uploading-without-bytes-valid
+    input: {schema: SyncJob, payload: {sessionId: s-1, step: uploading}}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "bytes is optional"}
+    mutation: {description: "the server has not measured the upload yet"}
+  - name: job-upload-of-one-short-part-valid
+    input: {schema: SyncJob, payload: {sessionId: s-1, step: uploading, bytes: {done: 5, total: 10, part: 16777216}}}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: boundary, ref: "the last part can be shorter than part"}
+    mutation: {description: "the whole publish fits in one part"}
+  - name: job-session-missing-rejected
+    input: {schema: SyncJob, payload: {step: preparing}}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: sessionId is empty}
+    classification: must-fail
+    provenance: {source: boundary, ref: "sessionId is required"}
+    mutation: {description: "omits the session"}
+  - name: job-session-empty-rejected
+    input: {schema: SyncJob, payload: {sessionId: "", step: preparing}}
+    expected: {valid: false, rejected_by: semantics, error_contains: sessionId is empty}
+    classification: must-fail
+    provenance: {source: boundary, ref: "a job names its session"}
+    mutation: {description: "names an empty session"}
+  - name: job-step-missing-rejected
+    input: {schema: SyncJob, payload: {sessionId: s-1}}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: outside the closed set}
+    classification: must-fail
+    provenance: {source: boundary, ref: "step is required"}
+    mutation: {description: "omits the step"}
+  - name: job-step-outside-set-rejected
+    input: {schema: SyncJob, payload: {sessionId: s-1, step: finished}}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: outside the closed set}
+    classification: must-fail
+    provenance: {source: enum, ref: "AllSyncJobSteps"}
+    mutation: {description: "lists finished work, which the publications read owns"}
+  - name: job-bytes-null-rejected
+    input: {schema: SyncJob, payload: {sessionId: s-1, step: uploading, bytes: null}}
+    expected: {valid: false, rejected_by: shape, go_rejects: false}
+    classification: must-fail
+    provenance: {source: boundary, ref: "absent bytes are omitted, not null"}
+    mutation: {description: "sends null for bytes"}
+  - name: job-collectives-null-rejected
+    input: {schema: SyncJob, payload: {sessionId: s-1, step: sharing, collectives: null}}
+    expected: {valid: false, rejected_by: shape, go_rejects: false}
+    classification: must-fail
+    provenance: {source: boundary, ref: "absent collectives are omitted, not null"}
+    mutation: {description: "sends null for collectives"}
+  - name: job-waiting-with-bytes-rejected
+    input: {schema: SyncJob, payload: {sessionId: s-1, step: waiting, bytes: {done: 0, total: 5}}}
+    expected: {valid: false, rejected_by: semantics, error_contains: carries bytes}
+    classification: must-fail
+    provenance: {source: requirement, ref: "bytes belong to checking and uploading"}
+    mutation: {description: "counts bytes for a job that has not started"}
+  - name: job-preparing-with-bytes-rejected
+    input: {schema: SyncJob, payload: {sessionId: s-1, step: preparing, bytes: {done: 1, total: 5}}}
+    expected: {valid: false, rejected_by: semantics, error_contains: carries bytes}
+    classification: must-fail
+    provenance: {source: requirement, ref: "bytes belong to checking and uploading"}
+    mutation: {description: "counts bytes while the transcript is built"}
+  - name: job-confirming-with-bytes-rejected
+    input: {schema: SyncJob, payload: {sessionId: s-1, step: confirming, bytes: {done: 5, total: 5}}}
+    expected: {valid: false, rejected_by: semantics, error_contains: carries bytes}
+    classification: must-fail
+    provenance: {source: requirement, ref: "confirming already says every byte was sent"}
+    mutation: {description: "repeats a finished count"}
+  - name: job-sharing-with-bytes-rejected
+    input: {schema: SyncJob, payload: {sessionId: s-1, step: sharing, bytes: {done: 5, total: 5}}}
+    expected: {valid: false, rejected_by: semantics, error_contains: carries bytes}
+    classification: must-fail
+    provenance: {source: requirement, ref: "bytes belong to checking and uploading"}
+    mutation: {description: "counts bytes while collectives change"}
+  - name: job-checking-with-collectives-rejected
+    input: {schema: SyncJob, payload: {sessionId: s-1, step: checking, collectives: {add: [11111111-1111-4111-8111-111111111111]}}}
+    expected: {valid: false, rejected_by: semantics, error_contains: has no audience}
+    classification: must-fail
+    provenance: {source: requirement, ref: "a privacy check publishes nothing"}
+    mutation: {description: "gives a check an audience"}
+  - name: job-checking-with-part-rejected
+    input: {schema: SyncJob, payload: {sessionId: s-1, step: checking, bytes: {done: 1, total: 5, part: 2}}}
+    expected: {valid: false, rejected_by: semantics, error_contains: sends no parts}
+    classification: must-fail
+    provenance: {source: requirement, ref: "part is present only when the publish is sent in parts"}
+    mutation: {description: "gives a check a part size"}
+  - name: job-collective-added-and-removed-rejected
+    input: {schema: SyncJob, payload: {sessionId: s-1, step: sharing, collectives: {add: [11111111-1111-4111-8111-111111111111], remove: [11111111-1111-4111-8111-111111111111]}}}
+    expected: {valid: false, rejected_by: semantics, error_contains: both added and removed}
+    classification: must-fail
+    provenance: {source: requirement, ref: "a job carries the audience of a push the server accepted"}
+    mutation: {description: "adds and removes the same collective"}
+  - name: bytes-done-missing-rejected
+    input: {schema: SyncJobBytes, payload: {total: 5}}
+    expected: {valid: false, rejected_by: shape, go_rejects: false}
+    classification: must-fail
+    provenance: {source: boundary, ref: "done is required"}
+    mutation: {description: "omits done; Go reads it as 0"}
+  - name: bytes-total-missing-rejected
+    input: {schema: SyncJobBytes, payload: {done: 0}}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: total is 0}
+    classification: must-fail
+    provenance: {source: boundary, ref: "total is required"}
+    mutation: {description: "omits total"}
+  - name: bytes-done-negative-rejected
+    input: {schema: SyncJobBytes, payload: {done: -1, total: 5}}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: done is -1}
+    classification: must-fail
+    provenance: {source: boundary, ref: "done is at least 0"}
+    mutation: {description: "counts below zero"}
+  - name: bytes-total-zero-rejected
+    input: {schema: SyncJobBytes, payload: {done: 0, total: 0}}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: total is 0}
+    classification: must-fail
+    provenance: {source: boundary, ref: "total is at least 1, so a percent never divides by zero"}
+    mutation: {description: "measures nothing"}
+  - name: bytes-part-zero-rejected
+    input: {schema: SyncJobBytes, payload: {done: 0, total: 5, part: 0}}
+    expected: {valid: false, rejected_by: shape, go_rejects: false}
+    classification: must-fail
+    provenance: {source: boundary, ref: "part is at least 1, so a part count never divides by zero"}
+    mutation: {description: "sends part 0; Go reads it as omitted"}
+  - name: bytes-part-negative-rejected
+    input: {schema: SyncJobBytes, payload: {done: 0, total: 5, part: -1}}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: part is -1}
+    classification: must-fail
+    provenance: {source: boundary, ref: "part is at least 1"}
+    mutation: {description: "sends a negative part size"}
+  - name: bytes-done-over-total-rejected
+    input: {schema: SyncJobBytes, payload: {done: 6, total: 5}}
+    expected: {valid: false, rejected_by: semantics, error_contains: more than total}
+    classification: must-fail
+    provenance: {source: requirement, ref: "done never passes total"}
+    mutation: {description: "covers more bytes than there are"}

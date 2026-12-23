@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"time"
 
 	jsonschema "github.com/swaggest/jsonschema-go"
 )
@@ -1294,6 +1295,11 @@ type LocalKickstartNode struct {
 	Harness    string `json:"harness,omitempty"`
 	ChildCount int    `json:"childCount,omitempty" minimum:"0"`
 	Locked     bool   `json:"locked,omitempty"`
+	// LastActiveAt is when the session's transcript last changed, in UTC. Only a
+	// session row carries it, and only when the scan knows it. The last activity
+	// of a project, a group, or a branch is the newest value among the session
+	// rows below it, so it is not sent.
+	LastActiveAt *time.Time `json:"lastActiveAt,omitempty" nullable:"false"`
 }
 
 // UnmarshalJSON refuses an unknown node field.
@@ -1324,6 +1330,23 @@ func (n LocalKickstartNode) Validate() error {
 	}
 	if n.ChildCount < 0 {
 		return fmt.Errorf("kickstart node validation failed for %q at schema.LocalKickstartNode.Validate: childCount is negative; emit zero or omit it", n.ID)
+	}
+	return n.validateLastActiveAt()
+}
+
+func (n LocalKickstartNode) validateLastActiveAt() error {
+	if n.LastActiveAt == nil {
+		return nil
+	}
+	where := fmt.Sprintf("kickstart node validation failed for %q at schema.LocalKickstartNode.Validate", n.ID)
+	if n.Kind != LocalKickstartNodeSession {
+		return fmt.Errorf("%s: a %s row carries lastActiveAt; only a session row does, and the page takes the newest value among the session rows below it; omit lastActiveAt", where, n.Kind)
+	}
+	if n.LastActiveAt.IsZero() {
+		return fmt.Errorf("%s: lastActiveAt is the zero time; the page would show a session from year 1; omit it when the scan does not know the time", where)
+	}
+	if _, offset := n.LastActiveAt.Zone(); offset != 0 {
+		return fmt.Errorf("%s: lastActiveAt %s is not in UTC; emit the same instant in UTC", where, n.LastActiveAt.Format(time.RFC3339))
 	}
 	return nil
 }

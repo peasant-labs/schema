@@ -8,24 +8,13 @@
 # must be exactly the ones listed here. Once a later version is frozen, the
 # frozen document already carries these changes, so nothing may differ until a
 # change sets against_version to the then-current version and lists itself.
-against_version: 0.51.0
+against_version: 0.52.0
 allowed_changes:
   operations:
-    # Differ only through SchemaVillageCollectiveTranscript (required
-    # contributed_at) and SchemaVillageCollectiveTranscriptStats (required
-    # total_root_transcripts); getGroup also documents root-session paging.
+    # Differ only through SchemaVillageCollectiveTranscriptStats (required
+    # weekly_transcripts).
     - getGroup
     - getGroupDeprecated
-    - listContributableTranscripts
-    - listContributableTranscriptsDeprecated
-    - listMyGroupShares
-    - listMyGroupSharesDeprecated
-    - listPendingShares
-    - listPendingSharesDeprecated
-    - listTranscriptGroupMembers
-    - listTranscripts
   components:
-    # Gains required contributed_at, the time the transcript was submitted to the collective.
-    - SchemaVillageCollectiveTranscript
-    # Gains required total_root_transcripts, the root-session count the flat collective read pages by.
+    # Gains required weekly_transcripts, the collective's transcripts by week.
     - SchemaVillageCollectiveTranscriptStats

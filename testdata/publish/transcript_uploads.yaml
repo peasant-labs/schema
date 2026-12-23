@@ -1,0 +1,123 @@
+# A publish sent in parts: the start request that announces the two documents,
+# and the answer that names the upload and the part size Village chose. The
+# operations and their refusals are pinned by
+# openapi/testdata/village_transcript_upload_operations.yaml, and the refusal of
+# unknown request fields by openapi/testdata/village_request_body_policy.yaml.
+required_names:
+  - request-both-documents-valid
+  - request-smallest-documents-valid
+  - request-largest-documents-valid
+  - request-metadata-missing-rejected
+  - request-transcript-missing-rejected
+  - request-metadata-zero-rejected
+  - request-transcript-zero-rejected
+  - request-metadata-over-limit-rejected
+  - request-transcript-over-limit-rejected
+  - upload-valid
+  - upload-smallest-part-valid
+  - upload-id-missing-rejected
+  - upload-id-not-uuid-rejected
+  - upload-part-missing-rejected
+  - upload-part-zero-rejected
+# The exact properties of each object. The number of parts, the expiry, the
+# content hash and the parts received so far are derivable or already known.
+property_sets:
+  VillageTranscriptUploadRequest: [metadataBytes, transcriptBytes]
+  VillageTranscriptUpload: [uploadId, partBytes]
+operations:
+  - api: village
+    method: post
+    path: /api/v1/transcripts/uploads
+    request: VillageTranscriptUploadRequest
+    response: VillageTranscriptUpload
+cases:
+  - name: request-both-documents-valid
+    input: {schema: VillageTranscriptUploadRequest, payload: {metadataBytes: 41943040, transcriptBytes: 75497472}}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "Village learns where the metadata ends and the transcript starts"}
+    mutation: {description: "announces both documents"}
+  - name: request-smallest-documents-valid
+    input: {schema: VillageTranscriptUploadRequest, payload: {metadataBytes: 1, transcriptBytes: 1}}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: boundary, ref: "each document has at least one byte"}
+    mutation: {description: "announces one byte each"}
+  - name: request-largest-documents-valid
+    input: {schema: VillageTranscriptUploadRequest, payload: {metadataBytes: 134217728, transcriptBytes: 134217728}}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: boundary, ref: "VillagePublishDocumentMaxBytes"}
+    mutation: {description: "announces the largest documents Village reads"}
+  - name: request-metadata-missing-rejected
+    input: {schema: VillageTranscriptUploadRequest, payload: {transcriptBytes: 10}}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: metadataBytes is 0}
+    classification: must-fail
+    provenance: {source: boundary, ref: "metadataBytes is required"}
+    mutation: {description: "omits the metadata size"}
+  - name: request-transcript-missing-rejected
+    input: {schema: VillageTranscriptUploadRequest, payload: {metadataBytes: 10}}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: transcriptBytes is 0}
+    classification: must-fail
+    provenance: {source: boundary, ref: "transcriptBytes is required"}
+    mutation: {description: "omits the transcript size"}
+  - name: request-metadata-zero-rejected
+    input: {schema: VillageTranscriptUploadRequest, payload: {metadataBytes: 0, transcriptBytes: 10}}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: metadataBytes is 0}
+    classification: must-fail
+    provenance: {source: boundary, ref: "each document has at least one byte"}
+    mutation: {description: "announces an empty metadata document"}
+  - name: request-transcript-zero-rejected
+    input: {schema: VillageTranscriptUploadRequest, payload: {metadataBytes: 10, transcriptBytes: 0}}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: transcriptBytes is 0}
+    classification: must-fail
+    provenance: {source: boundary, ref: "each document has at least one byte"}
+    mutation: {description: "announces an empty transcript document"}
+  - name: request-metadata-over-limit-rejected
+    input: {schema: VillageTranscriptUploadRequest, payload: {metadataBytes: 134217729, transcriptBytes: 10}}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: metadataBytes is 134217729}
+    classification: must-fail
+    provenance: {source: boundary, ref: "VillagePublishDocumentMaxBytes"}
+    mutation: {description: "announces one byte over the metadata limit"}
+  - name: request-transcript-over-limit-rejected
+    input: {schema: VillageTranscriptUploadRequest, payload: {metadataBytes: 10, transcriptBytes: 134217729}}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: transcriptBytes is 134217729}
+    classification: must-fail
+    provenance: {source: boundary, ref: "VillagePublishDocumentMaxBytes"}
+    mutation: {description: "announces one byte over the transcript limit"}
+  - name: upload-valid
+    input: {schema: VillageTranscriptUpload, payload: {uploadId: 123e4567-e89b-12d3-a456-426614174000, partBytes: 16777216}}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "Village names the upload and chooses the part size"}
+    mutation: {description: "answers a started upload"}
+  - name: upload-smallest-part-valid
+    input: {schema: VillageTranscriptUpload, payload: {uploadId: 123e4567-e89b-12d3-a456-426614174000, partBytes: 1}}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: boundary, ref: "partBytes is at least 1"}
+    mutation: {description: "chooses the smallest part"}
+  - name: upload-id-missing-rejected
+    input: {schema: VillageTranscriptUpload, payload: {partBytes: 16777216}}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: uploadId is empty}
+    classification: must-fail
+    provenance: {source: boundary, ref: "uploadId is required"}
+    mutation: {description: "omits the upload's name"}
+  - name: upload-id-not-uuid-rejected
+    input: {schema: VillageTranscriptUpload, payload: {uploadId: upload-1, partBytes: 16777216}}
+    expected: {valid: false, rejected_by: shape, go_rejects: false}
+    classification: must-fail
+    provenance: {source: boundary, ref: "VillageUUID"}
+    mutation: {description: "names the upload with free text"}
+  - name: upload-part-missing-rejected
+    input: {schema: VillageTranscriptUpload, payload: {uploadId: 123e4567-e89b-12d3-a456-426614174000}}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: partBytes is 0}
+    classification: must-fail
+    provenance: {source: boundary, ref: "partBytes is required"}
+    mutation: {description: "omits the part size"}
+  - name: upload-part-zero-rejected
+    input: {schema: VillageTranscriptUpload, payload: {uploadId: 123e4567-e89b-12d3-a456-426614174000, partBytes: 0}}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: partBytes is 0}
+    classification: must-fail
+    provenance: {source: boundary, ref: "partBytes is at least 1"}
+    mutation: {description: "chooses an empty part"}

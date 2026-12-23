@@ -1599,6 +1599,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/transcripts/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Start a publish that is sent in parts. The request announces the sizes of the two documents publishTranscript takes, metadata and transcript_file. The upload is the metadata document followed directly by the transcript document, and the answer gives the part size Village chose; send each part with putTranscriptUploadPart, then publish with completeTranscriptUpload. Capability negotiation is the same as for publishTranscript: a client with required capabilities missing from the destination MUST refuse before it starts the upload and MUST NOT strip evidence. An unfinished upload is not a transcript: no list, page, count or pull shows it. It expires 24 hours after it starts. A Village that has this operation never answers it with 404, 405 or 501, so a client that gets one of those is talking to an older Village and publishes with publishTranscript instead. */
+        post: operations["startTranscriptUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transcripts/uploads/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Drop an unfinished upload and the parts Village holds for it. Nothing is published, and a transcript that is already published does not change. */
+        delete: operations["cancelTranscriptUpload"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transcripts/uploads/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Publish the two documents of an upload whose parts all arrived. Village runs the publish over them with the same validation, receipt and refusals as publishTranscript; the way the bytes arrived changes nothing. The operation takes no request body. An upload is gone once it is published, so a client that did not get the answer and repeats the call gets 404 and cannot tell from it whether the publish landed. It then sends the publish again from the start, which is safe: publishing the same session again replaces the same transcript and never makes a second one, keeps its visibility, and keeps its license when the request names none. */
+        post: operations["completeTranscriptUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transcripts/uploads/{id}/parts/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Send one part of an upload as raw bytes. Part number holds the upload's bytes from offset (number - 1) * partBytes, partBytes long, and only the last part is shorter. Parts can arrive in any order. Sending a part again replaces it, so a client repeats a part whose answer it did not get. */
+        put: operations["putTranscriptUploadPart"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/transcripts/{id}": {
         parameters: {
             query?: never;
@@ -2914,6 +2982,7 @@ export interface components {
          * @enum {string}
          */
         SchemaVillageCollectiveViewerRole: Schema.VillageCollectiveViewerRole;
+        SchemaVillageCollectiveWeek: Schema.VillageCollectiveWeek;
         SchemaVillageContributableResponse: Schema.VillageContributableResponse;
         SchemaVillageContributableTranscript: Schema.VillageContributableTranscript;
         /**
@@ -3111,6 +3180,8 @@ export interface components {
         SchemaVillageTranscriptPullRequest: Schema.VillageTranscriptPullRequest;
         SchemaVillageTranscriptPullRequestsResponse: Schema.VillageTranscriptPullRequestsResponse;
         SchemaVillageTranscriptShare: Schema.VillageTranscriptShare;
+        SchemaVillageTranscriptUpload: Schema.VillageTranscriptUpload;
+        SchemaVillageTranscriptUploadRequest: Schema.VillageTranscriptUploadRequest;
         /**
          * Village Transcript Visibility
          * @description Village transcript visibility as stored and served by web routes
@@ -9360,6 +9431,343 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying the account lookup behind the session. */
                     "Retry-After": number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+        };
+    };
+    startTranscriptUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchemaVillageTranscriptUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageTranscriptUpload"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Unauthorized. The request carries no valid session or API key. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Content Too Large. A document is over 134217728 bytes, the most Village reads in one publish document. Nothing is started. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests. The account has too many open uploads, or they announce too many bytes together. Nothing is started; complete or cancel an open upload first. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable. Either the account behind the session could not be read, in which case Retry-After is set, or the operation's own dependency is unavailable. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying. Present only when the account lookup behind the session failed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+        };
+    };
+    cancelTranscriptUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Upload identifier */
+                id: components["schemas"]["SchemaVillageUUID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The upload and its parts are gone. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Unauthorized. The request carries no valid session or API key. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Not Found. No open upload has this id for the caller: it is unknown, it expired, it was cancelled or published, or it belongs to another account. The answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable. Either the account behind the session could not be read, in which case Retry-After is set, or the operation's own dependency is unavailable. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying. Present only when the account lookup behind the session failed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+        };
+    };
+    completeTranscriptUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Upload identifier */
+                id: components["schemas"]["SchemaVillageUUID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The publish replaced a transcript. The complete authoritative receipt. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaAuthoritativePublishResponse"];
+                };
+            };
+            /** @description The publish created a transcript. The complete authoritative receipt. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaAuthoritativePublishResponse"];
+                };
+            };
+            /** @description Bad Request. The upload id is malformed, or the publish refused the documents. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Unauthorized. The request carries no valid session or API key. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Not Found. No open upload has this id for the caller: it is unknown, it expired, it was cancelled or published, or it belongs to another account. The answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Conflict. The publish refused the documents with its own conflict. Nothing is published. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Precondition Failed. Parts are missing. Nothing is published and the upload stays open; send the missing parts, then complete it again. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content. The publish refused the documents. Nothing is published. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable. Either the account behind the session could not be read, in which case Retry-After is set, or the operation's own dependency is unavailable. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying. Present only when the account lookup behind the session failed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+        };
+    };
+    putTranscriptUploadPart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Upload identifier */
+                id: components["schemas"]["SchemaVillageUUID"];
+                /** @description Part number, from 1 */
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description The part is stored. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request. The upload id is malformed, the upload has no part with this number, or the body is the wrong size for the part. The part is not stored. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Unauthorized. The request carries no valid session or API key. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Not Found. No open upload has this id for the caller: it is unknown, it expired, it was cancelled or published, or it belongs to another account. The answer does not say which. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Request Timeout. The body stopped arriving, so the part is not stored. Send the part again. */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable. Either the account behind the session could not be read, in which case Retry-After is set, or the operation's own dependency is unavailable. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying. Present only when the account lookup behind the session failed. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {

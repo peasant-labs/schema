@@ -2,6 +2,16 @@
 # optional activeSessionId. Every non-GET route declares the shared
 # cross-origin refusal. The tree is the whole forest: no page, cursor, or limit.
 required_names:
+  - node-session-last-active-valid
+  - node-session-last-active-unknown-valid
+  - node-last-active-on-project-rejected
+  - node-last-active-on-group-rejected
+  - node-last-active-on-branch-rejected
+  - node-last-active-not-a-date-rejected
+  - node-last-active-empty-rejected
+  - node-last-active-null-rejected
+  - node-last-active-not-utc-rejected
+  - node-last-active-zero-time-rejected
   - conflict-missing-theirs
   - conflict-missing-mine
   - commit-saved-false-refused
@@ -42,6 +52,11 @@ required_names:
   - scan-partial-notice
   - scan-notice-whitespace-refused
   - scan-notice-empty-refused
+# The exact properties of a forest row. A project's, a group's, or a branch's
+# last activity is the newest value among the session rows below it, so only a
+# session row carries lastActiveAt.
+property_sets:
+  LocalKickstartNode: [id, parentId, kind, state, label, sessionId, harness, childCount, locked, lastActiveAt]
 operations:
   - api: local
     method: get
@@ -195,6 +210,86 @@ cases:
     classification: must-pass
     provenance: {source: requirement, ref: "GET tree returns the whole forest and each node's state"}
     mutation: {description: "returns three rows, one of them locked"}
+  - name: node-session-last-active-valid
+    input:
+      schema: LocalKickstartNode
+      payload: {id: session-1, kind: session, state: none, label: "Fix the gate", lastActiveAt: "2026-12-22T18:04:05Z"}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "a session row that is not imported yet says when its transcript last changed"}
+    mutation: {description: "carries the transcript modification time"}
+  - name: node-session-last-active-unknown-valid
+    input:
+      schema: LocalKickstartNode
+      payload: {id: session-1, kind: session, state: none, label: "Fix the gate"}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "an unknown time is omitted"}
+    mutation: {description: "the scan does not know the time"}
+  - name: node-last-active-on-project-rejected
+    input:
+      schema: LocalKickstartNode
+      payload: {id: row-1, kind: project, state: none, label: Row, lastActiveAt: "2026-12-22T18:04:05Z"}
+    expected: {valid: false, rejected_by: semantics, error_contains: "only a session row"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "the newest value among the session rows below it is computed, not sent"}
+    mutation: {description: "gives a project row a derivable time"}
+  - name: node-last-active-on-group-rejected
+    input:
+      schema: LocalKickstartNode
+      payload: {id: row-1, kind: group, state: none, label: Row, lastActiveAt: "2026-12-22T18:04:05Z"}
+    expected: {valid: false, rejected_by: semantics, error_contains: "only a session row"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "the newest value among the session rows below it is computed, not sent"}
+    mutation: {description: "gives a group row a derivable time"}
+  - name: node-last-active-on-branch-rejected
+    input:
+      schema: LocalKickstartNode
+      payload: {id: row-1, kind: branch, state: none, label: Row, lastActiveAt: "2026-12-22T18:04:05Z"}
+    expected: {valid: false, rejected_by: semantics, error_contains: "only a session row"}
+    classification: must-fail
+    provenance: {source: requirement, ref: "the newest value among the session rows below it is computed, not sent"}
+    mutation: {description: "gives a branch row a derivable time"}
+  - name: node-last-active-not-a-date-rejected
+    input:
+      schema: LocalKickstartNode
+      payload: {id: session-1, kind: session, state: none, label: "Fix the gate", lastActiveAt: yesterday}
+    expected: {valid: false, rejected_by: shape, go_rejects: true}
+    classification: must-fail
+    provenance: {source: boundary, ref: "lastActiveAt is an RFC 3339 time"}
+    mutation: {description: "sends words"}
+  - name: node-last-active-empty-rejected
+    input:
+      schema: LocalKickstartNode
+      payload: {id: session-1, kind: session, state: none, label: "Fix the gate", lastActiveAt: ""}
+    expected: {valid: false, rejected_by: shape, go_rejects: true}
+    classification: must-fail
+    provenance: {source: boundary, ref: "an unknown time is omitted, not empty"}
+    mutation: {description: "sends an empty string"}
+  - name: node-last-active-null-rejected
+    input:
+      schema: LocalKickstartNode
+      payload: {id: session-1, kind: session, state: none, label: "Fix the gate", lastActiveAt: null}
+    expected: {valid: false, rejected_by: shape, go_rejects: false}
+    classification: must-fail
+    provenance: {source: boundary, ref: "an unknown time is omitted, not null"}
+    mutation: {description: "sends null"}
+  - name: node-last-active-not-utc-rejected
+    input:
+      schema: LocalKickstartNode
+      payload: {id: session-1, kind: session, state: none, label: "Fix the gate", lastActiveAt: "2026-12-22T11:04:05-07:00"}
+    expected: {valid: false, rejected_by: semantics, error_contains: "not in UTC"}
+    classification: must-fail
+    provenance: {source: boundary, ref: "lastActiveAt is in UTC"}
+    mutation: {description: "sends a local offset"}
+  - name: node-last-active-zero-time-rejected
+    input:
+      schema: LocalKickstartNode
+      payload: {id: session-1, kind: session, state: none, label: "Fix the gate", lastActiveAt: "0001-01-01T00:00:00Z"}
+    expected: {valid: false, rejected_by: semantics, error_contains: "zero time"}
+    classification: must-fail
+    provenance: {source: boundary, ref: "an unknown time is omitted, not zero"}
+    mutation: {description: "sends the zero time"}
   - name: preview-get
     input:
       schema: LocalKickstartPreview
