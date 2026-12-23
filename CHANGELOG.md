@@ -3,6 +3,10 @@
 All notable changes to the `github.com/peasant-labs/schema` contract module are
 documented here. This project adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.73.0
+
+- list and stop running publishes, send a publish in parts, delete a note, and count a collective by week (#346) (BREAKING)
+
 ## 0.72.0
 
 - add contributed_at and total_root_transcripts to collective reads (#342)
