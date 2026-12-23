@@ -125,6 +125,7 @@ var boundaryDecoders = map[string]func([]byte) (any, error){
 	"VillagePullRequestsSummary":               decodeValidated[schema.VillagePullRequestsSummary],
 	"VillageUserStats":                         decodeValidated[schema.VillageUserStats],
 	"VillageCollectiveTranscriptStats":         decodeValidated[schema.VillageCollectiveTranscriptStats],
+	"VillageCollectiveWeek":                    decodeValidated[schema.VillageCollectiveWeek],
 	"VillageCollectiveTranscript":              decodeValidated[schema.VillageCollectiveTranscript],
 	"VillageAvailableRepositoriesResponse":     decodeOnly[schema.VillageAvailableRepositoriesResponse],
 	"VillageCollectiveInvitationsSentResponse": decodeValidated[schema.VillageCollectiveInvitationsSentResponse],

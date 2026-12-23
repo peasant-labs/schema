@@ -486,14 +486,70 @@ type VillageCollectiveTranscriptStats struct {
 	TotalDurationMs  int64 `json:"total_duration_ms"`
 	TotalTokens      int64 `json:"total_tokens"`
 	PullRequestCount int32 `json:"pull_request_count" minimum:"0"`
+	// WeeklyTranscripts counts the transcripts of TotalTranscripts by the week
+	// of their contributed_at, oldest first. Weeks start on Monday, UTC. A week
+	// with no transcript is left out. The counts sum to TotalTranscripts. A
+	// reader computes the number of weeks, their average, the best week, and
+	// the empty weeks from the list.
+	WeeklyTranscripts []VillageCollectiveWeek `json:"weekly_transcripts" nullable:"false"`
+}
+
+// VillageCollectiveWeek counts the transcripts contributed to a collective in
+// one week.
+type VillageCollectiveWeek struct {
+	// WeekStart is the Monday the week starts on, in UTC, for example
+	// 2026-11-16.
+	WeekStart   string `json:"week_start" format:"date"`
+	Transcripts int32  `json:"transcripts" minimum:"1"`
+}
+
+// Validate checks that the week starts on a Monday and has a transcript.
+func (w VillageCollectiveWeek) Validate() error {
+	const where = "Village collective week validation failed at schema.VillageCollectiveWeek.Validate"
+	start, err := time.Parse(time.DateOnly, w.WeekStart)
+	if err != nil {
+		return fmt.Errorf("%s: week_start %q is not a date; a reader cannot place the week; emit the week's Monday as YYYY-MM-DD", where, w.WeekStart)
+	}
+	if start.Weekday() != time.Monday {
+		return fmt.Errorf("%s: week_start %s is not a Monday; a reader would place the count in two weeks; emit the Monday, UTC, of the week", where, w.WeekStart)
+	}
+	if w.Transcripts < 1 {
+		return fmt.Errorf("%s: transcripts is %d for %s; a listed week has at least one transcript; leave an empty week out", where, w.Transcripts, w.WeekStart)
+	}
+	return nil
 }
 
 // Validate checks that the root count is a possible count of the listed
 // transcripts: not negative, not above TotalTranscripts, and not zero when
-// any transcript is listed (a non-empty set always has a root).
+// any transcript is listed (a non-empty set always has a root). It checks that
+// the weeks ascend and that their counts sum to TotalTranscripts.
 func (s VillageCollectiveTranscriptStats) Validate() error {
 	if s.TotalRootTranscripts < 0 || s.TotalRootTranscripts > s.TotalTranscripts || (s.TotalRootTranscripts == 0 && s.TotalTranscripts > 0) {
 		return fmt.Errorf("Village collective stats validation failed at schema.VillageCollectiveTranscriptStats.Validate: total_root_transcripts %d is not a root count of total_transcripts %d; clients page and count root sessions by it; the Village collective read must count roots from the same listed transcripts (0 <= roots <= total, and roots > 0 when total > 0)", s.TotalRootTranscripts, s.TotalTranscripts)
+	}
+	return s.validateWeeklyTranscripts()
+}
+
+func (s VillageCollectiveTranscriptStats) validateWeeklyTranscripts() error {
+	const where = "Village collective stats validation failed at schema.VillageCollectiveTranscriptStats.Validate"
+	if s.WeeklyTranscripts == nil {
+		return fmt.Errorf("%s: weekly_transcripts is null; a reader cannot tell an empty collective from a failure; emit [] when no transcript is listed", where)
+	}
+	var sum int64
+	previous := ""
+	for _, week := range s.WeeklyTranscripts {
+		if err := week.Validate(); err != nil {
+			return err
+		}
+		// Validated YYYY-MM-DD dates order as text.
+		if week.WeekStart <= previous {
+			return fmt.Errorf("%s: weekly_transcripts week %s is not after %s; a reader draws the weeks in order; emit one row per week, oldest first", where, week.WeekStart, previous)
+		}
+		previous = week.WeekStart
+		sum += int64(week.Transcripts)
+	}
+	if sum != int64(s.TotalTranscripts) {
+		return fmt.Errorf("%s: weekly_transcripts sum to %d, but total_transcripts is %d; the weeks and the total would disagree on one page; count both from the same listed transcripts", where, sum, s.TotalTranscripts)
 	}
 	return nil
 }

@@ -2982,6 +2982,7 @@ export interface components {
          * @enum {string}
          */
         SchemaVillageCollectiveViewerRole: Schema.VillageCollectiveViewerRole;
+        SchemaVillageCollectiveWeek: Schema.VillageCollectiveWeek;
         SchemaVillageContributableResponse: Schema.VillageContributableResponse;
         SchemaVillageContributableTranscript: Schema.VillageContributableTranscript;
         /**

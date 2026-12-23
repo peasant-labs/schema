@@ -263,7 +263,7 @@ func TypeCatalogEntries() []TypeCatalogEntry {
 		{"VillageCollectiveMember", new(schema.VillageCollectiveMember)}, {"VillageCollectiveMemberRoleRequest", new(schema.VillageCollectiveMemberRoleRequest)},
 		{"VillageCollectiveMemberUsernameRequest", new(schema.VillageCollectiveMemberUsernameRequest)}, {"VillageCollectiveModelBreakdown", new(schema.VillageCollectiveModelBreakdown)},
 		{"VillageCollectiveRole", new(schema.VillageCollectiveRole)}, {"VillageCollectiveStatusRoleResponse", new(schema.VillageCollectiveStatusRoleResponse)},
-		{"VillageCollectiveTranscript", new(schema.VillageCollectiveTranscript)}, {"VillageCollectiveTranscriptStats", new(schema.VillageCollectiveTranscriptStats)},
+		{"VillageCollectiveTranscript", new(schema.VillageCollectiveTranscript)}, {"VillageCollectiveTranscriptStats", new(schema.VillageCollectiveTranscriptStats)}, {"VillageCollectiveWeek", new(schema.VillageCollectiveWeek)},
 		{"VillageCollectiveViewerRole", new(schema.VillageCollectiveViewerRole)}, {"VillageLinkRepositoryRequest", new(schema.VillageLinkRepositoryRequest)},
 		{"VillageLinkedRepositoriesResponse", new(schema.VillageLinkedRepositoriesResponse)}, {"VillageLinkedRepository", new(schema.VillageLinkedRepository)},
 		{"VillagePendingShare", new(schema.VillagePendingShare)}, {"VillageProjectNameSource", new(schema.VillageProjectNameSource)},

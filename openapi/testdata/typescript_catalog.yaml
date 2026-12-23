@@ -897,6 +897,10 @@ types:
     disposition: catalog
     component: VillageCollectiveTranscriptStats
     reason: schema-owned Village collectives wire contract
+  - go_name: VillageCollectiveWeek
+    disposition: catalog
+    component: VillageCollectiveWeek
+    reason: schema-owned Village collectives wire contract
   - go_name: VillageCollectiveViewerRole
     disposition: catalog
     component: VillageCollectiveViewerRole

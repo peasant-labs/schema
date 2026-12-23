@@ -7465,7 +7465,8 @@ export const canonicalSessionGraphFixtures = {
                 "total_turns": 0,
                 "total_duration_ms": 0,
                 "total_tokens": 0,
-                "pull_request_count": 0
+                "pull_request_count": 0,
+                "weekly_transcripts": []
               },
               "models": [],
               "contributors": [],
@@ -7519,7 +7520,8 @@ export const canonicalSessionGraphFixtures = {
                 "total_turns": 0,
                 "total_duration_ms": 0,
                 "total_tokens": 0,
-                "pull_request_count": 0
+                "pull_request_count": 0,
+                "weekly_transcripts": []
               },
               "models": [],
               "contributors": [],
@@ -7582,7 +7584,8 @@ export const canonicalSessionGraphFixtures = {
                 "total_turns": 0,
                 "total_duration_ms": 0,
                 "total_tokens": 0,
-                "pull_request_count": 0
+                "pull_request_count": 0,
+                "weekly_transcripts": []
               },
               "models": [],
               "contributors": [],
@@ -7638,7 +7641,8 @@ export const canonicalSessionGraphFixtures = {
                 "total_turns": 0,
                 "total_duration_ms": 0,
                 "total_tokens": 0,
-                "pull_request_count": 0
+                "pull_request_count": 0,
+                "weekly_transcripts": []
               },
               "models": [],
               "contributors": [],

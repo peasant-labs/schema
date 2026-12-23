@@ -176,6 +176,7 @@ func TestVillagePublicOwnerResponsesKeepAnonymousPeopleAnonymous(t *testing.T) {
 			for i := range orgs {
 				orgs[i] = "acme"
 			}
+			noStats := schema.VillageCollectiveTranscriptStats{WeeklyTranscripts: []schema.VillageCollectiveWeek{}}
 			var err error
 			switch c.Input.Target {
 			case "list_row":
@@ -191,15 +192,15 @@ func TestVillagePublicOwnerResponsesKeepAnonymousPeopleAnonymous(t *testing.T) {
 				}
 				err = schema.VillageTranscriptMetadataResponse{Transcript: transcript, Tags: []schema.VillageTag{}, Shares: []schema.VillageTranscriptShare{}, EnrichedShares: []schema.VillageEnrichedTranscriptShare{}, Owner: person, OwnerOrgs: metadataOrgs, Attestations: []schema.VillageTranscriptAttestation{}}.Validate()
 			case "grouped_detail":
-				err = schema.VillageGroupedCollectiveDetailResponse{Group: schema.VillageCollectiveDetailRecord{Creator: schema.AnonymousVillageOwner()}, Members: []schema.VillageCollectiveMember{{Member: person, GithubOrgs: orgs}}, Models: []schema.VillageCollectiveModelBreakdown{}, Contributors: []schema.VillageCollectiveContributor{}, TranscriptList: schema.VillageSessionListPayload{Items: []schema.VillageSessionListItem{}, Page: 1, Limit: 1}}.Validate()
+				err = schema.VillageGroupedCollectiveDetailResponse{Group: schema.VillageCollectiveDetailRecord{Creator: schema.AnonymousVillageOwner()}, Stats: noStats, Members: []schema.VillageCollectiveMember{{Member: person, GithubOrgs: orgs}}, Models: []schema.VillageCollectiveModelBreakdown{}, Contributors: []schema.VillageCollectiveContributor{}, TranscriptList: schema.VillageSessionListPayload{Items: []schema.VillageSessionListItem{}, Page: 1, Limit: 1}}.Validate()
 			case "flat_detail":
-				err = schema.VillageCollectiveDetailResponse{Members: []schema.VillageCollectiveMember{{Member: person, GithubOrgs: orgs}}}.Validate()
+				err = schema.VillageCollectiveDetailResponse{Stats: noStats, Members: []schema.VillageCollectiveMember{{Member: person, GithubOrgs: orgs}}}.Validate()
 			case "flat_detail_transcript":
-				err = schema.VillageCollectiveDetailResponse{Members: []schema.VillageCollectiveMember{{Member: person, GithubOrgs: orgs}}, Transcripts: []schema.VillageCollectiveTranscript{{ContributedAt: contributedAt}}}.Validate()
+				err = schema.VillageCollectiveDetailResponse{Stats: noStats, Members: []schema.VillageCollectiveMember{{Member: person, GithubOrgs: orgs}}, Transcripts: []schema.VillageCollectiveTranscript{{ContributedAt: contributedAt}}}.Validate()
 			case "metadata_invalid_attester":
 				err = schema.VillageTranscriptMetadataResponse{Tags: []schema.VillageTag{}, Shares: []schema.VillageTranscriptShare{}, EnrichedShares: []schema.VillageEnrichedTranscriptShare{}, Owner: person, OwnerOrgs: []schema.VillageMetadataUserOrganization{}, Attestations: []schema.VillageTranscriptAttestation{{}}}.Validate()
 			case "flat_detail_transcript_remote":
-				err = schema.VillageCollectiveDetailResponse{Transcripts: []schema.VillageCollectiveTranscript{{Owner: person, GitRemote: remote, ContributedAt: contributedAt}}}.Validate()
+				err = schema.VillageCollectiveDetailResponse{Stats: noStats, Transcripts: []schema.VillageCollectiveTranscript{{Owner: person, GitRemote: remote, ContributedAt: contributedAt}}}.Validate()
 			default:
 				t.Fatalf("unknown response target %q", c.Input.Target)
 			}

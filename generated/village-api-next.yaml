@@ -15179,6 +15179,10 @@ components:
         total_turns:
           format: int64
           type: integer
+        weekly_transcripts:
+          items:
+            $ref: '#/components/schemas/SchemaVillageCollectiveWeek'
+          type: array
       required:
       - total_transcripts
       - total_root_transcripts
@@ -15187,6 +15191,7 @@ components:
       - total_duration_ms
       - total_tokens
       - pull_request_count
+      - weekly_transcripts
       type: object
     SchemaVillageCollectiveViewerRole:
       description: The caller's role in a collective, or an empty string when the
@@ -15205,6 +15210,19 @@ components:
       - pending
       title: Village Group Viewer Role
       type: string
+    SchemaVillageCollectiveWeek:
+      properties:
+        transcripts:
+          format: int32
+          minimum: 1
+          type: integer
+        week_start:
+          format: date
+          type: string
+      required:
+      - week_start
+      - transcripts
+      type: object
     SchemaVillageContributableResponse:
       properties:
         group_id:
