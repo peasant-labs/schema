@@ -473,12 +473,29 @@ type VillageCollectiveMember struct {
 // requests are not counted.
 type VillageCollectiveTranscriptStats struct {
 	TotalTranscripts int32 `json:"total_transcripts"`
-	ContributorCount int32 `json:"contributor_count"`
+	// TotalRootTranscripts counts the root sessions among TotalTranscripts,
+	// on every read that carries these stats (the flat and the grouped
+	// collective detail). A transcript is a root when no other transcript
+	// counted in TotalTranscripts is its direct parent session, or when it
+	// sits in or below a parent cycle. The flat read pages by this count.
+	// Child sessions are TotalTranscripts minus TotalRootTranscripts.
+	TotalRootTranscripts int32 `json:"total_root_transcripts" minimum:"0"`
+	ContributorCount     int32 `json:"contributor_count"`
 	// TotalTurns sums displayed_turn_count over the collective's transcripts.
 	TotalTurns       int64 `json:"total_turns"`
 	TotalDurationMs  int64 `json:"total_duration_ms"`
 	TotalTokens      int64 `json:"total_tokens"`
 	PullRequestCount int32 `json:"pull_request_count" minimum:"0"`
+}
+
+// Validate checks that the root count is a possible count of the listed
+// transcripts: not negative, not above TotalTranscripts, and not zero when
+// any transcript is listed (a non-empty set always has a root).
+func (s VillageCollectiveTranscriptStats) Validate() error {
+	if s.TotalRootTranscripts < 0 || s.TotalRootTranscripts > s.TotalTranscripts || (s.TotalRootTranscripts == 0 && s.TotalTranscripts > 0) {
+		return fmt.Errorf("Village collective stats validation failed at schema.VillageCollectiveTranscriptStats.Validate: total_root_transcripts %d is not a root count of total_transcripts %d; clients page and count root sessions by it; the Village collective read must count roots from the same listed transcripts (0 <= roots <= total, and roots > 0 when total > 0)", s.TotalRootTranscripts, s.TotalTranscripts)
+	}
+	return nil
 }
 
 type VillageCollectiveModelBreakdown struct {
@@ -803,13 +820,17 @@ type VillageCollectiveTranscript struct {
 	ConversationTurnCount *int64 `json:"conversation_turn_count" minimum:"0" maximum:"9007199254740991"`
 	// DisplayedTurnCount is the count a reader is shown: conversation_turn_count
 	// when measured, else turn_count; resolved by the server.
-	DisplayedTurnCount *int64     `json:"displayed_turn_count" minimum:"0" maximum:"9007199254740991"`
-	TokenCount         *int32     `json:"token_count"`
-	BlobSizeBytes      *int64     `json:"blob_size_bytes"`
-	SchemaVersion      string     `json:"schema_version"`
-	PublishedAt        time.Time  `json:"published_at"`
-	UpdatedAt          time.Time  `json:"updated_at"`
-	ParentSessionID    *SessionID `json:"parent_session_id"`
+	DisplayedTurnCount *int64    `json:"displayed_turn_count" minimum:"0" maximum:"9007199254740991"`
+	TokenCount         *int32    `json:"token_count"`
+	BlobSizeBytes      *int64    `json:"blob_size_bytes"`
+	SchemaVersion      string    `json:"schema_version"`
+	PublishedAt        time.Time `json:"published_at"`
+	// ContributedAt is when this transcript was submitted to this
+	// collective: the time of the submission behind its approval, not the
+	// approval time and not PublishedAt. The collective orders by it.
+	ContributedAt   time.Time  `json:"contributed_at"`
+	UpdatedAt       time.Time  `json:"updated_at"`
+	ParentSessionID *SessionID `json:"parent_session_id"`
 	// ParentTranscriptID is the transcript published from the session named by
 	// ParentSessionID, resolved by the server at read time within the same
 	// owner, because a session id is unique only per owner and the owner's id
@@ -1294,6 +1315,9 @@ func (r VillageGroupedGroupDetailResponse) Validate() error {
 	if err := r.Group.Validate(); err != nil {
 		return err
 	}
+	if err := r.Stats.Validate(); err != nil {
+		return err
+	}
 	if r.Members == nil || r.Models == nil || r.Contributors == nil {
 		return fmt.Errorf("Village grouped collective validation failed at schema.VillageGroupedGroupDetailResponse.Validate: members, models, or contributors is null; the retained collective envelope requires concrete arrays; initialize every empty collection")
 	}
@@ -1307,6 +1331,9 @@ func (r VillageGroupedGroupDetailResponse) Validate() error {
 // pending member, contributor, and transcript owner is a declared public
 // owner shape, and an anonymous member lists no organizations.
 func (r VillageCollectiveDetailResponse) Validate() error {
+	if err := r.Stats.Validate(); err != nil {
+		return err
+	}
 	if err := validateVillageCollectivePeople(r.Members, r.PendingMembers, r.Contributors, "schema.VillageCollectiveDetailResponse.Validate"); err != nil {
 		return err
 	}
@@ -1394,6 +1421,9 @@ func validateAnonymousRepository(owner VillagePublicOwner, present []string, at 
 // Validate checks the owner and that an anonymous owner's repository fields
 // are null.
 func (t VillageCollectiveTranscript) Validate() error {
+	if t.ContributedAt.IsZero() {
+		return fmt.Errorf("Village collective transcript validation failed at schema.VillageCollectiveTranscript.Validate: contributed_at of transcript %q is missing, null, or the zero time; readers order and date a collective's transcripts by it; the Village collective read must send the transcript's contribution time", t.ID)
+	}
 	return validateAnonymousRepository(t.Owner, t.repositoryFieldsPresent(), "schema.VillageCollectiveTranscript.Validate")
 }
 

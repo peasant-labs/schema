@@ -456,7 +456,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Get a collective with roster, stats, model breakdown, contributors, the caller's role, and a transcript page. pending_members is present only for owners. transcripts is an empty array when the caller may see the collective but may not read its data. */
+        /** @description Get a collective with roster, stats, model breakdown, contributors, the caller's role, and a transcript page. pending_members is present only for owners. transcripts is an empty array when the caller may see the collective but may not read its data. On the flat read, limit and offset count root transcripts (stats.total_root_transcripts) and transcripts holds each page root followed by its child sessions, so a family is never split across pages. A family has no size cap inside a page. */
         get: operations["getGroup"];
         put?: never;
         post?: never;
@@ -870,7 +870,7 @@ export interface paths {
         };
         /**
          * @deprecated
-         * @description Get a collective with roster, stats, model breakdown, contributors, the caller's role, and a transcript page. pending_members is present only for owners. transcripts is an empty array when the caller may see the collective but may not read its data.
+         * @description Get a collective with roster, stats, model breakdown, contributors, the caller's role, and a transcript page. pending_members is present only for owners. transcripts is an empty array when the caller may see the collective but may not read its data. On the flat read, limit and offset count root transcripts (stats.total_root_transcripts) and transcripts holds each page root followed by its child sessions, so a family is never split across pages. A family has no size cap inside a page.
          */
         get: operations["getGroupDeprecated"];
         put?: never;
