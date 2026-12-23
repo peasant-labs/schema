@@ -2196,6 +2196,24 @@ var LocalPostShutdown = Route{method: MethodPost, pattern: "/api/v1/shutdown", o
 // (operationId getSyncAuth) in the Local API document.
 var LocalGetSyncAuth = Route{method: MethodGet, pattern: "/api/v1/sync/auth", operationID: "getSyncAuth"}
 
+// LocalListSyncJobs is GET /api/v1/sync/jobs
+// (operationId listSyncJobs) in the Local API document.
+var LocalListSyncJobs = Route{method: MethodGet, pattern: "/api/v1/sync/jobs", operationID: "listSyncJobs"}
+
+// LocalCancelSyncJob is DELETE /api/v1/sync/jobs/{sessionId}
+// (operationId cancelSyncJob) in the Local API document.
+var LocalCancelSyncJob = Route{method: MethodDelete, pattern: "/api/v1/sync/jobs/{sessionId}", operationID: "cancelSyncJob"}
+
+// LocalCancelSyncJobPath returns the path of LocalCancelSyncJob.
+// Each string parameter is escaped as one path segment with url.PathEscape;
+// an empty, "." or ".." value is refused with a *PathSegmentError.
+func LocalCancelSyncJobPath(sessionId string) (string, error) {
+	if err := checkPathSegment(LocalCancelSyncJob, "sessionId", sessionId); err != nil {
+		return "", err
+	}
+	return "/api/v1/sync/jobs/" + pathSegment(sessionId), nil
+}
+
 // LocalSyncLogin is POST /api/v1/sync/login
 // (operationId syncLogin) in the Local API document.
 var LocalSyncLogin = Route{method: MethodPost, pattern: "/api/v1/sync/login", operationID: "syncLogin"}
@@ -2311,6 +2329,8 @@ var AllLocal = []Route{
 	LocalInstallAutoPublishHooks,
 	LocalPostShutdown,
 	LocalGetSyncAuth,
+	LocalListSyncJobs,
+	LocalCancelSyncJob,
 	LocalSyncLogin,
 	LocalSyncLogout,
 	LocalPushSyncSessions,

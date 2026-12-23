@@ -15,9 +15,21 @@ var syncRedactionsStatusSummaries = map[int]string{
 	http.StatusInternalServerError: "The scan could not run.",
 }
 
+// syncPushStatusSummaries and cancelSyncJobStatusSummaries give the first
+// sentence of each coded refusal's description. The code follows it.
+var (
+	syncPushStatusSummaries = map[int]string{
+		http.StatusConflict: "A session the request names is already being published. Nothing was sent for any session.",
+	}
+	cancelSyncJobStatusSummaries = map[int]string{
+		http.StatusNotFound: "Nothing runs for this session, so nothing was stopped. The job may have just ended.",
+	}
+)
+
 // addLocalPublishingOperations declares the local web's publishing surface:
-// the publication read, the typed push, the collectives proxy, the Village
-// sign-in routes, the redaction preview, and the settings routes.
+// the publication read, the typed push, the running jobs, the collectives
+// proxy, the Village sign-in routes, the redaction preview, and the settings
+// routes.
 func addLocalPublishingOperations(r *openapi31.Reflector) error {
 	rulePath := new(struct {
 		ID string `path:"id" minLength:"1" description:"Auto-publish rule identifier"`
@@ -34,13 +46,27 @@ func addLocalPublishingOperations(r *openapi31.Reflector) error {
 			errorStatuses: []int{http.StatusBadRequest, http.StatusBadGateway, http.StatusInternalServerError},
 			errorResponse: new(LocalErrorResponse),
 		},
-		{
+		withErrorCodes(localOperationSpec{
 			method: http.MethodPost, path: "/api/v1/sync/push", id: "pushSyncSessions", tag: "sync",
-			description:  "Publish or update local sessions to Village and change who can read them. Publishing is collectives only: collectives.add shares each transcript with a collective, collectives.remove takes it back, and a collective named in neither keeps its access. The request carries no visibility and no license, unknown fields are refused, and the server applies no default license to a publish that names collectives. Each session result lists its steps in the order they ran, the content step first; its status describes the content, so a push that only changes collectives reports skipped with a skipped content step. A skipped step says why and is not a failure. A failed step keeps what Village had for it and makes the session an error; a later step the server did not run after a failure is not_attempted. The counts tally sessions by status after every step ran.",
+			description: "Publish or update local sessions to Village and change who can read them. Publishing is collectives only: collectives.add shares each transcript with a collective, collectives.remove takes it back, and a collective named in neither keeps its access. The request carries no visibility and no license, unknown fields are refused, and the server applies no default license to a publish that names collectives. Each session result lists its steps in the order they ran, the content step first; its status describes the content, so a push that only changes collectives reports skipped with a skipped content step. A skipped step says why and is not a failure. A failed step keeps what Village had for it and makes the session an error; a later step the server did not run after a failure is not_attempted. The counts tally sessions by status after every step ran. " +
+				"The work belongs to the server, so it goes on when the page that sent the request goes away; listSyncJobs shows it while it runs, cancelSyncJob stops one session, and listPublications has the result. A push that names a session already being published is refused whole.",
 			requests:     []interface{}{new(schema.SyncPushRequest)},
 			response:     new(schema.SyncPushResponse),
 			requiredBody: true,
+		}, new(LocalErrorResponse), syncPushStatusSummaries, schema.SyncJobErrorPushRunning),
+		{
+			method: http.MethodGet, path: "/api/v1/sync/jobs", id: "listSyncJobs", tag: "sync", // unstring-allow: go-endpoint-literal — this declaration defines the route, and the route members are generated from it
+			description: "List every publish and privacy check that runs on this computer now, oldest first, one row per session. The list holds running work only, so it is never paged, and it is empty when nothing runs. A job that ends leaves the list whether it finished, failed or was stopped, and listPublications has the result of a publish. Jobs live in the server's memory and end with it. A client reads the session's title and the collectives' names from the reads that own them, and computes the percent and the part being sent from bytes.",
+			response:    new(schema.SyncJobsResponse),
 		},
+		withErrorCodes(localOperationSpec{
+			method: http.MethodDelete, path: "/api/v1/sync/jobs/{sessionId}", id: "cancelSyncJob", tag: "sync", // unstring-allow: go-endpoint-literal — this declaration defines the route, and the route members are generated from it
+			description: "Stop the job that runs for one session and answer when it has ended. Before the confirming step, stopping ends the work and nothing new is stored on Village, because Village acts only on a complete request. In the confirming or sharing step the publish may already have reached Village, so the server waits for the answer in flight, saves its receipt, and starts no further step. A stopped job can therefore still have published: read listPublications with include=audience after the answer.",
+			requests: []interface{}{new(struct {
+				SessionID string `path:"sessionId" minLength:"1" description:"Local session whose job to stop"`
+			})},
+			successStatus: http.StatusNoContent, successSummary: "The job has ended.",
+		}, new(LocalErrorResponse), cancelSyncJobStatusSummaries, schema.SyncJobErrorNotFound),
 		{
 			method: http.MethodGet, path: "/api/v1/village/collectives", id: "listVillageCollectives", tag: "village",
 			description: "List the Village collectives the signed-in user belongs to. The local server reads them from Village with this computer's stored credential: 401 when this computer is not signed in, 502 when Village cannot be read. With sessionId, the server suggests collectives by comparing schema.RemoteLabel of the session's git remote with each collective's linked repositories and linked GitHub organization; clients must not normalize remotes themselves.",

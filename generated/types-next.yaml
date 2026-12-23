@@ -9566,6 +9566,76 @@ components:
       - metadata_missing
       title: Sync Hold Reason
       type: string
+    SyncJob:
+      properties:
+        bytes:
+          $ref: '#/components/schemas/SyncJobBytes'
+        collectives:
+          $ref: '#/components/schemas/SyncPushCollectives'
+        sessionId:
+          type: string
+        step:
+          $ref: '#/components/schemas/SyncJobStep'
+      required:
+      - sessionId
+      - step
+      type: object
+    SyncJobBytes:
+      properties:
+        done:
+          format: int64
+          minimum: 0
+          type: integer
+        part:
+          format: int64
+          minimum: 1
+          type: integer
+        total:
+          format: int64
+          minimum: 1
+          type: integer
+      required:
+      - done
+      - total
+      type: object
+    SyncJobErrorCode:
+      description: Machine-readable reason a local route refused to act on a running
+        job. Each token answers with one HTTP status
+      enum:
+      - sync_job_not_found
+      - sync_push_running
+      examples:
+      - sync_job_not_found
+      - sync_push_running
+      title: Sync Job Error Code
+      type: string
+    SyncJobStep:
+      description: Step of one running publish or privacy check
+      enum:
+      - checking
+      - waiting
+      - preparing
+      - uploading
+      - confirming
+      - sharing
+      examples:
+      - checking
+      - waiting
+      - preparing
+      - uploading
+      - confirming
+      - sharing
+      title: Sync Job Step
+      type: string
+    SyncJobsResponse:
+      properties:
+        jobs:
+          items:
+            $ref: '#/components/schemas/SyncJob'
+          type: array
+      required:
+      - jobs
+      type: object
     SyncLoginResponse:
       properties:
         status:

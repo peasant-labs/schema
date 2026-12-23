@@ -916,6 +916,9 @@ type localOperationSpec struct {
 	response           interface{}
 	positionedResponse interface{}
 	successStatus      int
+	// successSummary describes a success that has no body: response is nil and
+	// successStatus names the status.
+	successSummary     string
 	requiredBody       bool
 	errorStatuses      []int
 	errorResponse      interface{}
@@ -952,6 +955,10 @@ func addLocalOperations(r *openapi31.Reflector, operations []localOperationSpec)
 			} else {
 				oc.AddRespStructure(op.response)
 			}
+		} else if op.successStatus != 0 {
+			oc.AddRespStructure(nil, openapicore.WithHTTPStatus(op.successStatus), func(cu *openapicore.ContentUnit) {
+				cu.Description = op.successSummary
+			})
 		}
 		if op.positionedResponse != nil {
 			oc.AddRespStructure(op.positionedResponse)

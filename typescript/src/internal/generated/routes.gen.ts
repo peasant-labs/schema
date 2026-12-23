@@ -952,6 +952,14 @@ export const LocalRoute = Object.freeze({
    */
   GetSyncAuth: routeMember(HttpMethod.Get, "/api/v1/sync/auth", "getSyncAuth"),
   /**
+   * `GET /api/v1/sync/jobs` (operationId `listSyncJobs`).
+   */
+  ListSyncJobs: routeMember(HttpMethod.Get, "/api/v1/sync/jobs", "listSyncJobs"),
+  /**
+   * `DELETE /api/v1/sync/jobs/{sessionId}` (operationId `cancelSyncJob`).
+   */
+  CancelSyncJob: routeMember(HttpMethod.Delete, "/api/v1/sync/jobs/{sessionId}", "cancelSyncJob"),
+  /**
    * `POST /api/v1/sync/login` (operationId `syncLogin`).
    */
   SyncLogin: routeMember(HttpMethod.Post, "/api/v1/sync/login", "syncLogin"),
@@ -1046,6 +1054,8 @@ export const ALL_LOCAL_ROUTES = Object.freeze([
   LocalRoute.InstallAutoPublishHooks,
   LocalRoute.PostShutdown,
   LocalRoute.GetSyncAuth,
+  LocalRoute.ListSyncJobs,
+  LocalRoute.CancelSyncJob,
   LocalRoute.SyncLogin,
   LocalRoute.SyncLogout,
   LocalRoute.PushSyncSessions,

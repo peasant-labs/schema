@@ -3330,6 +3330,39 @@ export const zSyncHoldReason = closedSet<ClosedSets.SyncHoldReason>()(z.enum(['m
 
 export type SyncHoldReason = z.infer<typeof zSyncHoldReason>;
 
+export const zSyncJobBytes = z.object({
+    done: z.coerce.bigint().gte(BigInt(0)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    part: z.coerce.bigint().gte(BigInt(1)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).optional(),
+    total: z.coerce.bigint().gte(BigInt(1)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
+});
+
+export type SyncJobBytes = z.infer<typeof zSyncJobBytes>;
+
+/**
+ * Sync Job Error Code
+ *
+ * Machine-readable reason a local route refused to act on a running job. Each token answers with one HTTP status
+ */
+export const zSyncJobErrorCode = closedSet<ClosedSets.SyncJobErrorCode>()(z.enum(['sync_job_not_found', 'sync_push_running']));
+
+export type SyncJobErrorCode = z.infer<typeof zSyncJobErrorCode>;
+
+/**
+ * Sync Job Step
+ *
+ * Step of one running publish or privacy check
+ */
+export const zSyncJobStep = closedSet<ClosedSets.SyncJobStep>()(z.enum([
+    'checking',
+    'waiting',
+    'preparing',
+    'uploading',
+    'confirming',
+    'sharing'
+]));
+
+export type SyncJobStep = z.infer<typeof zSyncJobStep>;
+
 /**
  * Sync Login Status
  *
@@ -6492,6 +6525,21 @@ export const zSyncPushCollectives = z.object({
 }).strict();
 
 export type SyncPushCollectives = z.infer<typeof zSyncPushCollectives>;
+
+export const zSyncJob = z.object({
+    bytes: zSyncJobBytes.optional(),
+    collectives: zSyncPushCollectives.optional(),
+    sessionId: z.string(),
+    step: zSyncJobStep
+});
+
+export type SyncJob = z.infer<typeof zSyncJob>;
+
+export const zSyncJobsResponse = z.object({
+    jobs: z.array(zSyncJob)
+});
+
+export type SyncJobsResponse = z.infer<typeof zSyncJobsResponse>;
 
 export const zSyncPushRequest = z.object({
     collectives: zSyncPushCollectives.optional(),

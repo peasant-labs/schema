@@ -7,6 +7,7 @@ corpora:
   - testdata/local-api/sync_sessions.yaml
   - testdata/local-api/publications.yaml
   - testdata/local-api/sync_push.yaml
+  - testdata/local-api/sync_jobs.yaml
   - testdata/local-api/village_collectives.yaml
   - testdata/local-api/sync_auth.yaml
   - testdata/local-api/settings.yaml

@@ -80,6 +80,8 @@ operations:
   - {path: "/api/v1/settings/auto-publish/{id}", method: put, operation_id: saveAutoPublishRule}
   - {path: "/api/v1/settings/auto-publish/{id}/install", method: post, operation_id: installAutoPublishHooks}
   - {path: /api/v1/sync/auth, method: get, operation_id: getSyncAuth}
+  - {path: /api/v1/sync/jobs, method: get, operation_id: listSyncJobs}
+  - {path: "/api/v1/sync/jobs/{sessionId}", method: delete, operation_id: cancelSyncJob}
   - {path: /api/v1/sync/login, method: post, operation_id: syncLogin}
   - {path: /api/v1/sync/logout, method: post, operation_id: syncLogout}
   - {path: /api/v1/sync/push, method: post, operation_id: pushSyncSessions}

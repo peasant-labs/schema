@@ -778,6 +778,22 @@ enums:
       - {name: Failed, value: "failed"}
       - {name: NotAttempted, value: "not_attempted"}
     all_values: ["succeeded", "pending_approval", "skipped", "failed", "not_attempted"]
+  - name: SyncJobStep
+    all_name: AllSyncJobSteps
+    members:
+      - {name: Checking, value: "checking"}
+      - {name: Waiting, value: "waiting"}
+      - {name: Preparing, value: "preparing"}
+      - {name: Uploading, value: "uploading"}
+      - {name: Confirming, value: "confirming"}
+      - {name: Sharing, value: "sharing"}
+    all_values: ["checking", "waiting", "preparing", "uploading", "confirming", "sharing"]
+  - name: SyncJobErrorCode
+    all_name: AllSyncJobErrorCodes
+    members:
+      - {name: NotFound, value: "sync_job_not_found"}
+      - {name: PushRunning, value: "sync_push_running"}
+    all_values: ["sync_job_not_found", "sync_push_running"]
   - name: SyncLoginStatus
     all_name: AllSyncLoginStatuses
     members:

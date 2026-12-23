@@ -74,8 +74,8 @@ operations:
     path: /api/v1/sync/push
     request: SyncPushRequest
     response: SyncPushResponse
-    statuses: ["200", "403"]
-    error_responses: {"403": OpenapiLocalErrorResponse}
+    statuses: ["200", "403", "409"]
+    error_responses: {"403": OpenapiLocalErrorResponse, "409": OpenapiLocalErrorResponse}
 cases:
   - name: request-sessions-only-valid
     input:
