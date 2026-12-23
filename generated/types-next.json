@@ -7208,6 +7208,10 @@
             "minLength": 1,
             "type": "string"
           },
+          "lastActiveAt": {
+            "format": "date-time",
+            "type": "string"
+          },
           "locked": {
             "type": "boolean"
           },

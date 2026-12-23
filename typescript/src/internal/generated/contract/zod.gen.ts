@@ -1480,6 +1480,7 @@ export const zLocalKickstartNode = z.object({
     id: z.string().min(1),
     kind: zLocalKickstartNodeKind,
     label: z.string().min(1),
+    lastActiveAt: z.iso.datetime({ offset: true }).optional(),
     locked: z.boolean().optional(),
     parentId: z.string().optional(),
     sessionId: z.string().optional(),
