@@ -460,6 +460,22 @@ export const VillageRoute = Object.freeze({
    */
   PublishTranscriptBatch: routeMember(HttpMethod.Post, "/api/v1/transcripts/publish/batch", "publishTranscriptBatch"),
   /**
+   * `POST /api/v1/transcripts/uploads` (operationId `startTranscriptUpload`).
+   */
+  StartTranscriptUpload: routeMember(HttpMethod.Post, "/api/v1/transcripts/uploads", "startTranscriptUpload"),
+  /**
+   * `DELETE /api/v1/transcripts/uploads/{id}` (operationId `cancelTranscriptUpload`).
+   */
+  CancelTranscriptUpload: routeMember(HttpMethod.Delete, "/api/v1/transcripts/uploads/{id}", "cancelTranscriptUpload"),
+  /**
+   * `POST /api/v1/transcripts/uploads/{id}/complete` (operationId `completeTranscriptUpload`).
+   */
+  CompleteTranscriptUpload: routeMember(HttpMethod.Post, "/api/v1/transcripts/uploads/{id}/complete", "completeTranscriptUpload"),
+  /**
+   * `PUT /api/v1/transcripts/uploads/{id}/parts/{number}` (operationId `putTranscriptUploadPart`).
+   */
+  PutTranscriptUploadPart: routeMember(HttpMethod.Put, "/api/v1/transcripts/uploads/{id}/parts/{number}", "putTranscriptUploadPart"),
+  /**
    * `GET /api/v1/transcripts/{id}` (operationId `getTranscriptMetadata`).
    */
   GetTranscriptMetadata: routeMember(HttpMethod.Get, "/api/v1/transcripts/{id}", "getTranscriptMetadata"),
@@ -717,6 +733,10 @@ export const ALL_VILLAGE_ROUTES = Object.freeze([
   VillageRoute.ListTranscripts,
   VillageRoute.PublishTranscript,
   VillageRoute.PublishTranscriptBatch,
+  VillageRoute.StartTranscriptUpload,
+  VillageRoute.CancelTranscriptUpload,
+  VillageRoute.CompleteTranscriptUpload,
+  VillageRoute.PutTranscriptUploadPart,
   VillageRoute.GetTranscriptMetadata,
   VillageRoute.UpdateTranscript,
   VillageRoute.DeleteTranscript,

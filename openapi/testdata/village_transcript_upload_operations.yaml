@@ -1,0 +1,81 @@
+# A publish sent in parts: start, put one part, complete, cancel. Each row is
+# the operation's exact document entry: parameters, body, statuses, media types
+# and headers as sets. Complete runs the publish rules over the assembled
+# documents, so its refusals are the publish route's own, plus the upload's.
+cases:
+  - name: startTranscriptUpload
+    classification: must-pass
+    provenance: {source: requirement, ref: "a dropped connection costs one part, not the whole publish"}
+    mutation: {description: "announce both documents and learn the part size"}
+    input: {method: POST, path: /api/v1/transcripts/uploads}
+    expected:
+      operation_id: startTranscriptUpload
+      tag: transcripts
+      request_body: {required: true, media: {application/json: SchemaVillageTranscriptUploadRequest}}
+      description_anchors: ["metadata document followed directly by the transcript document", "before it starts the upload", "404, 405 or 501", "24 hours"]
+      responses:
+        "201": {media: {application/json: SchemaVillageTranscriptUpload}}
+        "400": {media: {application/json: SchemaVillageErrorResponse}}
+        "401": {media: {application/json: SchemaVillageErrorResponse}}
+        "413": {media: {application/json: SchemaVillageErrorResponse}, description_anchors: ["134217728"]}
+        "429": {media: {application/json: SchemaVillageErrorResponse}, description_anchors: ["too many open uploads"]}
+        "500": {media: {application/json: SchemaVillageErrorResponse}}
+        "503": {media: {application/json: SchemaVillageErrorResponse}, headers: {Retry-After: false}}
+  - name: putTranscriptUploadPart
+    classification: must-pass
+    provenance: {source: requirement, ref: "a part can be sent again after a dropped connection"}
+    mutation: {description: "send the raw bytes of one part"}
+    input: {method: PUT, path: "/api/v1/transcripts/uploads/{id}/parts/{number}"}
+    expected:
+      operation_id: putTranscriptUploadPart
+      tag: transcripts
+      parameters:
+        - {name: id, in: path, required: true, schema: SchemaVillageUUID}
+        - {name: number, in: path, required: true, schema: '{"description":"Part number, from 1","minimum":1,"type":"integer"}'}
+      request_body: {required: true, media: {application/octet-stream: '{"contentEncoding":"binary","contentMediaType":"application/octet-stream","format":"binary","type":"string"}'}}
+      description_anchors: ["(number - 1) * partBytes", "replaces it"]
+      responses:
+        "204": {}
+        "400": {media: {application/json: SchemaVillageErrorResponse}, description_anchors: ["wrong size"]}
+        "401": {media: {application/json: SchemaVillageErrorResponse}}
+        "404": {media: {application/json: SchemaVillageErrorResponse}, description_anchors: ["another account"]}
+        "408": {media: {application/json: SchemaVillageErrorResponse}, description_anchors: ["Send the part again"]}
+        "500": {media: {application/json: SchemaVillageErrorResponse}}
+        "503": {media: {application/json: SchemaVillageErrorResponse}, headers: {Retry-After: false}}
+  - name: completeTranscriptUpload
+    classification: must-pass
+    provenance: {source: requirement, ref: "one set of publish rules for one request and for parts"}
+    mutation: {description: "publish the assembled documents and answer the publish receipt"}
+    input: {method: POST, path: "/api/v1/transcripts/uploads/{id}/complete"}
+    expected:
+      operation_id: completeTranscriptUpload
+      tag: transcripts
+      parameters: [{name: id, in: path, required: true, schema: SchemaVillageUUID}]
+      description_anchors: ["the same validation, receipt and refusals as publishTranscript", "takes no request body"]
+      responses:
+        "200": {media: {application/json: SchemaAuthoritativePublishResponse}}
+        "201": {media: {application/json: SchemaAuthoritativePublishResponse}}
+        "400": {media: {application/json: SchemaVillageErrorResponse}}
+        "401": {media: {application/json: SchemaVillageErrorResponse}}
+        "404": {media: {application/json: SchemaVillageErrorResponse}, description_anchors: ["another account"]}
+        "409": {media: {application/json: SchemaVillageErrorResponse}, description_anchors: ["parts are missing"]}
+        "422": {media: {application/json: SchemaVillageErrorResponse}}
+        "500": {media: {application/json: SchemaVillageErrorResponse}}
+        "503": {media: {application/json: SchemaVillageErrorResponse}, headers: {Retry-After: false}}
+  - name: cancelTranscriptUpload
+    classification: must-pass
+    provenance: {source: requirement, ref: "a stopped publish leaves nothing behind"}
+    mutation: {description: "drop an unfinished upload and its parts"}
+    input: {method: DELETE, path: "/api/v1/transcripts/uploads/{id}"}
+    expected:
+      operation_id: cancelTranscriptUpload
+      tag: transcripts
+      parameters: [{name: id, in: path, required: true, schema: SchemaVillageUUID}]
+      description_anchors: ["Nothing is published"]
+      responses:
+        "204": {}
+        "400": {media: {application/json: SchemaVillageErrorResponse}}
+        "401": {media: {application/json: SchemaVillageErrorResponse}}
+        "404": {media: {application/json: SchemaVillageErrorResponse}, description_anchors: ["another account"]}
+        "500": {media: {application/json: SchemaVillageErrorResponse}}
+        "503": {media: {application/json: SchemaVillageErrorResponse}, headers: {Retry-After: false}}

@@ -18,3 +18,4 @@ corpora:
   - testdata/invitations/collective_invitations.yaml
   - testdata/integrity/transcript_integrity.yaml
   - testdata/collective_transcript_contribution.yaml
+  - testdata/publish/transcript_uploads.yaml

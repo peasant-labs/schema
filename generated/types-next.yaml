@@ -14985,6 +14985,35 @@ components:
       - group_name
       - shared_at
       type: object
+    VillageTranscriptUpload:
+      properties:
+        partBytes:
+          format: int64
+          minimum: 1
+          type: integer
+        uploadId:
+          $ref: '#/components/schemas/VillageUUID'
+      required:
+      - uploadId
+      - partBytes
+      type: object
+    VillageTranscriptUploadRequest:
+      additionalProperties: false
+      properties:
+        metadataBytes:
+          format: int64
+          maximum: 1.34217728e+08
+          minimum: 1
+          type: integer
+        transcriptBytes:
+          format: int64
+          maximum: 1.34217728e+08
+          minimum: 1
+          type: integer
+      required:
+      - metadataBytes
+      - transcriptBytes
+      type: object
     VillageTranscriptVisibility:
       description: Village transcript visibility as stored and served by web routes
       enum:

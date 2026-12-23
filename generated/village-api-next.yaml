@@ -8896,6 +8896,318 @@ paths:
               style: simple
       tags:
       - transcripts
+  /api/v1/transcripts/uploads:
+    post:
+      description: 'Start a publish that is sent in parts. The request announces the
+        sizes of the two documents publishTranscript takes, metadata and transcript_file.
+        The upload is the metadata document followed directly by the transcript document,
+        and the answer gives the part size Village chose; send each part with putTranscriptUploadPart,
+        then publish with completeTranscriptUpload. Capability negotiation is the
+        same as for publishTranscript: a client with required capabilities missing
+        from the destination MUST refuse before it starts the upload and MUST NOT
+        strip evidence. An unfinished upload is not a transcript: no list, page, count
+        or pull shows it. It expires 24 hours after it starts. A Village that has
+        this operation never answers it with 404, 405 or 501, so a client that gets
+        one of those is talking to an older Village and publishes with publishTranscript
+        instead.'
+      operationId: startTranscriptUpload
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchemaVillageTranscriptUploadRequest'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageTranscriptUpload'
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: Unauthorized. The request carries no valid session or API key.
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: Content Too Large. A document is over 134217728 bytes, the
+            most Village reads in one publish document. Nothing is started.
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: Too Many Requests. The account has too many open uploads. Nothing
+            is started; complete or cancel an open upload first.
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: Internal Server Error
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: Service Unavailable. Either the account behind the session
+            could not be read, in which case Retry-After is set, or the operation's
+            own dependency is unavailable.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying. Present only when the
+                account lookup behind the session failed.
+              schema:
+                type: integer
+              style: simple
+      tags:
+      - transcripts
+  /api/v1/transcripts/uploads/{id}:
+    delete:
+      description: Drop an unfinished upload and the parts Village holds for it. Nothing
+        is published, and a transcript that is already published does not change.
+      operationId: cancelTranscriptUpload
+      parameters:
+      - description: Upload identifier
+        in: path
+        name: id
+        required: true
+        schema:
+          $ref: '#/components/schemas/SchemaVillageUUID'
+          description: Upload identifier
+      responses:
+        "204":
+          description: The upload and its parts are gone.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: Unauthorized. The request carries no valid session or API key.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: 'Not Found. No open upload has this id for the caller: it is
+            unknown, it expired, it was cancelled or published, or it belongs to another
+            account. The answer does not say which.'
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: Internal Server Error
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: Service Unavailable. Either the account behind the session
+            could not be read, in which case Retry-After is set, or the operation's
+            own dependency is unavailable.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying. Present only when the
+                account lookup behind the session failed.
+              schema:
+                type: integer
+              style: simple
+      tags:
+      - transcripts
+  /api/v1/transcripts/uploads/{id}/complete:
+    post:
+      description: Publish the two documents of an upload whose parts all arrived.
+        Village runs the publish over them with the same validation, receipt and refusals
+        as publishTranscript; the way the bytes arrived changes nothing. The operation
+        takes no request body.
+      operationId: completeTranscriptUpload
+      parameters:
+      - description: Upload identifier
+        in: path
+        name: id
+        required: true
+        schema:
+          $ref: '#/components/schemas/SchemaVillageUUID'
+          description: Upload identifier
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaAuthoritativePublishResponse'
+          description: The publish replaced a transcript. The complete authoritative
+            receipt.
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaAuthoritativePublishResponse'
+          description: The publish created a transcript. The complete authoritative
+            receipt.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: Bad Request. The upload id is malformed, or the publish refused
+            the documents.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: Unauthorized. The request carries no valid session or API key.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: 'Not Found. No open upload has this id for the caller: it is
+            unknown, it expired, it was cancelled or published, or it belongs to another
+            account. The answer does not say which.'
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: 'Conflict. Nothing is published: parts are missing, or the
+            publish refused the documents with its own conflict. The error text says
+            which.'
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: Unprocessable Content. The publish refused the documents. Nothing
+            is published.
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: Internal Server Error
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: Service Unavailable. Either the account behind the session
+            could not be read, in which case Retry-After is set, or the operation's
+            own dependency is unavailable.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying. Present only when the
+                account lookup behind the session failed.
+              schema:
+                type: integer
+              style: simple
+      tags:
+      - transcripts
+  /api/v1/transcripts/uploads/{id}/parts/{number}:
+    put:
+      description: Send one part of an upload as raw bytes. Part number holds the
+        upload's bytes from offset (number - 1) * partBytes, partBytes long, and only
+        the last part is shorter. Parts can arrive in any order. Sending a part again
+        replaces it, so a client repeats a part whose answer it did not get.
+      operationId: putTranscriptUploadPart
+      parameters:
+      - description: Upload identifier
+        in: path
+        name: id
+        required: true
+        schema:
+          $ref: '#/components/schemas/SchemaVillageUUID'
+          description: Upload identifier
+      - description: Part number, from 1
+        in: path
+        name: number
+        required: true
+        schema:
+          description: Part number, from 1
+          minimum: 1
+          type: integer
+      requestBody:
+        content:
+          application/octet-stream:
+            schema:
+              contentEncoding: binary
+              contentMediaType: application/octet-stream
+              format: binary
+              type: string
+        required: true
+      responses:
+        "204":
+          description: The part is stored.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: Bad Request. The upload id is malformed, the upload has no
+            part with this number, or the body is the wrong size for the part. The
+            part is not stored.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: Unauthorized. The request carries no valid session or API key.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: 'Not Found. No open upload has this id for the caller: it is
+            unknown, it expired, it was cancelled or published, or it belongs to another
+            account. The answer does not say which.'
+        "408":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: Request Timeout. The body stopped arriving, so the part is
+            not stored. Send the part again.
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: Internal Server Error
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: Service Unavailable. Either the account behind the session
+            could not be read, in which case Retry-After is set, or the operation's
+            own dependency is unavailable.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying. Present only when the
+                account lookup behind the session failed.
+              schema:
+                type: integer
+              style: simple
+      tags:
+      - transcripts
   /api/v1/users/{username}:
     get:
       description: Read a public profile. An unknown or undiscoverable user answers
@@ -17386,6 +17698,35 @@ components:
       - group_id
       - group_name
       - shared_at
+      type: object
+    SchemaVillageTranscriptUpload:
+      properties:
+        partBytes:
+          format: int64
+          minimum: 1
+          type: integer
+        uploadId:
+          $ref: '#/components/schemas/SchemaVillageUUID'
+      required:
+      - uploadId
+      - partBytes
+      type: object
+    SchemaVillageTranscriptUploadRequest:
+      additionalProperties: false
+      properties:
+        metadataBytes:
+          format: int64
+          maximum: 1.34217728e+08
+          minimum: 1
+          type: integer
+        transcriptBytes:
+          format: int64
+          maximum: 1.34217728e+08
+          minimum: 1
+          type: integer
+      required:
+      - metadataBytes
+      - transcriptBytes
       type: object
     SchemaVillageTranscriptVisibility:
       description: Village transcript visibility as stored and served by web routes

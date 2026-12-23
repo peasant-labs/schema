@@ -1151,6 +1151,52 @@ var VillagePublishTranscript = Route{method: MethodPost, pattern: "/api/v1/trans
 // (operationId publishTranscriptBatch) in the Village API document.
 var VillagePublishTranscriptBatch = Route{method: MethodPost, pattern: "/api/v1/transcripts/publish/batch", operationID: "publishTranscriptBatch"}
 
+// VillageStartTranscriptUpload is POST /api/v1/transcripts/uploads
+// (operationId startTranscriptUpload) in the Village API document.
+var VillageStartTranscriptUpload = Route{method: MethodPost, pattern: "/api/v1/transcripts/uploads", operationID: "startTranscriptUpload"}
+
+// VillageCancelTranscriptUpload is DELETE /api/v1/transcripts/uploads/{id}
+// (operationId cancelTranscriptUpload) in the Village API document.
+var VillageCancelTranscriptUpload = Route{method: MethodDelete, pattern: "/api/v1/transcripts/uploads/{id}", operationID: "cancelTranscriptUpload"}
+
+// VillageCancelTranscriptUploadPath returns the path of VillageCancelTranscriptUpload.
+// Each string parameter is escaped as one path segment with url.PathEscape;
+// an empty, "." or ".." value is refused with a *PathSegmentError.
+func VillageCancelTranscriptUploadPath(id string) (string, error) {
+	if err := checkPathSegment(VillageCancelTranscriptUpload, "id", id); err != nil {
+		return "", err
+	}
+	return "/api/v1/transcripts/uploads/" + pathSegment(id), nil
+}
+
+// VillageCompleteTranscriptUpload is POST /api/v1/transcripts/uploads/{id}/complete
+// (operationId completeTranscriptUpload) in the Village API document.
+var VillageCompleteTranscriptUpload = Route{method: MethodPost, pattern: "/api/v1/transcripts/uploads/{id}/complete", operationID: "completeTranscriptUpload"}
+
+// VillageCompleteTranscriptUploadPath returns the path of VillageCompleteTranscriptUpload.
+// Each string parameter is escaped as one path segment with url.PathEscape;
+// an empty, "." or ".." value is refused with a *PathSegmentError.
+func VillageCompleteTranscriptUploadPath(id string) (string, error) {
+	if err := checkPathSegment(VillageCompleteTranscriptUpload, "id", id); err != nil {
+		return "", err
+	}
+	return "/api/v1/transcripts/uploads/" + pathSegment(id) + "/complete", nil
+}
+
+// VillagePutTranscriptUploadPart is PUT /api/v1/transcripts/uploads/{id}/parts/{number}
+// (operationId putTranscriptUploadPart) in the Village API document.
+var VillagePutTranscriptUploadPart = Route{method: MethodPut, pattern: "/api/v1/transcripts/uploads/{id}/parts/{number}", operationID: "putTranscriptUploadPart"}
+
+// VillagePutTranscriptUploadPartPath returns the path of VillagePutTranscriptUploadPart.
+// Each string parameter is escaped as one path segment with url.PathEscape;
+// an empty, "." or ".." value is refused with a *PathSegmentError.
+func VillagePutTranscriptUploadPartPath(id string, number int) (string, error) {
+	if err := checkPathSegment(VillagePutTranscriptUploadPart, "id", id); err != nil {
+		return "", err
+	}
+	return "/api/v1/transcripts/uploads/" + pathSegment(id) + "/parts/" + intPathSegment(number), nil
+}
+
 // VillageGetTranscriptMetadata is GET /api/v1/transcripts/{id}
 // (operationId getTranscriptMetadata) in the Village API document.
 var VillageGetTranscriptMetadata = Route{method: MethodGet, pattern: "/api/v1/transcripts/{id}", operationID: "getTranscriptMetadata"}
@@ -1701,6 +1747,10 @@ var AllVillage = []Route{
 	VillageListTranscripts,
 	VillagePublishTranscript,
 	VillagePublishTranscriptBatch,
+	VillageStartTranscriptUpload,
+	VillageCancelTranscriptUpload,
+	VillageCompleteTranscriptUpload,
+	VillagePutTranscriptUploadPart,
 	VillageGetTranscriptMetadata,
 	VillageUpdateTranscript,
 	VillageDeleteTranscript,

@@ -128,6 +128,8 @@ var boundaryDecoders = map[string]func([]byte) (any, error){
 	"VillageCollectiveTranscript":              decodeValidated[schema.VillageCollectiveTranscript],
 	"VillageAvailableRepositoriesResponse":     decodeOnly[schema.VillageAvailableRepositoriesResponse],
 	"VillageCollectiveInvitationsSentResponse": decodeValidated[schema.VillageCollectiveInvitationsSentResponse],
+	"VillageTranscriptUploadRequest":           decodeValidated[schema.VillageTranscriptUploadRequest],
+	"VillageTranscriptUpload":                  decodeValidated[schema.VillageTranscriptUpload],
 	"VillageMyInvitationsResponse":             decodeValidated[schema.VillageMyInvitationsResponse],
 	"VillageSetNotificationEmailRequest":       decodeValidated[schema.VillageSetNotificationEmailRequest],
 	"ScryCheckRequest":                         decodeValidated[schema.ScryCheckRequest],
@@ -599,7 +601,7 @@ func requireSameSet(t *testing.T, label string, want, got []string) {
 // a list entry cannot silently stop a corpus from running in both languages.
 func requireEveryCorpusListed(t *testing.T, listed map[string]bool) {
 	t.Helper()
-	for _, dir := range []string{"testdata/local-api", "testdata/pulls", "testdata/invitations"} {
+	for _, dir := range []string{"testdata/local-api", "testdata/publish", "testdata/pulls", "testdata/invitations"} {
 		entries, err := os.ReadDir(dir)
 		if err != nil {
 			t.Fatal(err)

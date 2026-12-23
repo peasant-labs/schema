@@ -5779,6 +5779,13 @@ export const zVillageTranscriptPullRequestsResponse = z.object({
 
 export type VillageTranscriptPullRequestsResponse = z.infer<typeof zVillageTranscriptPullRequestsResponse>;
 
+export const zVillageTranscriptUploadRequest = z.object({
+    metadataBytes: z.coerce.bigint().gte(BigInt(1)).lte(BigInt(134217728)),
+    transcriptBytes: z.coerce.bigint().gte(BigInt(1)).lte(BigInt(134217728))
+});
+
+export type VillageTranscriptUploadRequest = z.infer<typeof zVillageTranscriptUploadRequest>;
+
 /**
  * Village Transcript Visibility
  *
@@ -7055,6 +7062,13 @@ export const zVillageTranscriptMetadataResponse = z.object({
   });
 
 export type VillageTranscriptMetadataResponse = z.infer<typeof zVillageTranscriptMetadataResponse>;
+
+export const zVillageTranscriptUpload = z.object({
+    partBytes: z.coerce.bigint().gte(BigInt(1)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    uploadId: zVillageUUID
+});
+
+export type VillageTranscriptUpload = z.infer<typeof zVillageTranscriptUpload>;
 
 export const zVillageUpdateCollectiveRequest = z.object({
     acceptance_mode: zVillageCollectiveAcceptanceMode.optional(),

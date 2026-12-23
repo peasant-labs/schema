@@ -1,0 +1,5 @@
+requiredNames:
+  - startTranscriptUpload
+  - putTranscriptUploadPart
+  - completeTranscriptUpload
+  - cancelTranscriptUpload
