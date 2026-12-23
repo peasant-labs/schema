@@ -3,6 +3,10 @@
 All notable changes to the `github.com/peasant-labs/schema` contract module are
 documented here. This project adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.72.0
+
+- add contributed_at and total_root_transcripts to collective reads (#342)
+
 ## 0.71.2
 
 - pin zod 4.6.7 for its array-size memory fix (#337)
