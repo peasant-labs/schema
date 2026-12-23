@@ -1472,7 +1472,7 @@ types:
   - {go_name: HelperContextSummary, disposition: catalog, component: HelperContextSummary, reason: public session graph and grouped read contract}
   - {go_name: SessionDetailReadPayload, disposition: catalog, component: SessionDetailReadPayload, reason: public session graph and grouped read contract}
   - {go_name: SessionDetailHeader, disposition: catalog, component: SessionDetailHeader, reason: "metadata-only session projection, distinct from the durable content payload"}
-  - {go_name: SessionDetailHeaderPayload, disposition: catalog, component: SessionDetailHeaderPayload, reason: "session_detail frame body: metadata header plus local navigation and teammate evidence"}
+  - {go_name: SessionDetailHeaderPayload, disposition: catalog, component: SessionDetailHeaderPayload, reason: "session_detail frame body: metadata header plus local navigation, teammate, owner, and adapter evidence"}
   - {go_name: TranscriptSegmentDirectory, disposition: catalog, component: TranscriptSegmentDirectory, reason: "transcript global index: one ref per segment, no per-turn rows, capped at 10000 refs"}
   - {go_name: TranscriptSegmentRef, disposition: catalog, component: TranscriptSegmentRef, reason: "one segment extent: ordinal plus closed sparse turn-identity range"}
   - {go_name: ConversationTurnSpan, disposition: catalog, component: ConversationTurnSpan, reason: "conversation turn counts for one segment: turns before it and turns in it, never a turn identity"}

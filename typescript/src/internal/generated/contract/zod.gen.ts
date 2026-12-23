@@ -4163,51 +4163,6 @@ export const zSessionRelationshipNavigation = z.object({
 
 export type SessionRelationshipNavigation = z.infer<typeof zSessionRelationshipNavigation>;
 
-export const zSessionDetailHeaderPayload = z.object({
-    childSessionCount: z.int().gte(0).lte(9007199254740991).optional(),
-    childSessions: z.array(zChildSessionRef).optional(),
-    conversationTurnCount: z.int().gte(0).lte(9007199254740991).optional(),
-    diagnostics: zInterpretationDiagnostics.optional(),
-    durationMins: z.number(),
-    earlierHistory: z.array(zEarlierHistoryState).optional(),
-    endTime: z.iso.datetime({ offset: true }),
-    gitBranch: z.string().optional(),
-    gitRemote: z.string().optional(),
-    harness: zHarness,
-    id: z.string(),
-    inputSubmissionCount: z.int().gte(0).lte(9007199254740991).optional(),
-    medians: zPersonalMedians.nullish(),
-    model: z.string().optional(),
-    outcome: zSessionOutcome.optional(),
-    parentSessionId: zSessionID.optional(),
-    project: z.string().optional(),
-    purpose: zSessionPurpose.optional(),
-    relationshipNavigation: z.array(zSessionRelationshipNavigation).optional(),
-    relationships: z.array(zSessionRelationship).optional(),
-    retainedUnknown: z.array(zRetainedUnknownRecord).optional(),
-    revision: z.string().optional(),
-    rootSessionId: zSessionID.optional(),
-    schemaVersion: z.string().optional(),
-    scorecard: zSessionScorecard.optional(),
-    sessionOrigin: zSessionOrigin.optional(),
-    source: z.string().optional(),
-    startTime: z.iso.datetime({ offset: true }),
-    status: z.string().optional(),
-    teammate: zSessionTeammate.nullish(),
-    thinkingLevel: zThinkingLevel.optional(),
-    thinkingLevelHistory: z.array(zThinkingLevelChange).optional(),
-    thinkingLevelRaw: zThinkingLevelRaw.optional(),
-    title: z.string().optional(),
-    tokensIn: z.number().refine(Number.isInteger).gte(-9223372036854775808).lte(9223372036854775808),
-    tokensOut: z.number().refine(Number.isInteger).gte(-9223372036854775808).lte(9223372036854775808),
-    toolCallCount: z.number().refine(Number.isInteger).gte(-9223372036854775808).lte(9223372036854775808),
-    totalTokens: z.number().refine(Number.isInteger).gte(-9223372036854775808).lte(9223372036854775808),
-    turnCount: z.number().refine(Number.isInteger).gte(-9223372036854775808).lte(9223372036854775808),
-    workingDirectory: z.string().optional()
-});
-
-export type SessionDetailHeaderPayload = z.infer<typeof zSessionDetailHeaderPayload>;
-
 /**
  * Transcript Native Presence
  *
@@ -6308,6 +6263,53 @@ export const zLocalSyncSessionsPayload = z.object({
 });
 
 export type LocalSyncSessionsPayload = z.infer<typeof zLocalSyncSessionsPayload>;
+
+export const zSessionDetailHeaderPayload = z.object({
+    adapterVersion: z.number().refine(Number.isInteger).gte(1).lte(9223372036854775808).optional(),
+    childSessionCount: z.int().gte(0).lte(9007199254740991).optional(),
+    childSessions: z.array(zChildSessionRef).optional(),
+    conversationTurnCount: z.int().gte(0).lte(9007199254740991).optional(),
+    diagnostics: zInterpretationDiagnostics.optional(),
+    durationMins: z.number(),
+    earlierHistory: z.array(zEarlierHistoryState).optional(),
+    endTime: z.iso.datetime({ offset: true }),
+    gitBranch: z.string().optional(),
+    gitRemote: z.string().optional(),
+    harness: zHarness,
+    id: z.string(),
+    inputSubmissionCount: z.int().gte(0).lte(9007199254740991).optional(),
+    medians: zPersonalMedians.nullish(),
+    model: z.string().optional(),
+    outcome: zSessionOutcome.optional(),
+    owner: zLocalArtifactIdentity.optional(),
+    parentSessionId: zSessionID.optional(),
+    project: z.string().optional(),
+    purpose: zSessionPurpose.optional(),
+    relationshipNavigation: z.array(zSessionRelationshipNavigation).optional(),
+    relationships: z.array(zSessionRelationship).optional(),
+    retainedUnknown: z.array(zRetainedUnknownRecord).optional(),
+    revision: z.string().optional(),
+    rootSessionId: zSessionID.optional(),
+    schemaVersion: z.string().optional(),
+    scorecard: zSessionScorecard.optional(),
+    sessionOrigin: zSessionOrigin.optional(),
+    source: z.string().optional(),
+    startTime: z.iso.datetime({ offset: true }),
+    status: z.string().optional(),
+    teammate: zSessionTeammate.nullish(),
+    thinkingLevel: zThinkingLevel.optional(),
+    thinkingLevelHistory: z.array(zThinkingLevelChange).optional(),
+    thinkingLevelRaw: zThinkingLevelRaw.optional(),
+    title: z.string().optional(),
+    tokensIn: z.number().refine(Number.isInteger).gte(-9223372036854775808).lte(9223372036854775808),
+    tokensOut: z.number().refine(Number.isInteger).gte(-9223372036854775808).lte(9223372036854775808),
+    toolCallCount: z.number().refine(Number.isInteger).gte(-9223372036854775808).lte(9223372036854775808),
+    totalTokens: z.number().refine(Number.isInteger).gte(-9223372036854775808).lte(9223372036854775808),
+    turnCount: z.number().refine(Number.isInteger).gte(-9223372036854775808).lte(9223372036854775808),
+    workingDirectory: z.string().optional()
+});
+
+export type SessionDetailHeaderPayload = z.infer<typeof zSessionDetailHeaderPayload>;
 
 export const zSessionDetailReadPayload = z.object({
     adapterVersion: z.number().refine(Number.isInteger).gte(1).lte(9223372036854775808).optional(),
