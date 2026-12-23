@@ -1,7 +1,9 @@
 # A publish sent in parts: start, put one part, complete, cancel. Each row is
 # the operation's exact document entry: parameters, body, statuses, media types
 # and headers as sets. Complete runs the publish rules over the assembled
-# documents, so its refusals are the publish route's own, plus the upload's.
+# documents, so its refusals are the publish route's own, plus the upload's. Each
+# of the upload's own refusals has a status the publish never answers, because a
+# client does not decide on error text.
 cases:
   - name: startTranscriptUpload
     classification: must-pass
@@ -18,7 +20,7 @@ cases:
         "400": {media: {application/json: SchemaVillageErrorResponse}}
         "401": {media: {application/json: SchemaVillageErrorResponse}}
         "413": {media: {application/json: SchemaVillageErrorResponse}, description_anchors: ["134217728"]}
-        "429": {media: {application/json: SchemaVillageErrorResponse}, description_anchors: ["too many open uploads"]}
+        "429": {media: {application/json: SchemaVillageErrorResponse}, description_anchors: ["too many open uploads, or they announce too many bytes together"]}
         "500": {media: {application/json: SchemaVillageErrorResponse}}
         "503": {media: {application/json: SchemaVillageErrorResponse}, headers: {Retry-After: false}}
   - name: putTranscriptUploadPart
@@ -51,14 +53,15 @@ cases:
       operation_id: completeTranscriptUpload
       tag: transcripts
       parameters: [{name: id, in: path, required: true, schema: SchemaVillageUUID}]
-      description_anchors: ["the same validation, receipt and refusals as publishTranscript", "takes no request body"]
+      description_anchors: ["the same validation, receipt and refusals as publishTranscript", "takes no request body", "An upload is gone once it is published", "cannot tell from it whether the publish landed", "replaces the same transcript and never makes a second one"]
       responses:
         "200": {media: {application/json: SchemaAuthoritativePublishResponse}}
         "201": {media: {application/json: SchemaAuthoritativePublishResponse}}
         "400": {media: {application/json: SchemaVillageErrorResponse}}
         "401": {media: {application/json: SchemaVillageErrorResponse}}
         "404": {media: {application/json: SchemaVillageErrorResponse}, description_anchors: ["another account"]}
-        "409": {media: {application/json: SchemaVillageErrorResponse}, description_anchors: ["parts are missing"]}
+        "409": {media: {application/json: SchemaVillageErrorResponse}, description_anchors: ["The publish refused the documents with its own conflict"]}
+        "412": {media: {application/json: SchemaVillageErrorResponse}, description_anchors: ["Parts are missing. Nothing is published and the upload stays open; send the missing parts, then complete it again."]}
         "422": {media: {application/json: SchemaVillageErrorResponse}}
         "500": {media: {application/json: SchemaVillageErrorResponse}}
         "503": {media: {application/json: SchemaVillageErrorResponse}, headers: {Retry-After: false}}

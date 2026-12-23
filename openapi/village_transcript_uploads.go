@@ -53,24 +53,26 @@ func addVillageTranscriptUploadOperations(r *openapi31.Reflector) error {
 			errorStatuses: []int{http.StatusBadRequest, http.StatusRequestEntityTooLarge, http.StatusTooManyRequests, http.StatusInternalServerError, http.StatusServiceUnavailable},
 			errorSummaries: map[int]string{
 				http.StatusRequestEntityTooLarge: fmt.Sprintf("Content Too Large. A document is over %d bytes, the most Village reads in one publish document. Nothing is started.", schema.VillagePublishDocumentMaxBytes),
-				http.StatusTooManyRequests:       "Too Many Requests. The account has too many open uploads. Nothing is started; complete or cancel an open upload first.",
+				http.StatusTooManyRequests:       "Too Many Requests. The account has too many open uploads, or they announce too many bytes together. Nothing is started; complete or cancel an open upload first.",
 			},
 		},
 		put,
 		{
 			// unstring-allow: go-endpoint-literal — this declaration defines the route, and the route members are generated from it
 			method: http.MethodPost, path: "/api/v1/transcripts/uploads/{id}/complete", id: "completeTranscriptUpload", tag: "transcripts",
-			description: "Publish the two documents of an upload whose parts all arrived. Village runs the publish over them with the same validation, receipt and refusals as publishTranscript; the way the bytes arrived changes nothing. The operation takes no request body.",
-			requests:    []interface{}{uploadPath}, session: villageSessionRequired,
+			description: "Publish the two documents of an upload whose parts all arrived. Village runs the publish over them with the same validation, receipt and refusals as publishTranscript; the way the bytes arrived changes nothing. The operation takes no request body. " +
+				"An upload is gone once it is published, so a client that did not get the answer and repeats the call gets 404 and cannot tell from it whether the publish landed. It then sends the publish again from the start, which is safe: publishing the same session again replaces the same transcript and never makes a second one, keeps its visibility, and keeps its license when the request names none.",
+			requests: []interface{}{uploadPath}, session: villageSessionRequired,
 			responses: []villageResponse{
 				{status: http.StatusOK, description: "The publish replaced a transcript. The complete authoritative receipt.", media: []villageMedia{{mediaType: villageMediaJSON, body: new(schema.AuthoritativePublishResponse)}}},
 				{status: http.StatusCreated, description: "The publish created a transcript. The complete authoritative receipt.", media: []villageMedia{{mediaType: villageMediaJSON, body: new(schema.AuthoritativePublishResponse)}}},
 			},
-			errorStatuses: []int{http.StatusBadRequest, http.StatusNotFound, http.StatusConflict, http.StatusUnprocessableEntity, http.StatusInternalServerError, http.StatusServiceUnavailable},
+			errorStatuses: []int{http.StatusBadRequest, http.StatusNotFound, http.StatusConflict, http.StatusPreconditionFailed, http.StatusUnprocessableEntity, http.StatusInternalServerError, http.StatusServiceUnavailable},
 			errorSummaries: map[int]string{
 				http.StatusBadRequest:          "Bad Request. The upload id is malformed, or the publish refused the documents.",
 				http.StatusNotFound:            transcriptUploadNotFound,
-				http.StatusConflict:            "Conflict. Nothing is published: parts are missing, or the publish refused the documents with its own conflict. The error text says which.",
+				http.StatusConflict:            "Conflict. The publish refused the documents with its own conflict. Nothing is published.",
+				http.StatusPreconditionFailed:  "Precondition Failed. Parts are missing. Nothing is published and the upload stays open; send the missing parts, then complete it again.",
 				http.StatusUnprocessableEntity: "Unprocessable Content. The publish refused the documents. Nothing is published.",
 			},
 		},

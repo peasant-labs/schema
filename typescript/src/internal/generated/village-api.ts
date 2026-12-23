@@ -1642,7 +1642,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Publish the two documents of an upload whose parts all arrived. Village runs the publish over them with the same validation, receipt and refusals as publishTranscript; the way the bytes arrived changes nothing. The operation takes no request body. */
+        /** @description Publish the two documents of an upload whose parts all arrived. Village runs the publish over them with the same validation, receipt and refusals as publishTranscript; the way the bytes arrived changes nothing. The operation takes no request body. An upload is gone once it is published, so a client that did not get the answer and repeats the call gets 404 and cannot tell from it whether the publish landed. It then sends the publish again from the start, which is safe: publishing the same session again replaces the same transcript and never makes a second one, keeps its visibility, and keeps its license when the request names none. */
         post: operations["completeTranscriptUpload"];
         delete?: never;
         options?: never;
@@ -9488,7 +9488,7 @@ export interface operations {
                     "application/json": components["schemas"]["SchemaVillageErrorResponse"];
                 };
             };
-            /** @description Too Many Requests. The account has too many open uploads. Nothing is started; complete or cancel an open upload first. */
+            /** @description Too Many Requests. The account has too many open uploads, or they announce too many bytes together. Nothing is started; complete or cancel an open upload first. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -9644,8 +9644,17 @@ export interface operations {
                     "application/json": components["schemas"]["SchemaVillageErrorResponse"];
                 };
             };
-            /** @description Conflict. Nothing is published: parts are missing, or the publish refused the documents with its own conflict. The error text says which. */
+            /** @description Conflict. The publish refused the documents with its own conflict. Nothing is published. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Precondition Failed. Parts are missing. Nothing is published and the upload stays open; send the missing parts, then complete it again. */
+            412: {
                 headers: {
                     [name: string]: unknown;
                 };
