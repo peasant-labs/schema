@@ -2510,24 +2510,25 @@ paths:
   /api/v1/sync/push:
     post:
       description: 'Publish or update local sessions to Village and change who can
-        read them. Publishing is collectives only: collectives.add shares each transcript
-        with a collective, collectives.remove takes it back, and a collective named
-        in neither keeps its access. The request carries no visibility and no license,
-        unknown fields are refused, and the server applies no default license to a
-        publish that names collectives. Each session result lists its steps in the
-        order they ran, the content step first; its status describes the content,
-        so a push that only changes collectives reports skipped with a skipped content
-        step. A skipped step says why and is not a failure. A failed step keeps what
-        Village had for it and makes the session an error; a later step the server
-        did not run after a failure is not_attempted. The counts tally sessions by
-        status after every step ran. The work belongs to the server, so it goes on
-        when the page that sent the request goes away; listSyncJobs shows it while
-        it runs, cancelSyncJob stops one session, and listPublications has the result.
-        A push that names a session already being published is refused whole. Returns
-        403 with a JSON error, and changes nothing, when the request did not come
-        from this local server: the request''s Host header does not name a loopback
-        address (code request_host_not_local), or a browser sent it from another origin
-        or from a page this server did not serve (code request_origin_not_local).'
+        read them. No collective is needed: with none, a first publish can be read
+        only by its owner, and an update keeps who can read it. collectives.add shares
+        each transcript with a collective, collectives.remove takes it back, and a
+        collective named in neither keeps its access. The request carries no visibility
+        and no license, unknown fields are refused, and the server applies no default
+        license to a publish that names collectives. Each session result lists its
+        steps in the order they ran, the content step first; its status describes
+        the content, so a push that only changes collectives reports skipped with
+        a skipped content step. A skipped step says why and is not a failure. A failed
+        step keeps what Village had for it and makes the session an error; a later
+        step the server did not run after a failure is not_attempted. The counts tally
+        sessions by status after every step ran. The work belongs to the server, so
+        it goes on when the page that sent the request goes away; listSyncJobs shows
+        it while it runs, cancelSyncJob stops one session, and listPublications has
+        the result. A push that names a session already being published is refused
+        whole. Returns 403 with a JSON error, and changes nothing, when the request
+        did not come from this local server: the request''s Host header does not name
+        a loopback address (code request_host_not_local), or a browser sent it from
+        another origin or from a page this server did not serve (code request_origin_not_local).'
       operationId: pushSyncSessions
       requestBody:
         content:

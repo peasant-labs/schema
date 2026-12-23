@@ -1,5 +1,5 @@
-# The typed push. Publishing is collectives only: the request adds and removes
-# collectives and carries no visibility or license. The response keeps the
+# The typed push. The request can add and remove collectives, needs none, and
+# carries no visibility or license. The response keeps the
 # counts the route already returned, which tally sessions by status after
 # every step ran, and adds one result per step. A session with steps lists the
 # content step first, and its status describes the content. A failed step
@@ -211,7 +211,7 @@ cases:
         visibility: public
     expected: {valid: false, rejected_by: shape, go_rejects: false}
     classification: must-fail
-    provenance: {source: requirement, ref: "publishing is collectives only and carries no visibility"}
+    provenance: {source: requirement, ref: "a push carries no visibility"}
     mutation: {description: "sends the retired visibility field"}
   - name: response-first-publish-two-collectives-valid
     input:

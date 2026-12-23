@@ -122,9 +122,11 @@ type SyncPushCollectives struct {
 	Remove []VillageUUID `json:"remove,omitempty" nullable:"false" description:"Collectives to take the published transcripts back from"`
 }
 
-// SyncPushRequest is the body of POST /api/v1/sync/push. Publishing is
-// collectives only: the request carries no visibility and no license, and the
-// server applies no default license to a publish that names collectives.
+// SyncPushRequest is the body of POST /api/v1/sync/push. No collective is
+// needed: with none, a first publish can be read only by its owner, and an
+// update keeps who can read it. The request carries no visibility and no
+// license, and the server applies no default license to a publish that names
+// collectives.
 type SyncPushRequest struct {
 	SessionIDs []string `json:"sessionIds" nullable:"false" minItems:"1" description:"Local sessions to publish or update"`
 	// RedactionLevel is a request for a level. Omission lets the server resolve
