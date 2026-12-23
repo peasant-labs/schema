@@ -1,0 +1,17 @@
+# Deleting one local annotation: the exact statuses and refusal bodies. The
+# route takes no body and answers none. 403 is the shared cross-origin refusal,
+# pinned by cross_origin_writes.yaml. This is not a publishing boundary corpus:
+# it has no cases key.
+operation:
+  api: local
+  method: delete
+  path: "/api/v1/annotations/{id}"
+  response: ""
+  statuses: ["204", "403", "404", "409"]
+  error_responses: {"403": OpenapiLocalErrorResponse, "404": OpenapiLocalErrorResponse, "409": OpenapiLocalErrorResponse}
+  parameters:
+    - {name: id, in: path, required: true}
+description_anchors:
+  - the annotations that target it
+  - create the new one first
+  - whose type the user did not create

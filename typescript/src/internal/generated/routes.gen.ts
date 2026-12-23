@@ -792,6 +792,10 @@ export const LocalRoute = Object.freeze({
    */
   CreateAnnotation: routeMember(HttpMethod.Post, "/api/v1/annotations", "createAnnotation"),
   /**
+   * `DELETE /api/v1/annotations/{id}` (operationId `deleteAnnotation`).
+   */
+  DeleteAnnotation: routeMember(HttpMethod.Delete, "/api/v1/annotations/{id}", "deleteAnnotation"),
+  /**
    * `GET /api/v1/attachments/{ref}` (operationId `getAttachment`).
    */
   GetAttachment: routeMember(HttpMethod.Get, "/api/v1/attachments/{ref}", "getAttachment"),
@@ -1029,6 +1033,7 @@ export const ALL_LOCAL_ROUTES = Object.freeze([
   LocalRoute.ListAnnotationTypes,
   LocalRoute.ListAnnotations,
   LocalRoute.CreateAnnotation,
+  LocalRoute.DeleteAnnotation,
   LocalRoute.GetAttachment,
   LocalRoute.GetUICapabilities,
   LocalRoute.GetMockConfig,

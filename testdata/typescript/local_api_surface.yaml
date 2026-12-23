@@ -8,6 +8,7 @@ operations:
   - {path: /api/v1/annotation-types, method: get, operation_id: listAnnotationTypes}
   - {path: /api/v1/annotations, method: get, operation_id: listAnnotations}
   - {path: /api/v1/annotations, method: post, operation_id: createAnnotation}
+  - {path: "/api/v1/annotations/{id}", method: delete, operation_id: deleteAnnotation}
   - {path: /api/v1/config/mock, method: get, operation_id: getMockConfig}
   - {path: /api/v1/config/capabilities, method: get, operation_id: getUICapabilities}
   - {path: /api/v1/health, method: get, operation_id: getHealth}

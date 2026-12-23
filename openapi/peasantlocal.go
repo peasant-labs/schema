@@ -468,6 +468,16 @@ func BuildPeasantLocalAPISpec() (*openapi31.Spec, error) {
 		requests:      []interface{}{new(schema.CreateAnnotationRequest)},
 		response:      new(schema.CreateAnnotationResponse),
 		successStatus: http.StatusCreated,
+	}, {
+		// unstring-allow: go-endpoint-literal — this declaration defines the route, and the route members are generated from it
+		method: http.MethodDelete, path: "/api/v1/annotations/{id}", id: "deleteAnnotation", tag: "annotations",
+		description: "Delete one of the user's own annotations from this computer, with the annotations that target it, directly or through another annotation. 404 when no annotation has this id. 409, and nothing is deleted, for an annotation whose type the user did not create: labels the server derives are not deleted here. There is no edit: to change a note, create the new one first, then delete the old one, so a failure in between never loses the text.",
+		requests: []interface{}{new(struct {
+			ID string `path:"id" minLength:"1" description:"Annotation identifier"`
+		})},
+		successStatus: http.StatusNoContent, successSummary: "The annotation is deleted.",
+		errorStatuses: []int{http.StatusNotFound, http.StatusConflict},
+		errorResponse: new(LocalErrorResponse),
 	}}); err != nil {
 		return nil, err
 	}

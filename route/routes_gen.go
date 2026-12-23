@@ -1803,6 +1803,20 @@ var LocalListAnnotations = Route{method: MethodGet, pattern: "/api/v1/annotation
 // (operationId createAnnotation) in the Local API document.
 var LocalCreateAnnotation = Route{method: MethodPost, pattern: "/api/v1/annotations", operationID: "createAnnotation"}
 
+// LocalDeleteAnnotation is DELETE /api/v1/annotations/{id}
+// (operationId deleteAnnotation) in the Local API document.
+var LocalDeleteAnnotation = Route{method: MethodDelete, pattern: "/api/v1/annotations/{id}", operationID: "deleteAnnotation"}
+
+// LocalDeleteAnnotationPath returns the path of LocalDeleteAnnotation.
+// Each string parameter is escaped as one path segment with url.PathEscape;
+// an empty, "." or ".." value is refused with a *PathSegmentError.
+func LocalDeleteAnnotationPath(id string) (string, error) {
+	if err := checkPathSegment(LocalDeleteAnnotation, "id", id); err != nil {
+		return "", err
+	}
+	return "/api/v1/annotations/" + pathSegment(id), nil
+}
+
 // LocalGetAttachment is GET /api/v1/attachments/{ref}
 // (operationId getAttachment) in the Local API document.
 var LocalGetAttachment = Route{method: MethodGet, pattern: "/api/v1/attachments/{ref}", operationID: "getAttachment"}
@@ -2334,6 +2348,7 @@ var AllLocal = []Route{
 	LocalListAnnotationTypes,
 	LocalListAnnotations,
 	LocalCreateAnnotation,
+	LocalDeleteAnnotation,
 	LocalGetAttachment,
 	LocalGetUICapabilities,
 	LocalGetMockConfig,
