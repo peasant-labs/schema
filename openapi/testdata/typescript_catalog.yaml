@@ -1595,6 +1595,7 @@ types:
   - {go_name: VillageTranscriptUploadRequest, disposition: catalog, component: VillageTranscriptUploadRequest, reason: publish sent in parts contract}
   - {go_name: VillageTranscriptUpload, disposition: catalog, component: VillageTranscriptUpload, reason: publish sent in parts contract}
   - {go_name: SyncAuthResponse, disposition: catalog, component: SyncAuthResponse, reason: local publishing sign-in and settings contract}
+  - {go_name: SyncLoginFailure, disposition: catalog, component: SyncLoginFailure, reason: local publishing sign-in and settings contract}
   - {go_name: SyncLoginStatus, disposition: catalog, component: SyncLoginStatus, reason: local publishing sign-in and settings contract}
   - {go_name: SyncLoginResponse, disposition: catalog, component: SyncLoginResponse, reason: local publishing sign-in and settings contract}
   - {go_name: SyncLogoutStatus, disposition: catalog, component: SyncLogoutStatus, reason: local publishing sign-in and settings contract}

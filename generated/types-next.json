@@ -8232,6 +8232,10 @@
             "description": "Whether the saved ingestion and push selection leaves this session out. It reports selection membership for future ingests and upload hooks, not browsing permission: that selection leaves an otherwise eligible stored session listed, resolvable by identifier, and counted. The value is never fabricated: when the saved selection cannot be determined, the enclosing operation reports a failure with an actionable cause rather than omitting the row or guessing.",
             "type": "boolean"
           },
+          "public": {
+            "description": "Whether anyone can read the transcript on Village, as Village answered this read. Present exactly when audience is. When false, an approved audience member means that collective can read the transcript, and with none only its owner can.",
+            "type": "boolean"
+          },
           "publishedAt": {
             "format": "date-time",
             "type": "string"
@@ -14394,6 +14398,10 @@
           "authenticated": {
             "type": "boolean"
           },
+          "loginFailure": {
+            "$ref": "#/components/schemas/SyncLoginFailure",
+            "description": "Why the last login this server started ended without a login. Present only when authenticated is false; absent while a login still waits, when this server started none, and when the last one ended with a login. The next syncLogin clears it."
+          },
           "username": {
             "type": "string"
           },
@@ -14514,6 +14522,25 @@
           "jobs"
         ],
         "type": "object"
+      },
+      "SyncLoginFailure": {
+        "description": "Why a Village sign-in started from the local server ended without a login",
+        "enum": [
+          "no-answer",
+          "refused-on-provider",
+          "online-failed",
+          "online-unreachable",
+          "not-saved"
+        ],
+        "examples": [
+          "no-answer",
+          "refused-on-provider",
+          "online-failed",
+          "online-unreachable",
+          "not-saved"
+        ],
+        "title": "Sync Login Failure",
+        "type": "string"
       },
       "SyncLoginResponse": {
         "properties": {

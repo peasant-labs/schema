@@ -1,7 +1,7 @@
 # The publication read. It ignores the saved ingestion and push selection and
 # returns the durable publication state of each named session for the signed-in
 # Village account; include=audience adds the collectives a published transcript
-# is shared with.
+# is shared with and whether it is public.
 required_names:
   - unpublished-row-valid
   - published-row-valid
@@ -29,6 +29,16 @@ required_names:
   - unpublished-with-published-at-rejected
   - null-published-at-rejected
   - zero-attempted-at-rejected
+  - published-public-valid
+  - public-with-approved-collective-valid
+  - audience-without-public-rejected
+  - public-without-audience-rejected
+  - unpublished-with-public-rejected
+  - null-public-rejected
+# public is the only visibility a row states. "shared" follows from an approved
+# audience member, so a visibility property would be a second answer to that.
+property_sets:
+  LocalPublication: [sessionId, state, transcriptId, transcriptUrl, publishedAt, lastAttempt, autoPublish, outsideSelection, audience, public]
 operations:
   - api: local
     method: get
@@ -72,6 +82,7 @@ cases:
             publishedAt: "2026-09-20T10:00:00Z"
             autoPublish: false
             outsideSelection: false
+            public: false
             audience:
               - {collectiveId: 11111111-1111-4111-8111-111111111111, name: Acme Platform, status: approved}
               - {collectiveId: 22222222-2222-4222-8222-222222222222, name: ML Reading Group, status: pending}
@@ -147,6 +158,7 @@ cases:
             publishedAt: "2026-09-20T10:00:00Z"
             autoPublish: false
             outsideSelection: false
+            public: false
             audience:
               - {collectiveId: 11111111-1111-4111-8111-111111111111, name: Acme Platform, status: rejected}
     expected: {valid: false, rejected_by: semantics, error_contains: approved and pending}
@@ -165,6 +177,7 @@ cases:
             publishedAt: "2026-09-20T10:00:00Z"
             autoPublish: false
             outsideSelection: false
+            public: false
             audience:
               - {collectiveId: 11111111-1111-4111-8111-111111111111, name: Acme Platform, status: approved}
               - {collectiveId: 11111111-1111-4111-8111-111111111111, name: Acme Platform, status: pending}
@@ -234,7 +247,7 @@ cases:
       schema: LocalPublicationsResponse
       payload:
         publications:
-          - {sessionId: s-1, state: published, transcriptId: 3f9c1d2e-4b5a-4c6d-8e7f-90a1b2c3e21a, transcriptUrl: "https://village.example/transcripts/3f9c1d2e-4b5a-4c6d-8e7f-90a1b2c3e21a", publishedAt: "2026-09-20T10:00:00Z", autoPublish: false, outsideSelection: false, audience: []}
+          - {sessionId: s-1, state: published, transcriptId: 3f9c1d2e-4b5a-4c6d-8e7f-90a1b2c3e21a, transcriptUrl: "https://village.example/transcripts/3f9c1d2e-4b5a-4c6d-8e7f-90a1b2c3e21a", publishedAt: "2026-09-20T10:00:00Z", autoPublish: false, outsideSelection: false, public: false, audience: []}
     expected: {valid: true}
     classification: must-pass
     provenance: {source: requirement, ref: "a transcript shared with no collective reports an empty audience, not a missing one"}
@@ -294,7 +307,7 @@ cases:
       schema: LocalPublicationsResponse
       payload:
         publications:
-          - {sessionId: s-1, state: published, transcriptId: 3f9c1d2e-4b5a-4c6d-8e7f-90a1b2c3e21a, transcriptUrl: "https://village.example/transcripts/3f9c1d2e-4b5a-4c6d-8e7f-90a1b2c3e21a", publishedAt: "2026-09-20T10:00:00Z", autoPublish: false, outsideSelection: false, audience: [{collectiveId: 11111111-1111-4111-8111-111111111111, name: Acme Platform, status: revoked}]}
+          - {sessionId: s-1, state: published, transcriptId: 3f9c1d2e-4b5a-4c6d-8e7f-90a1b2c3e21a, transcriptUrl: "https://village.example/transcripts/3f9c1d2e-4b5a-4c6d-8e7f-90a1b2c3e21a", publishedAt: "2026-09-20T10:00:00Z", autoPublish: false, outsideSelection: false, public: false, audience: [{collectiveId: 11111111-1111-4111-8111-111111111111, name: Acme Platform, status: revoked}]}
     expected: {valid: false, rejected_by: semantics, error_contains: approved and pending}
     classification: must-fail
     provenance: {source: requirement, ref: "a collective whose access was taken back is not audience"}
@@ -304,7 +317,7 @@ cases:
       schema: LocalPublicationsResponse
       payload:
         publications:
-          - {sessionId: s-1, state: published, transcriptId: 3f9c1d2e-4b5a-4c6d-8e7f-90a1b2c3e21a, transcriptUrl: "https://village.example/transcripts/3f9c1d2e-4b5a-4c6d-8e7f-90a1b2c3e21a", publishedAt: "2026-09-20T10:00:00Z", autoPublish: false, outsideSelection: false, audience: [{collectiveId: 11111111-1111-4111-8111-111111111111, name: Acme Platform, status: retracted}]}
+          - {sessionId: s-1, state: published, transcriptId: 3f9c1d2e-4b5a-4c6d-8e7f-90a1b2c3e21a, transcriptUrl: "https://village.example/transcripts/3f9c1d2e-4b5a-4c6d-8e7f-90a1b2c3e21a", publishedAt: "2026-09-20T10:00:00Z", autoPublish: false, outsideSelection: false, public: false, audience: [{collectiveId: 11111111-1111-4111-8111-111111111111, name: Acme Platform, status: retracted}]}
     expected: {valid: false, rejected_by: semantics, error_contains: approved and pending}
     classification: must-fail
     provenance: {source: requirement, ref: "a collective whose access was taken back is not audience"}
@@ -319,3 +332,63 @@ cases:
     classification: must-fail
     provenance: {source: requirement, ref: "a failed attempt says when it happened"}
     mutation: {description: "sends the zero time for a failed attempt"}
+  - name: published-public-valid
+    input:
+      schema: LocalPublicationsResponse
+      payload:
+        publications:
+          - {sessionId: s-1, state: published, transcriptId: 3f9c1d2e-4b5a-4c6d-8e7f-90a1b2c3e21a, transcriptUrl: "https://village.example/transcripts/3f9c1d2e-4b5a-4c6d-8e7f-90a1b2c3e21a", publishedAt: "2026-09-20T10:00:00Z", autoPublish: false, outsideSelection: false, public: true, audience: []}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "a public transcript in no collective is told from a private one"}
+    mutation: {description: "include=audience for a public transcript that is in no collective"}
+  - name: public-with-approved-collective-valid
+    input:
+      schema: LocalPublicationsResponse
+      payload:
+        publications:
+          - {sessionId: s-1, state: published, transcriptId: 3f9c1d2e-4b5a-4c6d-8e7f-90a1b2c3e21a, transcriptUrl: "https://village.example/transcripts/3f9c1d2e-4b5a-4c6d-8e7f-90a1b2c3e21a", publishedAt: "2026-09-20T10:00:00Z", autoPublish: false, outsideSelection: false, public: true, audience: [{collectiveId: 11111111-1111-4111-8111-111111111111, name: Acme Platform, status: approved}]}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "a public transcript can also be shared with a collective"}
+    mutation: {description: "a public transcript that a collective approved"}
+  - name: audience-without-public-rejected
+    input:
+      schema: LocalPublicationsResponse
+      payload:
+        publications:
+          - {sessionId: s-1, state: published, transcriptId: 3f9c1d2e-4b5a-4c6d-8e7f-90a1b2c3e21a, transcriptUrl: "https://village.example/transcripts/3f9c1d2e-4b5a-4c6d-8e7f-90a1b2c3e21a", publishedAt: "2026-09-20T10:00:00Z", autoPublish: false, outsideSelection: false, audience: []}
+    expected: {valid: false, rejected_by: semantics, error_contains: audience and public}
+    classification: must-fail
+    provenance: {source: requirement, ref: "public is present exactly when audience is"}
+    mutation: {description: "drops public from a row that has an audience"}
+  - name: public-without-audience-rejected
+    input:
+      schema: LocalPublicationsResponse
+      payload:
+        publications:
+          - {sessionId: s-1, state: published, transcriptId: 3f9c1d2e-4b5a-4c6d-8e7f-90a1b2c3e21a, transcriptUrl: "https://village.example/transcripts/3f9c1d2e-4b5a-4c6d-8e7f-90a1b2c3e21a", publishedAt: "2026-09-20T10:00:00Z", autoPublish: false, outsideSelection: false, public: true}
+    expected: {valid: false, rejected_by: semantics, error_contains: audience and public}
+    classification: must-fail
+    provenance: {source: requirement, ref: "public is present exactly when audience is"}
+    mutation: {description: "states public on a row that did not ask for the audience"}
+  - name: unpublished-with-public-rejected
+    input:
+      schema: LocalPublicationsResponse
+      payload:
+        publications:
+          - {sessionId: s-1, state: unpublished, autoPublish: false, outsideSelection: false, public: false}
+    expected: {valid: false, rejected_by: semantics, error_contains: audience and public}
+    classification: must-fail
+    provenance: {source: requirement, ref: "nobody can read an unpublished session on Village"}
+    mutation: {description: "adds public to an unpublished row"}
+  - name: null-public-rejected
+    input:
+      schema: LocalPublicationsResponse
+      payload:
+        publications:
+          - {sessionId: s-1, state: published, transcriptId: 3f9c1d2e-4b5a-4c6d-8e7f-90a1b2c3e21a, transcriptUrl: "https://village.example/transcripts/3f9c1d2e-4b5a-4c6d-8e7f-90a1b2c3e21a", publishedAt: "2026-09-20T10:00:00Z", autoPublish: false, outsideSelection: false, public: null, audience: []}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: audience and public}
+    classification: must-fail
+    provenance: {source: boundary, ref: "public is omitted when it is not known, never null"}
+    mutation: {description: "sends null instead of omitting public"}

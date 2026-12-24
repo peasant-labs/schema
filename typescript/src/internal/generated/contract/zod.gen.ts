@@ -3312,15 +3312,6 @@ export const zContentProvenance = z.object({
 
 export type ContentProvenance = z.infer<typeof zContentProvenance>;
 
-export const zSyncAuthResponse = z.object({
-    authenticated: z.boolean(),
-    username: z.string().optional(),
-    villageConfigured: z.boolean().optional(),
-    villageUrl: z.string().optional()
-});
-
-export type SyncAuthResponse = z.infer<typeof zSyncAuthResponse>;
-
 /**
  * Sync Hold Reason
  *
@@ -3362,6 +3353,31 @@ export const zSyncJobStep = closedSet<ClosedSets.SyncJobStep>()(z.enum([
 ]));
 
 export type SyncJobStep = z.infer<typeof zSyncJobStep>;
+
+/**
+ * Sync Login Failure
+ *
+ * Why a Village sign-in started from the local server ended without a login
+ */
+export const zSyncLoginFailure = closedSet<ClosedSets.SyncLoginFailure>()(z.enum([
+    'no-answer',
+    'refused-on-provider',
+    'online-failed',
+    'online-unreachable',
+    'not-saved'
+]));
+
+export type SyncLoginFailure = z.infer<typeof zSyncLoginFailure>;
+
+export const zSyncAuthResponse = z.object({
+    authenticated: z.boolean(),
+    loginFailure: zSyncLoginFailure.optional(),
+    username: z.string().optional(),
+    villageConfigured: z.boolean().optional(),
+    villageUrl: z.string().optional()
+});
+
+export type SyncAuthResponse = z.infer<typeof zSyncAuthResponse>;
 
 /**
  * Sync Login Status
@@ -6235,6 +6251,7 @@ export const zLocalPublication = z.object({
     autoPublish: z.boolean(),
     lastAttempt: zLocalPublicationAttemptFailure.optional(),
     outsideSelection: z.boolean(),
+    public: z.boolean().optional(),
     publishedAt: z.iso.datetime({ offset: true }).optional(),
     sessionId: z.string(),
     state: zLocalPublicationState,

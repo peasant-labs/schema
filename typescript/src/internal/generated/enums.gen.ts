@@ -120,6 +120,7 @@ import { zSyncPushStep } from "./contract/zod.gen.js";
 import { zSyncPushStepOutcome } from "./contract/zod.gen.js";
 import { zSyncJobStep } from "./contract/zod.gen.js";
 import { zSyncJobErrorCode } from "./contract/zod.gen.js";
+import { zSyncLoginFailure } from "./contract/zod.gen.js";
 import { zSyncLoginStatus } from "./contract/zod.gen.js";
 import { zSyncLogoutStatus } from "./contract/zod.gen.js";
 import { zLocalPublicationState } from "./contract/zod.gen.js";
@@ -1604,6 +1605,19 @@ export type SyncJobErrorCode = (typeof SyncJobErrorCode)[keyof typeof SyncJobErr
 export const AllSyncJobErrorCodes = /*#__PURE__*/ Object.freeze([SyncJobErrorCode.NotFound, SyncJobErrorCode.PushRunning]) as readonly SyncJobErrorCode[];
 export function isSyncJobErrorCode(value: unknown): value is SyncJobErrorCode {
   return zSyncJobErrorCode.safeParse(value).success;
+}
+
+export const SyncLoginFailure = /*#__PURE__*/ Object.freeze({
+  NoAnswer: "no-answer",
+  RefusedOnProvider: "refused-on-provider",
+  OnlineFailed: "online-failed",
+  OnlineUnreachable: "online-unreachable",
+  NotSaved: "not-saved",
+} as const);
+export type SyncLoginFailure = (typeof SyncLoginFailure)[keyof typeof SyncLoginFailure];
+export const AllSyncLoginFailures = /*#__PURE__*/ Object.freeze([SyncLoginFailure.NoAnswer, SyncLoginFailure.RefusedOnProvider, SyncLoginFailure.OnlineFailed, SyncLoginFailure.OnlineUnreachable, SyncLoginFailure.NotSaved]) as readonly SyncLoginFailure[];
+export function isSyncLoginFailure(value: unknown): value is SyncLoginFailure {
+  return zSyncLoginFailure.safeParse(value).success;
 }
 
 export const SyncLoginStatus = /*#__PURE__*/ Object.freeze({

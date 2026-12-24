@@ -91,6 +91,14 @@ type LocalPublication struct {
 	// include=audience, as [] when the transcript is shared with no
 	// collective, and never on an unpublished row.
 	Audience *[]LocalPublicationAudienceMember `json:"audience,omitempty" nullable:"false"`
+	// Public reports whether anyone can read the transcript on Village. It is
+	// present exactly when Audience is, and it is Village's answer to that read,
+	// never the visibility this computer stored at the last publish, which the
+	// owner may have changed since. It says only public or not, so it cannot
+	// disagree with Audience: when it is false, an approved audience member
+	// means that collective can read the transcript, and with none only the
+	// owner can.
+	Public *bool `json:"public,omitempty" nullable:"false" description:"Whether anyone can read the transcript on Village, as Village answered this read. Present exactly when audience is. When false, an approved audience member means that collective can read the transcript, and with none only its owner can."`
 }
 
 // Validate checks the state pairing and the audience of one publication row.
@@ -116,6 +124,9 @@ func (p LocalPublication) Validate() error {
 	}
 	if !published && p.Audience != nil {
 		return fmt.Errorf("publication validation failed for %q at schema.LocalPublication.Validate: an unpublished row carries an audience; nothing is shared before publication; omit audience", p.SessionID)
+	}
+	if (p.Public != nil) != (p.Audience != nil) {
+		return fmt.Errorf("publication validation failed for %q at schema.LocalPublication.Validate: audience and public are not both present or both absent; a client needs the two together to say who can read the transcript; emit both when the request asked for include=audience and the session is published, and neither otherwise", p.SessionID)
 	}
 	if p.Audience == nil {
 		return nil
