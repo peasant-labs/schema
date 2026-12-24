@@ -104,6 +104,7 @@ var boundaryDecoders = map[string]func([]byte) (any, error){
 	"SyncJob":                                  decodeValidated[schema.SyncJob],
 	"SyncJobBytes":                             decodeValidated[schema.SyncJobBytes],
 	"LocalVillageCollectivesResponse":          decodeValidated[schema.LocalVillageCollectivesResponse],
+	"LocalPublication":                         decodeValidated[schema.LocalPublication],
 	"SyncAuthResponse":                         decodeValidated[schema.SyncAuthResponse],
 	"SyncLoginResponse":                        decodeValidated[schema.SyncLoginResponse],
 	"SyncLogoutResponse":                       decodeValidated[schema.SyncLogoutResponse],

@@ -86,6 +86,8 @@ cases:
           X-Content-Type-Options: false
     description_anchors:
     - Complete GitHub sign-in
+    - 'an error: access_denied when the person refused on GitHub, and server_error when it failed for any other reason'
+    - a failure redirects nowhere and ends on an error page
 - name: startGitLabSignIn
   classification: must-pass
   provenance:

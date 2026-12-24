@@ -8,13 +8,11 @@
 # must be exactly the ones listed here. Once a later version is frozen, the
 # frozen document already carries these changes, so nothing may differ until a
 # change sets against_version to the then-current version and lists itself.
-against_version: 0.52.0
+against_version: 0.53.0
 allowed_changes:
   operations:
-    # Differ only through SchemaVillageCollectiveTranscriptStats (required
-    # weekly_transcripts).
-    - getGroup
-    - getGroupDeprecated
-  components:
-    # Gains required weekly_transcripts, the collective's transcripts by week.
-    - SchemaVillageCollectiveTranscriptStats
+    # Descriptions only: what a CLI sign-in that does not finish sends back.
+    - completeGitHubSignIn
+    # Descriptions only: a refused publish leaves the upload open.
+    - completeTranscriptUpload
+  components: []

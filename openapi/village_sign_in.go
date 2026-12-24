@@ -70,7 +70,8 @@ func villageSignInOperations() []villageOperationSpec {
 			callback.description += " An unconfigured provider returns 503."
 			callback.browserErrorStatuses = append(callback.browserErrorStatuses, http.StatusServiceUnavailable)
 		} else {
-			callback.description += " A CLI sign-in instead redirects to its local callback with a one-time exchange code and CLI state."
+			callback.responses = []villageResponse{villageRedirect(http.StatusTemporaryRedirect, "Redirect to the sign-in destination. The web destination carries the session token; a CLI sign-in uses a loopback URL with the CLI state and an exchange code or an error.", false)}
+			callback.description += " A CLI sign-in instead redirects to its local callback with a one-time exchange code and CLI state. A CLI sign-in that does not finish redirects to the same local callback with the stored CLI state and an error: access_denied when the person refused on GitHub, and server_error when it failed for any other reason, such as another GitHub error, a code GitHub did not exchange, or a one-time code that could not be stored. When that sign-in is no longer stored or has expired, a failure redirects nowhere and ends on an error page."
 		}
 		operations = append(operations, entry, callback)
 	}

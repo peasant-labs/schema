@@ -37,10 +37,10 @@ func addLocalPublishingOperations(r *openapi31.Reflector) error {
 	operations := []localOperationSpec{
 		{
 			method: http.MethodGet, path: "/api/v1/publications", id: "listPublications", tag: "publications",
-			description: "Read the durable publication state of named local sessions for the Village account this computer is signed in to; a signed-out computer reports every session unpublished. This read ignores the saved ingestion and push selection: every requested stored session is returned, with outsideSelection reporting only whether that selection would admit the session to a future ingest or an upload hook. An identifier that names no session on this computer is omitted. include=audience adds the collectives each published transcript is shared with, as [] when it is shared with none, and returns 502 when Village cannot be read. 400 when sessionIds is missing or empty. 500 when the saved selection or the local store cannot be read: the read reports the failure with an actionable cause instead of omitting a row or guessing a flag, while a selection that merely excludes a session neither fails the read nor omits the row. A client counts the turns recorded after publishedAt to say about how many turns are new; the count is approximate.",
+			description: "Read the durable publication state of named local sessions for the Village account this computer is signed in to; a signed-out computer reports every session unpublished. This read ignores the saved ingestion and push selection: every requested stored session is returned, with outsideSelection reporting only whether that selection would admit the session to a future ingest or an upload hook. An identifier that names no session on this computer is omitted. include=audience adds the collectives each published transcript is shared with, as [] when it is shared with none, and whether it is public, both as Village answers them now, and returns 502 when Village cannot be read. 400 when sessionIds is missing or empty. 500 when the saved selection or the local store cannot be read: the read reports the failure with an actionable cause instead of omitting a row or guessing a flag, while a selection that merely excludes a session neither fails the read nor omits the row. A client counts the turns recorded after publishedAt to say about how many turns are new; the count is approximate.",
 			requests: []interface{}{new(struct {
 				SessionIDs string `query:"sessionIds" required:"true" minLength:"1" description:"Comma-separated local session IDs"`
-				Include    string `query:"include" enum:"audience" description:"Set to audience to add each published transcript's collectives"`
+				Include    string `query:"include" enum:"audience" description:"Set to audience to add each published transcript's collectives and whether it is public"`
 			})},
 			response:      new(schema.LocalPublicationsResponse),
 			errorStatuses: []int{http.StatusBadRequest, http.StatusBadGateway, http.StatusInternalServerError},
@@ -79,13 +79,15 @@ func addLocalPublishingOperations(r *openapi31.Reflector) error {
 		},
 		{
 			method: http.MethodGet, path: "/api/v1/sync/auth", id: "getSyncAuth", tag: "sync",
-			description: "Report whether this computer holds a valid Village credential. A signed-out computer returns authenticated false and names no account.",
+			description: "Report whether this computer holds a valid Village credential. A signed-out computer returns authenticated false and names no account. When the last login this server started ended without a login, loginFailure says why, so a client that polls after syncLogin can stop at once.",
 			response:    new(schema.SyncAuthResponse),
 		},
 		{
 			method: http.MethodPost, path: "/api/v1/sync/login", id: "syncLogin", tag: "sync",
-			description: "Start the Village sign-in in the browser and return at once. pending means the sign-in started; poll getSyncAuth until it reports authenticated. already_authenticated means nothing started.",
-			response:    new(schema.SyncLoginResponse),
+			description:   "Start the Village sign-in in the browser and return at once. pending means the sign-in started; poll getSyncAuth until it reports authenticated. already_authenticated means nothing started. A login that cannot start is refused and no browser opens: 502 when Village cannot be reached, and 500 when Village answers that it is broken or this computer cannot start the login. A login that starts and then fails is reported by getSyncAuth in loginFailure, which this route clears.",
+			response:      new(schema.SyncLoginResponse),
+			errorStatuses: []int{http.StatusInternalServerError, http.StatusBadGateway},
+			errorResponse: new(LocalErrorResponse),
 		},
 		{
 			method: http.MethodPost, path: "/api/v1/sync/logout", id: "syncLogout", tag: "sync",

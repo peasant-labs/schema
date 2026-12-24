@@ -384,7 +384,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Read the durable publication state of named local sessions for the Village account this computer is signed in to; a signed-out computer reports every session unpublished. This read ignores the saved ingestion and push selection: every requested stored session is returned, with outsideSelection reporting only whether that selection would admit the session to a future ingest or an upload hook. An identifier that names no session on this computer is omitted. include=audience adds the collectives each published transcript is shared with, as [] when it is shared with none, and returns 502 when Village cannot be read. 400 when sessionIds is missing or empty. 500 when the saved selection or the local store cannot be read: the read reports the failure with an actionable cause instead of omitting a row or guessing a flag, while a selection that merely excludes a session neither fails the read nor omits the row. A client counts the turns recorded after publishedAt to say about how many turns are new; the count is approximate. */
+        /** @description Read the durable publication state of named local sessions for the Village account this computer is signed in to; a signed-out computer reports every session unpublished. This read ignores the saved ingestion and push selection: every requested stored session is returned, with outsideSelection reporting only whether that selection would admit the session to a future ingest or an upload hook. An identifier that names no session on this computer is omitted. include=audience adds the collectives each published transcript is shared with, as [] when it is shared with none, and whether it is public, both as Village answers them now, and returns 502 when Village cannot be read. 400 when sessionIds is missing or empty. 500 when the saved selection or the local store cannot be read: the read reports the failure with an actionable cause instead of omitting a row or guessing a flag, while a selection that merely excludes a session neither fails the read nor omits the row. A client counts the turns recorded after publishedAt to say about how many turns are new; the count is approximate. */
         get: operations["listPublications"];
         put?: never;
         post?: never;
@@ -781,7 +781,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Report whether this computer holds a valid Village credential. A signed-out computer returns authenticated false and names no account. */
+        /** @description Report whether this computer holds a valid Village credential. A signed-out computer returns authenticated false and names no account. When the last login this server started ended without a login, loginFailure says why, so a client that polls after syncLogin can stop at once. */
         get: operations["getSyncAuth"];
         put?: never;
         post?: never;
@@ -834,7 +834,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Start the Village sign-in in the browser and return at once. pending means the sign-in started; poll getSyncAuth until it reports authenticated. already_authenticated means nothing started. Returns 403 with a JSON error, and changes nothing, when the request did not come from this local server: the request's Host header does not name a loopback address (code request_host_not_local), or a browser sent it from another origin or from a page this server did not serve (code request_origin_not_local). */
+        /** @description Start the Village sign-in in the browser and return at once. pending means the sign-in started; poll getSyncAuth until it reports authenticated. already_authenticated means nothing started. A login that cannot start is refused and no browser opens: 502 when Village cannot be reached, and 500 when Village answers that it is broken or this computer cannot start the login. A login that starts and then fails is reported by getSyncAuth in loginFailure, which this route clears. Returns 403 with a JSON error, and changes nothing, when the request did not come from this local server: the request's Host header does not name a loopback address (code request_host_not_local), or a browser sent it from another origin or from a page this server did not serve (code request_origin_not_local). */
         post: operations["syncLogin"];
         delete?: never;
         options?: never;
@@ -2176,6 +2176,17 @@ export interface components {
          */
         SchemaSyncJobStep: Schema.SyncJobStep;
         SchemaSyncJobsResponse: Schema.SyncJobsResponse;
+        /**
+         * Sync Login Failure
+         * @description Why a Village sign-in started from the local server ended without a login
+         * @example no-answer
+         * @example refused-on-provider
+         * @example online-failed
+         * @example online-unreachable
+         * @example not-saved
+         * @enum {string}
+         */
+        SchemaSyncLoginFailure: Schema.SyncLoginFailure;
         SchemaSyncLoginResponse: Schema.SyncLoginResponse;
         /**
          * Sync Login Status
@@ -3531,7 +3542,7 @@ export interface operations {
             query: {
                 /** @description Comma-separated local session IDs */
                 sessionIds: string;
-                /** @description Set to audience to add each published transcript's collectives */
+                /** @description Set to audience to add each published transcript's collectives and whether it is public */
                 include?: "audience";
             };
             header?: never;
@@ -4678,6 +4689,24 @@ export interface operations {
             };
             /** @description Refused, and nothing was changed, because the request did not come from this local server. The JSON error code is request_host_not_local when the request's Host header does not name a loopback address, and request_origin_not_local when a browser sent it from another origin or from a page this server did not serve. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

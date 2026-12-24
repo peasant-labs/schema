@@ -312,7 +312,7 @@ func TypeCatalogEntries() []TypeCatalogEntry {
 		{"SyncJobStep", new(schema.SyncJobStep)}, {"SyncJobBytes", new(schema.SyncJobBytes)},
 		{"SyncJob", new(schema.SyncJob)}, {"SyncJobsResponse", new(schema.SyncJobsResponse)},
 		{"SyncJobErrorCode", new(schema.SyncJobErrorCode)},
-		{"SyncAuthResponse", new(schema.SyncAuthResponse)}, {"SyncLoginStatus", new(schema.SyncLoginStatus)},
+		{"SyncAuthResponse", new(schema.SyncAuthResponse)}, {"SyncLoginFailure", new(schema.SyncLoginFailure)}, {"SyncLoginStatus", new(schema.SyncLoginStatus)},
 		{"SyncLoginResponse", new(schema.SyncLoginResponse)}, {"SyncLogoutStatus", new(schema.SyncLogoutStatus)},
 		{"SyncLogoutResponse", new(schema.SyncLogoutResponse)}, {"SyncRedactionItem", new(schema.SyncRedactionItem)},
 		{"SyncRedactionRuleGroup", new(schema.SyncRedactionRuleGroup)}, {"SyncRedactionCategoryGroup", new(schema.SyncRedactionCategoryGroup)},

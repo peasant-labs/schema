@@ -441,14 +441,71 @@ type SyncAuthResponse struct {
 	Username          string `json:"username,omitempty"`
 	VillageURL        string `json:"villageUrl,omitempty"`
 	VillageConfigured bool   `json:"villageConfigured,omitempty"`
+	// LoginFailure is why the last login this server started ended without a
+	// login. It is present only when Authenticated is false, and absent while a
+	// login still waits, when this server started none, and when the last one
+	// ended with a login. The next POST /api/v1/sync/login clears it, and it
+	// ends with the server. A login that could not start is not reported here:
+	// POST /api/v1/sync/login refuses it.
+	LoginFailure SyncLoginFailure `json:"loginFailure,omitempty" description:"Why the last login this server started ended without a login. Present only when authenticated is false; absent while a login still waits, when this server started none, and when the last one ended with a login. The next syncLogin clears it."`
 }
 
-// Validate checks that a signed-out response names no account.
+// Validate checks that a signed-out response names no account, and that a
+// signed-in one reports no failed login.
 func (r SyncAuthResponse) Validate() error {
 	if !r.Authenticated && (r.Username != "" || r.VillageURL != "" || r.VillageConfigured) {
 		return fmt.Errorf("sync auth validation failed at schema.SyncAuthResponse.Validate: authenticated is false but the response names an account or Village; a signed-out computer has neither; omit username, villageUrl, and villageConfigured")
 	}
+	if r.LoginFailure == "" {
+		return nil
+	}
+	if !r.LoginFailure.IsValid() {
+		return fmt.Errorf("sync auth validation failed at schema.SyncAuthResponse.Validate: loginFailure %q is outside the closed set; a client cannot say what went wrong; emit a member of schema.AllSyncLoginFailures", r.LoginFailure)
+	}
+	if r.Authenticated {
+		return fmt.Errorf("sync auth validation failed at schema.SyncAuthResponse.Validate: authenticated is true but loginFailure is %q; a client would report a failed login on a signed-in computer; omit loginFailure", r.LoginFailure)
+	}
 	return nil
+}
+
+// SyncLoginFailure is why a login that started ended without a login. Each
+// member is a case the person is told something different about, so causes that
+// call for the same words share one; the server's log has the exact cause.
+type SyncLoginFailure string
+
+const (
+	// SyncLoginFailureNoAnswer: nothing came back to this login within the wait.
+	SyncLoginFailureNoAnswer SyncLoginFailure = "no-answer"
+	// SyncLoginFailureRefusedOnProvider: the person refused the login on the
+	// provider's page.
+	SyncLoginFailureRefusedOnProvider SyncLoginFailure = "refused-on-provider"
+	// SyncLoginFailureOnlineFailed: Village was reached and did not finish the
+	// login: it reported a failure, refused the login code, or sent an answer
+	// that is incomplete or cannot be read.
+	SyncLoginFailureOnlineFailed SyncLoginFailure = "online-failed"
+	// SyncLoginFailureOnlineUnreachable: Village could not be reached to finish
+	// the login.
+	SyncLoginFailureOnlineUnreachable SyncLoginFailure = "online-unreachable"
+	// SyncLoginFailureNotSaved: the login finished and could not be saved on
+	// this computer.
+	SyncLoginFailureNotSaved SyncLoginFailure = "not-saved"
+)
+
+// AllSyncLoginFailures is the canonical menu of failed-login reasons.
+var AllSyncLoginFailures = []SyncLoginFailure{
+	SyncLoginFailureNoAnswer,
+	SyncLoginFailureRefusedOnProvider,
+	SyncLoginFailureOnlineFailed,
+	SyncLoginFailureOnlineUnreachable,
+	SyncLoginFailureNotSaved,
+}
+
+func (f SyncLoginFailure) IsValid() bool  { return inSet(f, AllSyncLoginFailures) }
+func (f SyncLoginFailure) String() string { return string(f) }
+
+// JSONSchema implements jsonschema.Exposer.
+func (SyncLoginFailure) JSONSchema() (jsonschema.Schema, error) {
+	return closedStringEnumSchema("Sync Login Failure", "Why a Village sign-in started from the local server ended without a login", AllSyncLoginFailures), nil
 }
 
 // SyncLoginStatus is the result of POST /api/v1/sync/login.

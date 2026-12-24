@@ -794,6 +794,15 @@ enums:
       - {name: NotFound, value: "sync_job_not_found"}
       - {name: PushRunning, value: "sync_push_running"}
     all_values: ["sync_job_not_found", "sync_push_running"]
+  - name: SyncLoginFailure
+    all_name: AllSyncLoginFailures
+    members:
+      - {name: NoAnswer, value: "no-answer"}
+      - {name: RefusedOnProvider, value: "refused-on-provider"}
+      - {name: OnlineFailed, value: "online-failed"}
+      - {name: OnlineUnreachable, value: "online-unreachable"}
+      - {name: NotSaved, value: "not-saved"}
+    all_values: ["no-answer", "refused-on-provider", "online-failed", "online-unreachable", "not-saved"]
   - name: SyncLoginStatus
     all_name: AllSyncLoginStatuses
     members:
