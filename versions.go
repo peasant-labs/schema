@@ -266,7 +266,7 @@ const (
 	// Bumped to 0.38.0 on 2026-11-12 when Harness gained the separate
 	// antigravity-cli and antigravity-ide identities (additive = minor bump).
 	// Bumped for the connection-owned preview stream.
-	PeasantLocalAPIVersion = "0.49.0"
+	PeasantLocalAPIVersion = "0.50.0"
 	// TypesVersion is the info.version of the types spec (the foundational shared
 	// domain types catalog; formerly "shared-types").
 	// Bumped to 0.2.0 when the catalog became the comprehensive canonical
@@ -390,7 +390,7 @@ const (
 	// antigravity-cli and antigravity-ide identities (additive = minor bump).
 	// Bumped to 0.51.0 for the positioned segmented transcript read catalog.
 	// Bumped for preview stream payloads and closed sets.
-	TypesVersion = "0.63.0"
+	TypesVersion = "0.64.0"
 
 	// SegmentedReadAPIVersion identifies the newest declared segmented read
 	// protocol. Version 0.1.0 (additive) first declares the already-shipped
