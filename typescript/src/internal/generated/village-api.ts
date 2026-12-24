@@ -162,7 +162,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Complete GitHub sign-in after verifying the oauth_state cookie. The web redirect carries a session token in its query. A CLI sign-in instead redirects to its local callback with a one-time exchange code and CLI state. */
+        /** @description Complete GitHub sign-in after verifying the oauth_state cookie. The web redirect carries a session token in its query. A CLI sign-in instead redirects to its local callback with a one-time exchange code and CLI state. A CLI sign-in that does not finish redirects to the same local callback with the stored CLI state and an error: access_denied when the person refused on GitHub, and server_error when it failed for any other reason, such as another GitHub error, a code GitHub did not exchange, or a one-time code that could not be stored. When that sign-in is no longer stored or has expired, a failure redirects nowhere and ends on an error page. */
         get: operations["completeGitHubSignIn"];
         put?: never;
         post?: never;
@@ -1642,7 +1642,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Publish the two documents of an upload whose parts all arrived. Village runs the publish over them with the same validation, receipt and refusals as publishTranscript; the way the bytes arrived changes nothing. The operation takes no request body. An upload is gone once it is published, so a client that did not get the answer and repeats the call gets 404 and cannot tell from it whether the publish landed. It then sends the publish again from the start, which is safe: publishing the same session again replaces the same transcript and never makes a second one, keeps its visibility, and keeps its license when the request names none. */
+        /** @description Publish the two documents of an upload whose parts all arrived. Village runs the publish over them with the same validation, receipt and refusals as publishTranscript; the way the bytes arrived changes nothing. The operation takes no request body. When the publish refuses the documents with 400, 409 or 422, nothing is published and the upload stays open: the client can send corrected parts of the same sizes and complete it again, or cancel the upload. An upload is gone once it is published, so a client that did not get the answer and repeats the call gets 404 and cannot tell from it whether the publish landed. It then sends the publish again from the start, which is safe: publishing the same session again replaces the same transcript and never makes a second one, keeps its visibility, and keeps its license when the request names none. */
         post: operations["completeTranscriptUpload"];
         delete?: never;
         options?: never;
@@ -3847,7 +3847,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Redirect to the sign-in destination. The web destination carries the session token; GitHub CLI sign-in uses a loopback URL with an exchange code and CLI state. */
+            /** @description Redirect to the sign-in destination. The web destination carries the session token; a CLI sign-in uses a loopback URL with the CLI state and an exchange code or an error. */
             307: {
                 headers: {
                     /** @description Redirect destination. */
@@ -9617,7 +9617,7 @@ export interface operations {
                     "application/json": components["schemas"]["SchemaAuthoritativePublishResponse"];
                 };
             };
-            /** @description Bad Request. The upload id is malformed, or the publish refused the documents. */
+            /** @description Bad Request. The upload id is malformed, or the publish refused the documents. Nothing is published and the upload stays open. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -9644,7 +9644,7 @@ export interface operations {
                     "application/json": components["schemas"]["SchemaVillageErrorResponse"];
                 };
             };
-            /** @description Conflict. The publish refused the documents with its own conflict. Nothing is published. */
+            /** @description Conflict. The publish refused the documents with its own conflict. Nothing is published and the upload stays open. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9662,7 +9662,7 @@ export interface operations {
                     "application/json": components["schemas"]["SchemaVillageErrorResponse"];
                 };
             };
-            /** @description Unprocessable Content. The publish refused the documents. Nothing is published. */
+            /** @description Unprocessable Content. The publish refused the documents. Nothing is published and the upload stays open. */
             422: {
                 headers: {
                     [name: string]: unknown;

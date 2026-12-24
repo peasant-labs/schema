@@ -61,6 +61,7 @@ func addVillageTranscriptUploadOperations(r *openapi31.Reflector) error {
 			// unstring-allow: go-endpoint-literal — this declaration defines the route, and the route members are generated from it
 			method: http.MethodPost, path: "/api/v1/transcripts/uploads/{id}/complete", id: "completeTranscriptUpload", tag: "transcripts",
 			description: "Publish the two documents of an upload whose parts all arrived. Village runs the publish over them with the same validation, receipt and refusals as publishTranscript; the way the bytes arrived changes nothing. The operation takes no request body. " +
+				"When the publish refuses the documents with 400, 409 or 422, nothing is published and the upload stays open: the client can send corrected parts of the same sizes and complete it again, or cancel the upload. " +
 				"An upload is gone once it is published, so a client that did not get the answer and repeats the call gets 404 and cannot tell from it whether the publish landed. It then sends the publish again from the start, which is safe: publishing the same session again replaces the same transcript and never makes a second one, keeps its visibility, and keeps its license when the request names none.",
 			requests: []interface{}{uploadPath}, session: villageSessionRequired,
 			responses: []villageResponse{
@@ -69,11 +70,11 @@ func addVillageTranscriptUploadOperations(r *openapi31.Reflector) error {
 			},
 			errorStatuses: []int{http.StatusBadRequest, http.StatusNotFound, http.StatusConflict, http.StatusPreconditionFailed, http.StatusUnprocessableEntity, http.StatusInternalServerError, http.StatusServiceUnavailable},
 			errorSummaries: map[int]string{
-				http.StatusBadRequest:          "Bad Request. The upload id is malformed, or the publish refused the documents.",
+				http.StatusBadRequest:          "Bad Request. The upload id is malformed, or the publish refused the documents. Nothing is published and the upload stays open.",
 				http.StatusNotFound:            transcriptUploadNotFound,
-				http.StatusConflict:            "Conflict. The publish refused the documents with its own conflict. Nothing is published.",
+				http.StatusConflict:            "Conflict. The publish refused the documents with its own conflict. Nothing is published and the upload stays open.",
 				http.StatusPreconditionFailed:  "Precondition Failed. Parts are missing. Nothing is published and the upload stays open; send the missing parts, then complete it again.",
-				http.StatusUnprocessableEntity: "Unprocessable Content. The publish refused the documents. Nothing is published.",
+				http.StatusUnprocessableEntity: "Unprocessable Content. The publish refused the documents. Nothing is published and the upload stays open.",
 			},
 		},
 		{
