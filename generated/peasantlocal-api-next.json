@@ -11846,7 +11846,7 @@
             "type": "string"
           },
           "text": {
-            "description": "A text the person marked, exactly as recorded. It is redacted wherever it is in the session",
+            "description": "A text the person marked, exactly as recorded. It is redacted wherever it is in the session and its subagent sessions",
             "minLength": 1,
             "type": "string"
           },
@@ -11978,7 +11978,7 @@
             "$ref": "#/components/schemas/SchemaPrivacyReviewImage"
           },
           "kind": {
-            "description": "What was found, as an open token such as possible_credential, credential_file, keys or paths. changed_message is a message that held something the person redacted and that reads differently now: nothing of the session is published, automatic publishing included, until they answer it",
+            "description": "What was found, as an open token such as possible_credential, credential_file, keys or paths. missing says that something the person redacted is not where it was: such an item has no text and no places, and nothing of the session is published, automatic publishing included, until they looked at the session and answered redact, which keeps the redaction. leave-in is refused for it",
             "type": "string"
           },
           "otherSessions": {
@@ -12006,7 +12006,7 @@
             "type": "string"
           },
           "text": {
-            "description": "The exact text as recorded. Absent for an image and for a whole file",
+            "description": "The exact text as recorded. Absent for an image, for a whole file and for a missing redaction",
             "type": "string"
           }
         },

@@ -145,10 +145,10 @@ type PrivacyReviewItem struct {
 	// session, which is published with the session.
 	SessionID string             `json:"sessionId" minLength:"1"`
 	Group     PrivacyReviewGroup `json:"group"`
-	Kind      string             `json:"kind" description:"What was found, as an open token such as possible_credential, credential_file, keys or paths. changed_message is a message that held something the person redacted and that reads differently now: nothing of the session is published, automatic publishing included, until they answer it"`
+	Kind      string             `json:"kind" description:"What was found, as an open token such as possible_credential, credential_file, keys or paths. missing says that something the person redacted is not where it was: such an item has no text and no places, and nothing of the session is published, automatic publishing included, until they looked at the session and answered redact, which keeps the redaction. leave-in is refused for it"`
 	// Text is the exact text as recorded, a possible password included. It is
 	// served to this computer's own page only, and no other client may ask for it.
-	Text        string               `json:"text,omitempty" description:"The exact text as recorded. Absent for an image and for a whole file"`
+	Text        string               `json:"text,omitempty" description:"The exact text as recorded. Absent for an image, for a whole file and for a missing redaction"`
 	Replacement string               `json:"replacement,omitempty" description:"What readers see in its place when it is redacted"`
 	Reason      string               `json:"reason,omitempty" description:"Why the agent suggests it"`
 	Agent       string               `json:"agent,omitempty" description:"Harness name of the agent that suggested it"`
@@ -258,11 +258,12 @@ type PrivacyReviewAnswer struct {
 	// SessionID is needed for a text, a turn or a group of a subagent session.
 	SessionID    string `json:"sessionId,omitempty" description:"The subagent session the answer is about; omit for the session itself"`
 	ItemID       string `json:"itemId,omitempty" minLength:"1"`
-	Text         string `json:"text,omitempty" minLength:"1" description:"A text the person marked, exactly as recorded. It is redacted wherever it is in the session"`
+	Text         string `json:"text,omitempty" minLength:"1" description:"A text the person marked, exactly as recorded. It is redacted wherever it is in the session and its subagent sessions"`
 	TurnPosition *int   `json:"turnPosition,omitempty" nullable:"false" minimum:"0" description:"A turn to redact whole, with its tool calls"`
 	// Group is images, instructions or memory. For images it covers later ones too.
 	Group PrivacyReviewGroup `json:"group,omitempty" description:"images, instructions or memory: every item of the group"`
-	// Choice is null to take the answer back.
+	// Choice is null to withdraw an earlier leave-in, so that it is asked again.
+	// A redaction has no such answer: only leave-in for that very text ends it.
 	Choice *PrivacyReviewChoice `json:"choice" nullable:"true" required:"true"`
 	Always bool                 `json:"always,omitempty" description:"Save the text in the settings, so it is redacted in every transcript from now on. Only with choice redact, and refused for a possible password, which is never saved in the settings"`
 }
@@ -383,7 +384,7 @@ const (
 	// stored session has this id.
 	PrivacyReviewErrorNotFound PrivacyReviewErrorCode = "review_not_found"
 	// PrivacyReviewErrorLookAgain: the rules, the choices or the reviewed
-	// messages changed since the person looked, or a changed_message item has no
+	// messages changed since the person looked, or a missing item has no
 	// answer. A push refuses with SyncJobErrorLookAgain, or with
 	// SyncJobErrorUndecided for such an item.
 	PrivacyReviewErrorLookAgain PrivacyReviewErrorCode = "review_look_again"
