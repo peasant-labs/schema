@@ -147,7 +147,7 @@ type PrivacyReviewItem struct {
 	// session, which is published with the session.
 	SessionID string             `json:"sessionId" minLength:"1"`
 	Group     PrivacyReviewGroup `json:"group"`
-	Kind      string             `json:"kind" description:"What was found, as an open token such as possible_credential, credential_file, keys or paths. missing says that something the person redacted is not where it was: such an item has no text and no places, and nothing of the session is published, automatic publishing included, until they looked at the session and answered redact, which keeps the redaction. leave-in is refused for it"`
+	Kind      string             `json:"kind" description:"What was found, as an open token such as possible_credential, credential_file, keys or paths. missing says that something the person redacted is not where it was: such an item has no text and no places, and nothing of the session is published, automatic publishing included, until they looked at the session and answered. redact keeps the redaction. leave-in ends it, except where its text still stands: there it stays redacted, as an item with a text"`
 	// Text is the exact text as recorded, a possible password included. It is
 	// served to this computer's own page only, and no other client may ask for it.
 	Text        string               `json:"text,omitempty" description:"The exact text as recorded. Absent for an image, for a whole file and for a missing redaction"`
@@ -161,9 +161,9 @@ type PrivacyReviewItem struct {
 	Choice *PrivacyReviewChoice `json:"choice,omitempty" nullable:"false"`
 	Always bool                 `json:"always,omitempty" description:"The text is redacted in every transcript from now on"`
 	// OtherSessions says that a text redacted here is redacted elsewhere too: a
-	// session and its subagent sessions follow each other. Leaving a text in
-	// counts for its own session only.
-	OtherSessions int `json:"otherSessions,omitempty" minimum:"0" description:"How many other sessions of this review hold the text the person redacted here. It is redacted in them too, and cannot be left in there. Absent when there is none"`
+	// session and its subagent sessions follow each other. leave-in ends the
+	// redaction in all of them. What a rule redacts is left in for one session.
+	OtherSessions int `json:"otherSessions,omitempty" minimum:"0" description:"How many other sessions of this review hold the text the person redacted here. It is redacted in them too, and leave-in here ends it in all of them. Absent when there is none"`
 }
 
 // PrivacyReviewSession is the part of a review that is about one session.
@@ -308,7 +308,8 @@ type PrivacyReviewAnswer struct {
 	Group PrivacyReviewGroup `json:"group,omitempty" description:"images, instructions or memory: every item of the group"`
 	// Choice is null to undo an earlier leave-in, for files too, so that it is
 	// asked again.
-	// A redaction has no such answer: only leave-in for that very text ends it.
+	// A redaction has no such answer: only leave-in for that very text ends it,
+	// also when the text is not in the session any more.
 	Choice *PrivacyReviewChoice `json:"choice" nullable:"true" required:"true"`
 	Always bool                 `json:"always,omitempty" description:"Save the text in the settings, so it is redacted in every transcript from now on. Only with choice redact, and refused for a possible password, which is never saved in the settings"`
 }

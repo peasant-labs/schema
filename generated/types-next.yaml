@@ -7006,13 +7006,14 @@ components:
             credential_file, keys or paths. missing says that something the person
             redacted is not where it was: such an item has no text and no places,
             and nothing of the session is published, automatic publishing included,
-            until they looked at the session and answered redact, which keeps the
-            redaction. leave-in is refused for it'
+            until they looked at the session and answered. redact keeps the redaction.
+            leave-in ends it, except where its text still stands: there it stays redacted,
+            as an item with a text'
           type: string
         otherSessions:
           description: How many other sessions of this review hold the text the person
-            redacted here. It is redacted in them too, and cannot be left in there.
-            Absent when there is none
+            redacted here. It is redacted in them too, and leave-in here ends it in
+            all of them. Absent when there is none
           minimum: 0
           type: integer
         places:
