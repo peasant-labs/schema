@@ -2343,6 +2343,7 @@ export type PrivacyReviewGroup = z.infer<typeof zPrivacyReviewGroup>;
 export const zPrivacyReviewAnswer = z.object({
     always: z.boolean().optional(),
     choice: zPrivacyReviewChoice.nullable(),
+    done: z.boolean().optional(),
     group: zPrivacyReviewGroup.optional(),
     itemId: z.string().min(1).optional(),
     sessionId: z.string().optional(),

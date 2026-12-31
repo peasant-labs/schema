@@ -11833,6 +11833,10 @@
               }
             ]
           },
+          "done": {
+            "description": "Only with itemId of an item of the kind forgotten, and choice null: the person has gone through the review and redacted again what should stay redacted. Refused while messages came in since the review started, or another item still holds the session",
+            "type": "boolean"
+          },
           "group": {
             "$ref": "#/components/schemas/SchemaPrivacyReviewGroup",
             "description": "images, instructions or memory: every item of the group"
@@ -11971,7 +11975,7 @@
             "$ref": "#/components/schemas/SchemaPrivacyReviewImage"
           },
           "kind": {
-            "description": "What was found, as an open token such as possible_credential, credential_file, keys or paths. missing says that something the person redacted is not where it was: such an item has no text and no places, and nothing of the session is published, automatic publishing included, until they looked at the session and answered. redact keeps the redaction. leave-in ends it, except where its text still stands: there it stays redacted, as an item with a text",
+            "description": "What was found, as an open token such as possible_credential, credential_file, keys or paths. missing says that something the person redacted is not where it was: such an item has no text and no places, and nothing of the session is published, automatic publishing included, until they looked at the session and answered. redact keeps the redaction. leave-in ends it, except where its text still stands: there it stays redacted, as an item with a text. forgotten says that a prune made Peasant forget which short texts the person redacted. It has no text and no places either, takes no choice, and holds the session until an answer with done",
             "type": "string"
           },
           "otherSessions": {
@@ -11999,7 +12003,7 @@
             "type": "string"
           },
           "text": {
-            "description": "The exact text as recorded. Absent for an image, for a whole file and for a missing redaction",
+            "description": "The exact text as recorded. Absent for an image, for a whole file and for the kinds missing and forgotten",
             "type": "string"
           }
         },

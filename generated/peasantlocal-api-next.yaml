@@ -8688,6 +8688,12 @@ components:
           anyOf:
           - $ref: '#/components/schemas/SchemaPrivacyReviewChoice'
           - type: "null"
+        done:
+          description: 'Only with itemId of an item of the kind forgotten, and choice
+            null: the person has gone through the review and redacted again what should
+            stay redacted. Refused while messages came in since the review started,
+            or another item still holds the session'
+          type: boolean
         group:
           $ref: '#/components/schemas/SchemaPrivacyReviewGroup'
           description: 'images, instructions or memory: every item of the group'
@@ -8803,7 +8809,9 @@ components:
             and nothing of the session is published, automatic publishing included,
             until they looked at the session and answered. redact keeps the redaction.
             leave-in ends it, except where its text still stands: there it stays redacted,
-            as an item with a text'
+            as an item with a text. forgotten says that a prune made Peasant forget
+            which short texts the person redacted. It has no text and no places either,
+            takes no choice, and holds the session until an answer with done'
           type: string
         otherSessions:
           description: How many other sessions of this review hold the text the person
@@ -8828,7 +8836,7 @@ components:
           type: string
         text:
           description: The exact text as recorded. Absent for an image, for a whole
-            file and for a missing redaction
+            file and for the kinds missing and forgotten
           type: string
       required:
       - id

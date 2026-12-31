@@ -147,10 +147,10 @@ type PrivacyReviewItem struct {
 	// session, which is published with the session.
 	SessionID string             `json:"sessionId" minLength:"1"`
 	Group     PrivacyReviewGroup `json:"group"`
-	Kind      string             `json:"kind" description:"What was found, as an open token such as possible_credential, credential_file, keys or paths. missing says that something the person redacted is not where it was: such an item has no text and no places, and nothing of the session is published, automatic publishing included, until they looked at the session and answered. redact keeps the redaction. leave-in ends it, except where its text still stands: there it stays redacted, as an item with a text"`
+	Kind      string             `json:"kind" description:"What was found, as an open token such as possible_credential, credential_file, keys or paths. missing says that something the person redacted is not where it was: such an item has no text and no places, and nothing of the session is published, automatic publishing included, until they looked at the session and answered. redact keeps the redaction. leave-in ends it, except where its text still stands: there it stays redacted, as an item with a text. forgotten says that a prune made Peasant forget which short texts the person redacted. It has no text and no places either, takes no choice, and holds the session until an answer with done"`
 	// Text is the exact text as recorded, a possible password included. It is
 	// served to this computer's own page only, and no other client may ask for it.
-	Text        string               `json:"text,omitempty" description:"The exact text as recorded. Absent for an image, for a whole file and for a missing redaction"`
+	Text        string               `json:"text,omitempty" description:"The exact text as recorded. Absent for an image, for a whole file and for the kinds missing and forgotten"`
 	Replacement string               `json:"replacement,omitempty" description:"What readers see in its place when it is redacted"`
 	Reason      string               `json:"reason,omitempty" description:"Why the agent suggests it"`
 	Agent       string               `json:"agent,omitempty" description:"Harness name of the agent that suggested it"`
@@ -312,6 +312,7 @@ type PrivacyReviewAnswer struct {
 	// also when the text is not in the session any more.
 	Choice *PrivacyReviewChoice `json:"choice" nullable:"true" required:"true"`
 	Always bool                 `json:"always,omitempty" description:"Save the text in the settings, so it is redacted in every transcript from now on. Only with choice redact, and refused for a possible password, which is never saved in the settings"`
+	Done   bool                 `json:"done,omitempty" description:"Only with itemId of an item of the kind forgotten, and choice null: the person has gone through the review and redacted again what should stay redacted. Refused while messages came in since the review started, or another item still holds the session"`
 }
 
 // PrivacyReviewChoicesRequest is the body of setPrivacyReviewChoices.
@@ -346,6 +347,9 @@ func (r PrivacyReviewChoicesRequest) Validate() error {
 		}
 		if answer.Always && (answer.Choice == nil || *answer.Choice != PrivacyReviewChoiceRedact || answer.Text == "" && answer.ItemID == "") {
 			return fmt.Errorf(where+"answer %d is for every transcript and does not redact a text; send always only with a text or an item and choice redact", i)
+		}
+		if answer.Done && (answer.ItemID == "" || answer.Choice != nil) {
+			return fmt.Errorf(where+"answer %d is done and names no item or has a choice; send done only with the itemId of a forgotten item and choice null", i)
 		}
 	}
 	return nil

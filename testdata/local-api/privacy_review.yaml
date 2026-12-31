@@ -26,6 +26,7 @@ required_names:
   - choices-one-item-valid
   - choices-taken-back-valid
   - choices-text-always-valid
+  - choices-done-valid
   - choices-first-turn-valid
   - choices-all-images-of-a-subagent-valid
   - choices-memory-valid
@@ -36,6 +37,8 @@ required_names:
   - choices-group-without-one-answer-rejected
   - choices-always-left-in-rejected
   - choices-always-turn-rejected
+  - choices-done-with-a-choice-rejected
+  - choices-done-without-an-item-rejected
   - agent-waiting-valid
   - agent-not-waiting-valid
   - agent-done-rejected
@@ -57,7 +60,7 @@ property_sets:
   PrivacyReviewItem: [id, sessionId, group, kind, text, replacement, reason, agent, image, places, choice, always, otherSessions]
   PrivacyReviewPlace: [turnIndex, toolCallId]
   PrivacyReviewImage: [id, mediaType, bytes, tool]
-  PrivacyReviewAnswer: [sessionId, itemId, text, turnIndex, group, choice, always]
+  PrivacyReviewAnswer: [sessionId, itemId, text, turnIndex, group, choice, always, done]
   PrivacyReviewResult: [approval]
   SyncPushReview: [sessionId, approval]
   AutoPublishedSession: [sessionId, publishedAt, repository, check]
@@ -240,6 +243,14 @@ cases:
     classification: must-pass
     provenance: {source: requirement, ref: "redact in all future transcripts"}
     mutation: {description: "a marked text for every transcript"}
+  - name: choices-done-valid
+    input:
+      schema: PrivacyReviewChoicesRequest
+      payload: {"answers": [{"itemId": "i-1", "choice": null, "done": true}]}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "the person says that the review is done"}
+    mutation: {description: "an end without a choice"}
   - name: choices-first-turn-valid
     input:
       schema: PrivacyReviewChoicesRequest
@@ -320,6 +331,22 @@ cases:
     classification: must-fail
     provenance: {source: requirement, ref: "only a text can be saved in the settings"}
     mutation: {description: "always with a turn"}
+  - name: choices-done-with-a-choice-rejected
+    input:
+      schema: PrivacyReviewChoicesRequest
+      payload: {"answers": [{"itemId": "i-1", "choice": "redact", "done": true}]}
+    expected: {valid: false, rejected_by: semantics, error_contains: is done and names no item}
+    classification: must-fail
+    provenance: {source: requirement, ref: "a forgotten redaction has no text to choose about"}
+    mutation: {description: "done with a choice"}
+  - name: choices-done-without-an-item-rejected
+    input:
+      schema: PrivacyReviewChoicesRequest
+      payload: {"answers": [{"text": "Project Heron", "choice": null, "done": true}]}
+    expected: {valid: false, rejected_by: semantics, error_contains: is done and names no item}
+    classification: must-fail
+    provenance: {source: requirement, ref: "done is about the forgotten item"}
+    mutation: {description: "done with a text"}
   - name: agent-waiting-valid
     input:
       schema: PrivacyReviewAgentRequest
