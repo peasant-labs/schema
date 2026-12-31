@@ -2383,6 +2383,7 @@ export const zPrivacyReviewItem = z.object({
     id: z.string().min(1),
     image: zPrivacyReviewImage.optional(),
     kind: z.string(),
+    otherSessions: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808).optional(),
     places: z.array(zPrivacyReviewPlace),
     reason: z.string().optional(),
     replacement: z.string().optional(),

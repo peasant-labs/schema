@@ -7013,6 +7013,12 @@ components:
             of the session is published, automatic publishing included, until they
             answer it'
           type: string
+        otherSessions:
+          description: How many other sessions of this review hold the text the person
+            redacted here. It is redacted in them too, and cannot be left in there.
+            Absent when there is none
+          minimum: 0
+          type: integer
         places:
           description: Where it is, in the order of the transcript. Empty when the
             transcript does not show it

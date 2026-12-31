@@ -48,7 +48,7 @@ required_names:
 property_sets:
   PrivacyReview: [sessionId, outOfDate, startedAt, sessions, items, agentState, agent, agentPrompt]
   PrivacyReviewSession: [sessionId, title, allImages, newMessages, imagesKeptLocal]
-  PrivacyReviewItem: [id, sessionId, group, kind, text, replacement, reason, agent, image, files, places, choice, always]
+  PrivacyReviewItem: [id, sessionId, group, kind, text, replacement, reason, agent, image, files, places, choice, always, otherSessions]
   PrivacyReviewPlace: [turnPosition, toolCallId]
   PrivacyReviewImage: [id, mediaType, bytes, tool]
   PrivacyReviewAnswer: [sessionId, itemId, text, turnPosition, group, choice, always]
@@ -77,11 +77,11 @@ cases:
   - name: review-with-subagent-valid
     input:
       schema: PrivacyReview
-      payload: {"sessionId": "s-1", "outOfDate": false, "startedAt": "2026-03-01T09:00:00Z", "sessions": [{"sessionId": "s-1", "newMessages": 3, "imagesKeptLocal": 1, "allImages": "redact"}, {"sessionId": "s-2", "newMessages": 0, "imagesKeptLocal": 0}], "items": [{"id": "i-1", "sessionId": "s-2", "group": "emails", "kind": "email", "text": "sam@example.com", "replacement": "<EMAIL>", "places": [{"turnPosition": 0}]}], "agentState": "not-asked", "agentPrompt": "run the command"}
+      payload: {"sessionId": "s-1", "outOfDate": false, "startedAt": "2026-03-01T09:00:00Z", "sessions": [{"sessionId": "s-1", "newMessages": 3, "imagesKeptLocal": 1, "allImages": "redact"}, {"sessionId": "s-2", "newMessages": 0, "imagesKeptLocal": 0}], "items": [{"id": "i-1", "sessionId": "s-2", "group": "emails", "kind": "email", "text": "sam@example.com", "replacement": "<EMAIL>", "places": [{"turnPosition": 0}], "choice": "redact", "otherSessions": 1}], "agentState": "not-asked", "agentPrompt": "run the command"}
     expected: {valid: true}
     classification: must-pass
     provenance: {source: requirement, ref: "subagents are published with the session"}
-    mutation: {description: "an item of a subagent session"}
+    mutation: {description: "an item of a subagent session, redacted in the session too"}
   - name: review-first-session-is-another-rejected
     input:
       schema: PrivacyReview

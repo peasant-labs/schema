@@ -160,6 +160,10 @@ type PrivacyReviewItem struct {
 	// left out. Any other undecided item would be published.
 	Choice *PrivacyReviewChoice `json:"choice,omitempty" nullable:"false"`
 	Always bool                 `json:"always,omitempty" description:"The text is redacted in every transcript from now on"`
+	// OtherSessions says that a text redacted here is redacted elsewhere too: a
+	// session and its subagent sessions follow each other. Leaving a text in
+	// counts for its own session only.
+	OtherSessions int `json:"otherSessions,omitempty" minimum:"0" description:"How many other sessions of this review hold the text the person redacted here. It is redacted in them too, and cannot be left in there. Absent when there is none"`
 }
 
 // PrivacyReviewSession is the part of a review that is about one session.
