@@ -9,6 +9,7 @@ required_routes:
   - setPrivacyReviewChoices
   - preparePrivacyReview
   - getPrivacyReviewImage
+  - getPrivacyReviewFiles
   - setPrivacyReviewAgent
 body: OpenapiLocalErrorResponse
 routes:
@@ -45,6 +46,12 @@ routes:
   - operation_id: getPrivacyReviewImage
     method: get
     path: "/api/v1/reviews/{sessionId}/images/{imageId}"
+    errors:
+      "404": [review_not_found]
+    other_statuses: []
+  - operation_id: getPrivacyReviewFiles
+    method: get
+    path: "/api/v1/reviews/{sessionId}/files"
     errors:
       "404": [review_not_found]
     other_statuses: []

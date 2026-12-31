@@ -531,6 +531,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reviews/{sessionId}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read the instruction and memory files that the agent loaded by itself in one session of the review, so the person can see what they decide about. They are here whatever was chosen. The answer may not be cached. */
+        get: operations["getPrivacyReviewFiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reviews/{sessionId}/images/{imageId}": {
         parameters: {
             query?: never;
@@ -2070,10 +2087,13 @@ export interface components {
          */
         SchemaPrivacyReviewChoice: Schema.PrivacyReviewChoice;
         SchemaPrivacyReviewChoicesRequest: Schema.PrivacyReviewChoicesRequest;
+        SchemaPrivacyReviewFile: Schema.PrivacyReviewFile;
+        SchemaPrivacyReviewFiles: Schema.PrivacyReviewFiles;
         /**
          * Privacy Review Group
          * @description What an item of a review is, in the order of the review
          * @example images
+         * @example own_images
          * @example possible_passwords
          * @example emails
          * @example links
@@ -4088,6 +4108,38 @@ export interface operations {
             };
             /** @description The session cannot be published as it is. The JSON error code is one of: review_not_publishable. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+        };
+    };
+    getPrivacyReviewFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Session or subagent session that loaded the files */
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaPrivacyReviewFiles"];
+                };
+            };
+            /** @description No stored session has this id, or nobody started a review of it. The JSON error code is one of: review_not_found. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

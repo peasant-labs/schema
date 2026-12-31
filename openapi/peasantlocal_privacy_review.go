@@ -59,6 +59,14 @@ func addLocalPrivacyReviewOperations(r *openapi31.Reflector) error {
 			response: new(struct{}),
 		}, schema.PrivacyReviewErrorNotFound),
 		refusals(localOperationSpec{
+			method: http.MethodGet, path: "/api/v1/reviews/{sessionId}/files", id: "getPrivacyReviewFiles", tag: "reviews", // unstring-allow: go-endpoint-literal — this declaration defines the route, and the route members are generated from it
+			description: "Read the instruction and memory files that the agent loaded by itself in one session of the review, so the person can see what they decide about. They are here whatever was chosen. The answer may not be cached.",
+			requests: []interface{}{new(struct {
+				SessionID string `path:"sessionId" minLength:"1" description:"Session or subagent session that loaded the files"`
+			})},
+			response: new(schema.PrivacyReviewFiles),
+		}, schema.PrivacyReviewErrorNotFound),
+		refusals(localOperationSpec{
 			method: http.MethodPut, path: "/api/v1/reviews/{sessionId}/agent", id: "setPrivacyReviewAgent", tag: "reviews", // unstring-allow: go-endpoint-literal — this declaration defines the route, and the route members are generated from it
 			description:   "Wait for the suggestions of the person's agent, or stop waiting. Suggestions that come after the person stopped waiting are still kept. Publishing never depends on this.",
 			requests:      []interface{}{reviewed, new(schema.PrivacyReviewAgentRequest)},

@@ -321,6 +321,8 @@ func TypeCatalogEntries() []TypeCatalogEntry {
 		{"PrivacyReviewItem", new(schema.PrivacyReviewItem)},
 		{"PrivacyReviewSession", new(schema.PrivacyReviewSession)},
 		{"PrivacyReviewLoadedFiles", new(schema.PrivacyReviewLoadedFiles)},
+		{"PrivacyReviewFile", new(schema.PrivacyReviewFile)},
+		{"PrivacyReviewFiles", new(schema.PrivacyReviewFiles)},
 		{"PrivacyReview", new(schema.PrivacyReview)},
 		{"PrivacyReviewAnswer", new(schema.PrivacyReviewAnswer)},
 		{"PrivacyReviewChoicesRequest", new(schema.PrivacyReviewChoicesRequest)},

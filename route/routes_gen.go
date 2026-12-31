@@ -2110,6 +2110,20 @@ func LocalSetPrivacyReviewChoicesPath(sessionId string) (string, error) {
 	return "/api/v1/reviews/" + pathSegment(sessionId) + "/choices", nil
 }
 
+// LocalGetPrivacyReviewFiles is GET /api/v1/reviews/{sessionId}/files
+// (operationId getPrivacyReviewFiles) in the Local API document.
+var LocalGetPrivacyReviewFiles = Route{method: MethodGet, pattern: "/api/v1/reviews/{sessionId}/files", operationID: "getPrivacyReviewFiles"}
+
+// LocalGetPrivacyReviewFilesPath returns the path of LocalGetPrivacyReviewFiles.
+// Each string parameter is escaped as one path segment with url.PathEscape;
+// an empty, "." or ".." value is refused with a *PathSegmentError.
+func LocalGetPrivacyReviewFilesPath(sessionId string) (string, error) {
+	if err := checkPathSegment(LocalGetPrivacyReviewFiles, "sessionId", sessionId); err != nil {
+		return "", err
+	}
+	return "/api/v1/reviews/" + pathSegment(sessionId) + "/files", nil
+}
+
 // LocalGetPrivacyReviewImage is GET /api/v1/reviews/{sessionId}/images/{imageId}
 // (operationId getPrivacyReviewImage) in the Local API document.
 var LocalGetPrivacyReviewImage = Route{method: MethodGet, pattern: "/api/v1/reviews/{sessionId}/images/{imageId}", operationID: "getPrivacyReviewImage"}
@@ -2470,6 +2484,7 @@ var AllLocal = []Route{
 	LocalStartPrivacyReview,
 	LocalSetPrivacyReviewAgent,
 	LocalSetPrivacyReviewChoices,
+	LocalGetPrivacyReviewFiles,
 	LocalGetPrivacyReviewImage,
 	LocalPreparePrivacyReview,
 	LocalSearchMessages,

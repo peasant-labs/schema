@@ -1626,6 +1626,7 @@ export function isRedactionMark(value: unknown): value is RedactionMark {
 
 export const PrivacyReviewGroup = /*#__PURE__*/ Object.freeze({
   Images: "images",
+  OwnImages: "own_images",
   PossiblePasswords: "possible_passwords",
   Emails: "emails",
   Links: "links",
@@ -1638,7 +1639,7 @@ export const PrivacyReviewGroup = /*#__PURE__*/ Object.freeze({
   Added: "added",
 } as const);
 export type PrivacyReviewGroup = (typeof PrivacyReviewGroup)[keyof typeof PrivacyReviewGroup];
-export const AllPrivacyReviewGroups = /*#__PURE__*/ Object.freeze([PrivacyReviewGroup.Images, PrivacyReviewGroup.PossiblePasswords, PrivacyReviewGroup.Emails, PrivacyReviewGroup.Links, PrivacyReviewGroup.PersonalDetails, PrivacyReviewGroup.Other, PrivacyReviewGroup.Instructions, PrivacyReviewGroup.Memory, PrivacyReviewGroup.Suggestions, PrivacyReviewGroup.Redacted, PrivacyReviewGroup.Added]) as readonly PrivacyReviewGroup[];
+export const AllPrivacyReviewGroups = /*#__PURE__*/ Object.freeze([PrivacyReviewGroup.Images, PrivacyReviewGroup.OwnImages, PrivacyReviewGroup.PossiblePasswords, PrivacyReviewGroup.Emails, PrivacyReviewGroup.Links, PrivacyReviewGroup.PersonalDetails, PrivacyReviewGroup.Other, PrivacyReviewGroup.Instructions, PrivacyReviewGroup.Memory, PrivacyReviewGroup.Suggestions, PrivacyReviewGroup.Redacted, PrivacyReviewGroup.Added]) as readonly PrivacyReviewGroup[];
 export function isPrivacyReviewGroup(value: unknown): value is PrivacyReviewGroup {
   return zPrivacyReviewGroup.safeParse(value).success;
 }

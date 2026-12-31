@@ -51,22 +51,123 @@ required_names:
   - automatic-none-valid
   - automatic-session-twice-rejected
   - automatic-time-missing-rejected
+  - review-single-places-valid
+  - review-place-twice-rejected
+  - review-own-images-valid
+  - choices-single-places-valid
+  - choices-single-places-of-a-text-left-in-rejected
+  - choices-single-places-without-item-rejected
+  - choices-single-places-always-rejected
+  - choices-own-images-valid
+  - files-valid
+  - files-other-group-rejected
+  - files-name-with-folder-rejected
 # The exact properties of each object. Everything a reader can compute stays
 # out: counts, headings, what is still to review, and the place in words.
 property_sets:
   PrivacyReview: [sessionId, outOfDate, startedAt, sessions, items, agentState, agent, agentPrompt]
-  PrivacyReviewSession: [sessionId, title, allImages, newMessages, imagesKeptLocal, instructions, memory]
+  PrivacyReviewSession: [sessionId, title, allImages, ownImages, newMessages, imagesKeptLocal, instructions, memory]
   PrivacyReviewLoadedFiles: [names, count, choice, setting]
   PrivacyReviewItem: [id, sessionId, group, kind, text, replacement, reason, agent, image, places, choice, always, otherSessions]
-  PrivacyReviewPlace: [turnIndex, toolCallId]
+  PrivacyReviewPlace: [id, turnIndex, toolCallId, text, before, after, byRule, redacted]
+  PrivacyReviewFile: [group, name, text]
+  PrivacyReviewFiles: [files]
   PrivacyReviewImage: [id, mediaType, bytes, tool]
-  PrivacyReviewAnswer: [sessionId, itemId, text, turnIndex, group, choice, always, done]
+  PrivacyReviewAnswer: [sessionId, itemId, text, turnIndex, group, choice, leaveInPlaces, always, done]
   PrivacyReviewResult: [approval]
   SyncPushReview: [sessionId, approval]
   AutoPublishedSession: [sessionId, publishedAt, repository, check]
   AutoPublishedSessionsResponse: [sessions]
   AutoPublishedCheck: [possiblePasswords, images]
 cases:
+  - name: review-single-places-valid
+    input:
+      schema: PrivacyReview
+      payload: {"sessionId": "s-1", "outOfDate": false, "startedAt": "2026-03-01T09:00:00Z", "sessions": [{"sessionId": "s-1", "newMessages": 0, "imagesKeptLocal": 0}], "items": [{"id": "i-1", "sessionId": "s-1", "group": "possible_passwords", "kind": "keys", "text": "clover", "choice": "redact", "places": [{"id": "p-1", "turnIndex": 0, "before": "password: ", "byRule": true, "redacted": true}, {"id": "p-2", "turnIndex": 0, "text": "CLOVER", "after": " is my dog"}]}], "agentState": "not-asked", "agentPrompt": "run the command"}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "a place of a redacted text can stay"}
+    mutation: {description: "two places in one message, one of them left in"}
+  - name: review-place-twice-rejected
+    input:
+      schema: PrivacyReview
+      payload: {"sessionId": "s-1", "outOfDate": false, "startedAt": "2026-03-01T09:00:00Z", "sessions": [{"sessionId": "s-1", "newMessages": 0, "imagesKeptLocal": 0}], "items": [{"id": "i-1", "sessionId": "s-1", "group": "possible_passwords", "kind": "keys", "text": "clover", "choice": "redact", "places": [{"id": "p-1", "turnIndex": 0, "before": "password: ", "byRule": true, "redacted": true}, {"id": "p-1", "turnIndex": 0, "text": "CLOVER", "after": " is my dog"}]}], "agentState": "not-asked", "agentPrompt": "run the command"}
+    expected: {valid: false, rejected_by: semantics, error_contains: share an id}
+    classification: must-fail
+    provenance: {source: requirement, ref: "an answer names one place"}
+    mutation: {description: "two places with one id"}
+  - name: review-own-images-valid
+    input:
+      schema: PrivacyReview
+      payload: {"sessionId": "s-1", "outOfDate": false, "startedAt": "2026-03-01T09:00:00Z", "sessions": [{"sessionId": "s-1", "newMessages": 0, "imagesKeptLocal": 0, "ownImages": "redact"}], "items": [{"id": "i-1", "sessionId": "s-1", "group": "own_images", "kind": "attached", "image": {"id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "mediaType": "image/png", "bytes": 90}, "places": [{"turnIndex": 0}], "choice": "leave-in"}], "agentState": "not-asked", "agentPrompt": "run the command"}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "an image the person attached is included one by one"}
+    mutation: {description: "one own image included and the others left out"}
+  - name: choices-single-places-valid
+    input:
+      schema: PrivacyReviewChoicesRequest
+      payload: {"answers": [{"itemId": "i-1", "choice": "redact", "leaveInPlaces": ["p-2"]}]}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "a text is redacted apart from single places"}
+    mutation: {description: "one place left in"}
+  - name: choices-single-places-of-a-text-left-in-rejected
+    input:
+      schema: PrivacyReviewChoicesRequest
+      payload: {"answers": [{"itemId": "i-1", "choice": "leave-in", "leaveInPlaces": ["p-2"]}]}
+    expected: {valid: false, rejected_by: semantics, error_contains: leaves single places in}
+    classification: must-fail
+    provenance: {source: requirement, ref: "single places belong to a redaction"}
+    mutation: {description: "places with leave-in"}
+  - name: choices-single-places-without-item-rejected
+    input:
+      schema: PrivacyReviewChoicesRequest
+      payload: {"answers": [{"text": "clover", "choice": "redact", "leaveInPlaces": ["p-2"]}]}
+    expected: {valid: false, rejected_by: semantics, error_contains: leaves single places in}
+    classification: must-fail
+    provenance: {source: requirement, ref: "a place belongs to an item"}
+    mutation: {description: "places of a marked text"}
+  - name: choices-single-places-always-rejected
+    input:
+      schema: PrivacyReviewChoicesRequest
+      payload: {"answers": [{"itemId": "i-1", "choice": "redact", "always": true, "leaveInPlaces": ["p-2"]}]}
+    expected: {valid: false, rejected_by: semantics, error_contains: leaves single places in}
+    classification: must-fail
+    provenance: {source: requirement, ref: "the settings know no single places"}
+    mutation: {description: "places with always"}
+  - name: choices-own-images-valid
+    input:
+      schema: PrivacyReviewChoicesRequest
+      payload: {"answers": [{"group": "own_images", "choice": "leave-in"}]}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "one answer for every image the person attached"}
+    mutation: {description: "own images included"}
+  - name: files-valid
+    input:
+      schema: PrivacyReviewFiles
+      payload: {"files": [{"group": "instructions", "name": "AGENTS.md", "text": "be brief"}, {"group": "memory", "text": "likes tea"}]}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "the person sees what they decide about"}
+    mutation: {description: "a named file and one without a name"}
+  - name: files-other-group-rejected
+    input:
+      schema: PrivacyReviewFiles
+      payload: {"files": [{"group": "images", "text": "be brief"}]}
+    expected: {valid: false, rejected_by: semantics, error_contains: has the group}
+    classification: must-fail
+    provenance: {source: requirement, ref: "only two kinds of files are loaded"}
+    mutation: {description: "a file of the group images"}
+  - name: files-name-with-folder-rejected
+    input:
+      schema: PrivacyReviewFiles
+      payload: {"files": [{"group": "memory", "name": "notes/a.md", "text": "be brief"}]}
+    expected: {valid: false, rejected_by: semantics, error_contains: holds a folder}
+    classification: must-fail
+    provenance: {source: requirement, ref: "a folder can say something private"}
+    mutation: {description: "a name with a folder"}
   - name: review-nothing-found-valid
     input:
       schema: PrivacyReview

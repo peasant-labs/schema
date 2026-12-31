@@ -10258,11 +10258,18 @@
           },
           "group": {
             "$ref": "#/components/schemas/PrivacyReviewGroup",
-            "description": "images, instructions or memory: every item of the group"
+            "description": "images, own_images, instructions or memory: every item of the group"
           },
           "itemId": {
             "minLength": 1,
             "type": "string"
+          },
+          "leaveInPlaces": {
+            "description": "PrivacyReviewPlace.id of the places where the text stays although it is redacted everywhere else, also where it comes later. Only with itemId and choice redact, and not with always",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "sessionId": {
             "description": "The subagent session the answer is about; omit for the session itself",
@@ -10331,10 +10338,46 @@
         "title": "Privacy Review Error Code",
         "type": "string"
       },
+      "PrivacyReviewFile": {
+        "properties": {
+          "group": {
+            "$ref": "#/components/schemas/PrivacyReviewGroup",
+            "description": "instructions or memory"
+          },
+          "name": {
+            "description": "File name without folders. Absent when PrivacyReviewLoadedFiles.names leaves it out",
+            "type": "string"
+          },
+          "text": {
+            "description": "What the agent loaded, as recorded",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group",
+          "text"
+        ],
+        "type": "object"
+      },
+      "PrivacyReviewFiles": {
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/PrivacyReviewFile"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "files"
+        ],
+        "type": "object"
+      },
       "PrivacyReviewGroup": {
         "description": "What an item of a review is, in the order of the review",
         "enum": [
           "images",
+          "own_images",
           "possible_passwords",
           "emails",
           "links",
@@ -10348,6 +10391,7 @@
         ],
         "examples": [
           "images",
+          "own_images",
           "possible_passwords",
           "emails",
           "links",
@@ -10485,6 +10529,30 @@
       },
       "PrivacyReviewPlace": {
         "properties": {
+          "after": {
+            "description": "The words after it in the same text, cut to a short length",
+            "type": "string"
+          },
+          "before": {
+            "description": "The words before it in the same text, cut to a short length",
+            "type": "string"
+          },
+          "byRule": {
+            "description": "A redaction rule finds it there, for example because of the name before it. Such a place is redacted before the person decides",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "Names the place in PrivacyReviewAnswer.leaveInPlaces. It is stable while the review stays. Absent for an image and for a whole message, of which no single place can be left in",
+            "type": "string"
+          },
+          "redacted": {
+            "description": "Readers do not see it there with the choices so far. A place that the person left in and that Peasant cannot find again with certainty is redacted",
+            "type": "boolean"
+          },
+          "text": {
+            "description": "What stands there, as recorded. Absent when it reads like the text of the item",
+            "type": "string"
+          },
           "toolCallId": {
             "description": "The tool call of the turn that holds the item",
             "type": "string"
@@ -10518,7 +10586,7 @@
             "$ref": "#/components/schemas/PrivacyReviewChoice"
           },
           "imagesKeptLocal": {
-            "description": "Images the person attached. They are never published",
+            "description": "Images the person attached that stay on this computer with the choices so far",
             "minimum": 0,
             "type": "integer"
           },
@@ -10532,6 +10600,9 @@
             "description": "Messages recorded after the reviewed copy. They are not published with it",
             "minimum": 0,
             "type": "integer"
+          },
+          "ownImages": {
+            "$ref": "#/components/schemas/PrivacyReviewChoice"
           },
           "sessionId": {
             "minLength": 1,

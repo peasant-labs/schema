@@ -916,6 +916,10 @@ export const LocalRoute = Object.freeze({
    */
   SetPrivacyReviewChoices: routeMember(HttpMethod.Put, "/api/v1/reviews/{sessionId}/choices", "setPrivacyReviewChoices"),
   /**
+   * `GET /api/v1/reviews/{sessionId}/files` (operationId `getPrivacyReviewFiles`).
+   */
+  GetPrivacyReviewFiles: routeMember(HttpMethod.Get, "/api/v1/reviews/{sessionId}/files", "getPrivacyReviewFiles"),
+  /**
    * `GET /api/v1/reviews/{sessionId}/images/{imageId}` (operationId `getPrivacyReviewImage`).
    */
   GetPrivacyReviewImage: routeMember(HttpMethod.Get, "/api/v1/reviews/{sessionId}/images/{imageId}", "getPrivacyReviewImage"),
@@ -1092,6 +1096,7 @@ export const ALL_LOCAL_ROUTES = Object.freeze([
   LocalRoute.StartPrivacyReview,
   LocalRoute.SetPrivacyReviewAgent,
   LocalRoute.SetPrivacyReviewChoices,
+  LocalRoute.GetPrivacyReviewFiles,
   LocalRoute.GetPrivacyReviewImage,
   LocalRoute.PreparePrivacyReview,
   LocalRoute.SearchMessages,

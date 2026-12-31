@@ -806,6 +806,7 @@ enums:
     all_name: AllPrivacyReviewGroups
     members:
       - {name: Images, value: "images"}
+      - {name: OwnImages, value: "own_images"}
       - {name: PossiblePasswords, value: "possible_passwords"}
       - {name: Emails, value: "emails"}
       - {name: Links, value: "links"}
@@ -816,7 +817,7 @@ enums:
       - {name: Suggestions, value: "suggestions"}
       - {name: Redacted, value: "redacted"}
       - {name: Added, value: "added"}
-    all_values: ["images", "possible_passwords", "emails", "links", "personal_details", "other", "instructions", "memory", "suggestions", "redacted", "added"]
+    all_values: ["images", "own_images", "possible_passwords", "emails", "links", "personal_details", "other", "instructions", "memory", "suggestions", "redacted", "added"]
   - name: PrivacyReviewChoice
     all_name: AllPrivacyReviewChoices
     members:

@@ -2326,6 +2326,7 @@ export type PrivacyReviewErrorCode = z.infer<typeof zPrivacyReviewErrorCode>;
  */
 export const zPrivacyReviewGroup = closedSet<ClosedSets.PrivacyReviewGroup>()(z.enum([
     'images',
+    'own_images',
     'possible_passwords',
     'emails',
     'links',
@@ -2346,6 +2347,7 @@ export const zPrivacyReviewAnswer = z.object({
     done: z.boolean().optional(),
     group: zPrivacyReviewGroup.optional(),
     itemId: z.string().min(1).optional(),
+    leaveInPlaces: z.array(z.string()).optional(),
     sessionId: z.string().optional(),
     text: z.string().min(1).optional(),
     turnIndex: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808).optional()
@@ -2358,6 +2360,20 @@ export const zPrivacyReviewChoicesRequest = z.object({
 });
 
 export type PrivacyReviewChoicesRequest = z.infer<typeof zPrivacyReviewChoicesRequest>;
+
+export const zPrivacyReviewFile = z.object({
+    group: zPrivacyReviewGroup,
+    name: z.string().optional(),
+    text: z.string()
+});
+
+export type PrivacyReviewFile = z.infer<typeof zPrivacyReviewFile>;
+
+export const zPrivacyReviewFiles = z.object({
+    files: z.array(zPrivacyReviewFile)
+});
+
+export type PrivacyReviewFiles = z.infer<typeof zPrivacyReviewFiles>;
 
 export const zPrivacyReviewImage = z.object({
     bytes: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808),
@@ -2378,6 +2394,12 @@ export const zPrivacyReviewLoadedFiles = z.object({
 export type PrivacyReviewLoadedFiles = z.infer<typeof zPrivacyReviewLoadedFiles>;
 
 export const zPrivacyReviewPlace = z.object({
+    after: z.string().optional(),
+    before: z.string().optional(),
+    byRule: z.boolean().optional(),
+    id: z.string().optional(),
+    redacted: z.boolean().optional(),
+    text: z.string().optional(),
     toolCallId: z.string().optional(),
     turnIndex: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808)
 });
@@ -2414,6 +2436,7 @@ export const zPrivacyReviewSession = z.object({
     instructions: zPrivacyReviewLoadedFiles.optional(),
     memory: zPrivacyReviewLoadedFiles.optional(),
     newMessages: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808),
+    ownImages: zPrivacyReviewChoice.optional(),
     sessionId: z.string().min(1),
     title: z.string().optional()
 });
