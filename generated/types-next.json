@@ -8283,6 +8283,15 @@
             "description": "An executable Peasant upload hook can publish this session on a commit or push. A rule-required hook publishes only while an active rule covers the repository and event; removing or pausing its last binding makes the retained hook dormant. Separately installed terminal hooks keep their independent consent. False when the saved ingestion and push selection leaves the session out or the rules cannot be read. When the saved selection itself cannot be determined, the enclosing operation reports a failure with an actionable cause rather than reporting a fabricated false.",
             "type": "boolean"
           },
+          "autoPublishSince": {
+            "description": "When automatic publishing started for the session's repository. Present only when an active hook leaves this session out because it began earlier; with several rules or hooks, the earliest start that still leaves it out. Absent when autoPublish or outsideSelection is true, when no active hook runs, when the rule is paused, when the rules cannot be read, and when the session's start or folder is not known.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "folderUnknown": {
+            "description": "Present and true only when Peasant does not know the folder the session was recorded in, so automatic publishing never sends it. The person can still publish it.",
+            "type": "boolean"
+          },
           "lastAttempt": {
             "$ref": "#/components/schemas/LocalPublicationAttemptFailure"
           },

@@ -6451,6 +6451,8 @@ export type LocalPublicationAudienceMember = z.infer<typeof zLocalPublicationAud
 export const zLocalPublication = z.object({
     audience: z.array(zLocalPublicationAudienceMember).optional(),
     autoPublish: z.boolean(),
+    autoPublishSince: z.iso.datetime({ offset: true }).optional(),
+    folderUnknown: z.boolean().optional(),
     lastAttempt: zLocalPublicationAttemptFailure.optional(),
     outsideSelection: z.boolean(),
     public: z.boolean().optional(),
