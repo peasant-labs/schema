@@ -42,6 +42,8 @@ const previewNodeIDBytes = Number(requiredMatch(previewSource, /^const MaxLocalK
 const directoryRefLimit = Number(requiredMatch(localAPISource, /^const MaxTranscriptDirectoryRefs = (\d+)$/m, "MaxTranscriptDirectoryRefs", "local_api.go"));
 const localKickstartDroppedLabelsMax = Number(requiredMatch(kickstartSource, /^const LocalKickstartDroppedLabelsMax = (\d+)$/m, "LocalKickstartDroppedLabelsMax", "local_kickstart_api.go"));
 const metadataSource = await readFile(join(moduleRoot, "metadata.go"), "utf8");
+const contentPartsSource = await readFile(join(moduleRoot, "content_parts.go"), "utf8");
+const publishedImageMaxBytes = Number(requiredMatch(contentPartsSource, /^const PublishedImageMaxBytes = (\d+)$/m, "PublishedImageMaxBytes", "content_parts.go"));
 const usageMetadataSource = await readFile(join(moduleRoot, "usage_metadata.go"), "utf8");
 const maxNativeMetadataStringBytes = Number(requiredMatch(usageMetadataSource, /^const maxNativeMetadataStringBytes = (\d+)$/m, "maxNativeMetadataStringBytes", "usage_metadata.go"));
 const versions = {
@@ -78,7 +80,7 @@ await writeFile(join(generatedRoot, "redaction-categories.gen.ts"), renderRedact
 await refineRootZodContract();
 await writeFile(join(generatedRoot, "versions.gen.ts"), renderVersions(versions));
 await writeFile(join(generatedRoot, "kickstart-limits.gen.ts"), `${header()}export const LocalKickstartDroppedLabelsMax = ${localKickstartDroppedLabelsMax} as const;\nexport const MaxLocalKickstartPreviewNodeIDBytes = ${previewNodeIDBytes} as const;\nexport const MaxTranscriptDirectoryRefs = ${directoryRefLimit} as const;\n`);
-await writeFile(join(generatedRoot, "metadata-limits.gen.ts"), `${header()}export const maxNativeMetadataStringBytes = ${maxNativeMetadataStringBytes} as const;\n`);
+await writeFile(join(generatedRoot, "metadata-limits.gen.ts"), `${header()}export const maxNativeMetadataStringBytes = ${maxNativeMetadataStringBytes} as const;\nexport const maxPublishedImageBytes = ${publishedImageMaxBytes} as const;\n`);
 await writeFile(join(generatedRoot, "enums.gen.ts"), renderEnums(spec, enumCatalog));
 await writeFile(join(generatedRoot, "native-metadata-harness.gen.ts"), renderNativeMetadataHarness(usageMetadataSource, typesSource, enumCatalog));
 await writeFile(join(generatedRoot, "collective-compatibility.gen.ts"), renderCollectiveCompatibility(await readFile(join(moduleRoot, "collective_compatibility.go"), "utf8"), enumCatalog));
@@ -323,6 +325,7 @@ function visitTurns(turns: readonly TurnDetail[] | null | undefined, found: Set<
     if ((turn.observedModel ?? "") !== "") found.add(${name}.ObservedModelV1);
     if ((turn.thinkingLevel ?? "") !== "" || (turn.thinkingLevelRaw ?? "") !== "") found.add(${name}.ThinkingLevelV1);
     if ((turn.contentParts?.length ?? 0) > 0) found.add(${name}.ContentPartsV1);
+    if (turn.contentParts?.some(part => (part.image?.data ?? "") !== "")) found.add(${name}.PublishedImagesV1);
     if (turn.toolCalls?.some((tool) => tool.namespace !== undefined)) found.add(${name}.ToolNamespaceV1);
     if (turn.usage != null || turn.toolCalls?.some((tool) => tool.usage != null)) found.add(${name}.DetailedUsageV1);
     if (turn.provenance != null || turn.toolCalls?.some((tool) => tool.callProvenance != null || tool.resultProvenance != null)) found.add(${name}.SessionGraphProvenanceV1);

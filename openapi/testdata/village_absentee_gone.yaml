@@ -81,6 +81,18 @@ declared:
         excludes:
           - "retracted"
           - "Only the last audience"
+    - name: image-read-declares-lost-content
+      classification: must-pass
+      provenance: {source: requirement, ref: "A transcript whose stored content was recorded as lost answers 410 on the image read"}
+      mutation: {description: "Drop 410 from getTranscriptImage or change its copy"}
+      input: {operationId: getTranscriptImage, path: "/api/v1/transcripts/{id}/images/{ref}"}
+      expected:
+        contains:
+          - "stored content has been lost and cannot be loaded"
+          - "an operator recorded the loss"
+        excludes:
+          - "retracted"
+          - "Only the last audience"
     - name: locator-read-declares-lost-content
       classification: must-pass
       provenance: {source: requirement, ref: "A transcript whose stored content was recorded as lost answers 410 on the locator after access"}

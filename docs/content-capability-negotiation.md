@@ -267,10 +267,13 @@ no text. An image part is one of two shapes:
   precedence over `too_large`: a source media type outside the recorded set is
   unsupported even when it also exceeds the size limit, and `too_large`
   therefore always carries a recorded png or jpeg media type.
-- **published:** exactly `{type: "image", omittedReason: "not_published"}`.
-  `ref`, `mediaType`, `byteSize`, `width`, and `height` are forbidden. The
-  ordered text parts survive publication unchanged; the reader says how many
-  images were omitted and issues no attachment request.
+- **published, left out:** exactly
+  `{type: "image", omittedReason: "not_published"}`. `ref`, `mediaType`,
+  `byteSize`, `width`, `height`, and `data` are forbidden. The ordered text parts
+  survive publication unchanged; the reader says how many images were omitted
+  and issues no attachment request. This is the shape of every image the
+  publisher did not choose.
+- **published, with its file:** see `published_images_v1`.
 
 A server advertising `content_parts_v1` guarantees that it:
 
@@ -287,9 +290,52 @@ proof passes, including a field-loss mutation. Missing advertisement requires
 refusal before upload, never stripping or downgrading parts. A standalone local
 export is a bare `SessionDetailPayload` and keeps local image evidence; it needs
 no receiver. `TranscriptContent`, `ValidateTranscriptContent`, and
-`DecodeTranscriptContentRaw` are publication-only: they accept only the
-published `{type: "image", omittedReason: "not_published"}` image shape and
-reject every local field. Requirements accumulate with every other token.
+`DecodeTranscriptContentRaw` are publication-only: they accept only the two published image shapes and reject a
+local one. Requirements accumulate with every other token.
+
+### `published_images_v1`
+
+A publication requires `published_images_v1` when any main or earlier-history
+turn carries an image part with `data`. A publisher sends one only for an image
+the person chose to publish; without a choice the image stays `not_published`,
+and the publication does not require the token.
+
+The part is `{ref, mediaType, byteSize, width?, height?, data}` without an
+`omittedReason`:
+
+- `data` is the image file as padded standard base64;
+- `ref` is the sha256 of that file, `byteSize` its exact size, at most
+  16,777,216 bytes, and `mediaType` is `image/png` or `image/jpeg`;
+- `width` and `height` are the pixel dimensions, before any rotation the file
+  asks for.
+
+**The file holds no descriptive data**: no place, camera, author, comment, colour
+profile text or preview, and nothing behind the end of the picture. Only what
+draws the picture is left, with its rotation. `NewPublishedImagePart` builds the
+part and removes that data; `ValidatePublishedImages` refuses a file that still
+has it. The publisher runs both on the copy it sends. The stored original on the
+computer does not change, so its `ref` can differ from the published one.
+
+Every image counts toward the size of the transcript document, a third larger
+than its file.
+
+A server advertising `published_images_v1` guarantees that it:
+
+1. runs `ValidatePublishedImages` before persistence, with no side effects for a
+   refused file;
+2. keeps the file byte for byte in storage and in pull;
+3. serves the paged reads with the `ref` and without `data` (`ServedImagePart`),
+   and the whole-document read as `not_published` unless the reader asks for the
+   files with `images=data`;
+4. serves the file with `getTranscriptImage` to those who may read the
+   transcript, and to nobody else; and
+5. deletes the file with the transcript.
+
+A reader that predates this token opens such a transcript and shows that an
+image is not there. A receiver that does not advertise the token refuses the
+file, so a publisher sends those images as `not_published` and tells the person.
+This is the explicit, user-visible downgrade the design policy below allows: an
+image the person sees named as not sent is not silently lost.
 
 ### Native metadata byte budgets
 

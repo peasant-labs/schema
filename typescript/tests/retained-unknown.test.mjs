@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import test from "node:test";
 import {parse} from "yaml";
-import {AllHarnesses, AllContentCapabilities, parseSessionDetailPayloadText, parseSessionDetailPayloadValue, parseTranscriptContentText, requiredContentCapabilities, missingContentCapabilities, zSessionDetailPayload} from "../dist/index.js";
+import {AllHarnesses, AllContentCapabilities, KnownContentCapability, parseSessionDetailPayloadText, parseSessionDetailPayloadValue, parseTranscriptContentText, requiredContentCapabilities, missingContentCapabilities, zSessionDetailPayload} from "../dist/index.js";
 
 const fixture = parse(await readFile(new URL("../../testdata/retained_unknown.yaml", import.meta.url), "utf8"), {merge: true});
 assert.deepEqual(new Set(fixture.cases.map(row => row.name)), new Set(fixture.required_names));
@@ -79,16 +79,19 @@ function injectAlias(value, recipe, path = recipe.path ?? []) {
   return clone;
 }
 
+// A local detail never carries the file of an image.
+const localCapabilities = AllContentCapabilities.filter(capability => capability !== KnownContentCapability.PublishedImagesV1);
+
 test("canonical wire aliases refuse before evidence decoding", async t => {
   const detail = input({detail_patch: boundaries.base_patch});
-  assert.deepEqual(requiredContentCapabilities(parseSessionDetailPayloadValue(detail)), AllContentCapabilities);
+  assert.deepEqual(requiredContentCapabilities(parseSessionDetailPayloadValue(detail)), localCapabilities);
   for (const row of boundaries.aliases.cases) await t.test(row.name, () => {
     const envelope = {contractVersion: "1.0.0", kind: "session_detail", sessionDetail: detail};
     const mutated = injectAlias(row.input.envelope ? envelope : detail, row.input);
     if (!row.input.envelope) {
       if (row.expected) {
-        assert.deepEqual(requiredContentCapabilities(parseSessionDetailPayloadText(JSON.stringify(mutated))), AllContentCapabilities);
-        assert.deepEqual(requiredContentCapabilities(parseSessionDetailPayloadValue(mutated)), AllContentCapabilities);
+        assert.deepEqual(requiredContentCapabilities(parseSessionDetailPayloadText(JSON.stringify(mutated))), localCapabilities);
+        assert.deepEqual(requiredContentCapabilities(parseSessionDetailPayloadValue(mutated)), localCapabilities);
       } else {
         assert.throws(() => parseSessionDetailPayloadText(JSON.stringify(mutated)), /alias/);
         assert.throws(() => parseSessionDetailPayloadValue(mutated), /alias/);

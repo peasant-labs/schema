@@ -26,7 +26,12 @@ func TestRequiredContentCapabilitiesSessionGraph(t *testing.T) {
 			if err := json.Unmarshal([]byte(c.Input.DetailJSON), &p); err != nil {
 				t.Fatalf("decode durable detail: %v", err)
 			}
-			if err := schema.ValidateSessionDetailPayload(p); err != nil {
+			validate := schema.ValidateSessionDetailPayload
+			if slices.Contains(c.Expected.Capabilities, schema.ContentCapabilityPublishedImagesV1) {
+				// Only a published detail carries the file of an image.
+				validate = schema.ValidatePublishedSessionDetailPayload
+			}
+			if err := validate(p); err != nil {
 				t.Fatalf("validate durable detail: %v", err)
 			}
 			before, err := json.Marshal(p)
@@ -121,7 +126,7 @@ func contentCapabilityParts(kind string) []schema.TurnContentPart {
 }
 
 func TestContentCapabilityInventoryIsCanonical(t *testing.T) {
-	want := []schema.ContentCapability{schema.ContentCapabilityContentPartsV1, schema.ContentCapabilityDetailedUsageV1, schema.ContentCapabilityNativeMetadataV1, schema.ContentCapabilityObservedModelV1, schema.ContentCapabilityRetainedUnknownV1, schema.ContentCapabilitySessionGraphProvenanceV1, schema.ContentCapabilityThinkingLevelV1, schema.ContentCapabilityToolNamespaceV1}
+	want := []schema.ContentCapability{schema.ContentCapabilityContentPartsV1, schema.ContentCapabilityDetailedUsageV1, schema.ContentCapabilityNativeMetadataV1, schema.ContentCapabilityObservedModelV1, schema.ContentCapabilityPublishedImagesV1, schema.ContentCapabilityRetainedUnknownV1, schema.ContentCapabilitySessionGraphProvenanceV1, schema.ContentCapabilityThinkingLevelV1, schema.ContentCapabilityToolNamespaceV1}
 	if !slices.Equal(schema.AllContentCapabilities, want) {
 		t.Fatalf("AllContentCapabilities=%v, want exact canonical inventory %v", schema.AllContentCapabilities, want)
 	}

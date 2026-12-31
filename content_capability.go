@@ -37,10 +37,14 @@ const (
 	// rewrite, serving, and publication, including the published
 	// not_published image shape.
 	ContentCapabilityContentPartsV1 ContentCapability = "content_parts_v1"
+	// ContentCapabilityPublishedImagesV1 guarantees that the file of a published
+	// image is checked before anything is stored, kept byte for byte, served only
+	// to those who may read the transcript, and deleted with it.
+	ContentCapabilityPublishedImagesV1 ContentCapability = "published_images_v1"
 )
 
 // AllContentCapabilities is the canonical closed capability inventory.
-var AllContentCapabilities = []ContentCapability{ContentCapabilityContentPartsV1, ContentCapabilityDetailedUsageV1, ContentCapabilityNativeMetadataV1, ContentCapabilityObservedModelV1, ContentCapabilityRetainedUnknownV1, ContentCapabilitySessionGraphProvenanceV1, ContentCapabilityThinkingLevelV1, ContentCapabilityToolNamespaceV1}
+var AllContentCapabilities = []ContentCapability{ContentCapabilityContentPartsV1, ContentCapabilityDetailedUsageV1, ContentCapabilityNativeMetadataV1, ContentCapabilityObservedModelV1, ContentCapabilityPublishedImagesV1, ContentCapabilityRetainedUnknownV1, ContentCapabilitySessionGraphProvenanceV1, ContentCapabilityThinkingLevelV1, ContentCapabilityToolNamespaceV1}
 
 // IsValid reports whether c belongs to the closed capability inventory.
 func (c ContentCapability) IsValid() bool { return slices.Contains(AllContentCapabilities, c) }
@@ -59,7 +63,7 @@ func (ContentCapability) JSONSchema() (jsonschema.Schema, error) {
 	var s jsonschema.Schema
 	s.AddType(jsonschema.String)
 	s.WithTitle("Content Capability")
-	s.WithDescription("Opaque, forward-open revision token in the deployment-specific content-capability set. Clients use exact set membership, never parse _v1 as Semantic Versioning or infer ranges, ignore unknown tokens, and tolerate duplicate or unordered input. Servers emit only their pinned known inventory, reject duplicates, and serialize lexicographically; token meanings are immutable. observed_model_v1 is required iff any root or nested assistant turn has observedModel, not for session model alone, and guarantees assistant-only value validation before persistence with no invalid DB/blob side effects plus byte-exact accepted observedModel strings through storage, typed migration, rewrite, serving, and pull; JSON whitespace and key order are excluded. thinking_level_v1 is required iff the session detail carries thinkingLevel, thinkingLevelRaw, or a non-empty thinkingLevelHistory, or any main or earlier-history turn carries thinkingLevel or thinkingLevelRaw, and guarantees canonical, raw-bound, and assistant-only validation before persistence with no invalid side effects plus byte-exact preservation of the values, their history order, and their absence through storage, typed migration, rewrite, serving, and pull. content_parts_v1 is required iff any main or earlier-history turn carries a non-empty contentParts list, text-only or image-bearing, and guarantees ordered preservation of every part through storage, typed migration, rewrite, serving, and publication, including the published not_published image shape.")
+	s.WithDescription("Opaque, forward-open revision token in the deployment-specific content-capability set. Clients use exact set membership, never parse _v1 as Semantic Versioning or infer ranges, ignore unknown tokens, and tolerate duplicate or unordered input. Servers emit only their pinned known inventory, reject duplicates, and serialize lexicographically; token meanings are immutable. observed_model_v1 is required iff any root or nested assistant turn has observedModel, not for session model alone, and guarantees assistant-only value validation before persistence with no invalid DB/blob side effects plus byte-exact accepted observedModel strings through storage, typed migration, rewrite, serving, and pull; JSON whitespace and key order are excluded. thinking_level_v1 is required iff the session detail carries thinkingLevel, thinkingLevelRaw, or a non-empty thinkingLevelHistory, or any main or earlier-history turn carries thinkingLevel or thinkingLevelRaw, and guarantees canonical, raw-bound, and assistant-only validation before persistence with no invalid side effects plus byte-exact preservation of the values, their history order, and their absence through storage, typed migration, rewrite, serving, and pull. content_parts_v1 is required iff any main or earlier-history turn carries a non-empty contentParts list, text-only or image-bearing, and guarantees ordered preservation of every part through storage, typed migration, rewrite, serving, and publication, including the published not_published image shape. published_images_v1 is required iff any main or earlier-history turn carries an image part with data, and guarantees that the file is checked against its ref, media type and size and refused when it still holds descriptive data, before persistence with no invalid side effects, that it is kept byte for byte in storage and pull, that reads carry its ref without data and getTranscriptImage serves it to those who may read the transcript and to nobody else, and that it is deleted with the transcript.")
 	return s, nil
 }
 
@@ -116,6 +120,7 @@ func MissingContentCapabilities(advertised, required []ContentCapability) []Cont
 // thinkingLevelRaw on any main or earlier-history turn, requires
 // thinking_level_v1. A non-empty ContentParts list on any main or
 // earlier-history turn, text-only or image-bearing, requires content_parts_v1.
+// An image part that carries its file requires published_images_v1 too.
 func RequiredContentCapabilities(payload SessionDetailPayload) []ContentCapability {
 	required := make([]ContentCapability, 0, len(AllContentCapabilities))
 	if len(payload.RetainedUnknown) > 0 || payload.Diagnostics != nil {
@@ -135,6 +140,9 @@ func RequiredContentCapabilities(payload SessionDetailPayload) []ContentCapabili
 			}
 			if len(turn.ContentParts) > 0 {
 				required = append(required, ContentCapabilityContentPartsV1)
+			}
+			if slices.ContainsFunc(turn.ContentParts, func(part TurnContentPart) bool { return part.Image != nil && part.Image.Data != "" }) {
+				required = append(required, ContentCapabilityPublishedImagesV1)
 			}
 			if turn.Usage != nil {
 				required = append(required, ContentCapabilityDetailedUsageV1)

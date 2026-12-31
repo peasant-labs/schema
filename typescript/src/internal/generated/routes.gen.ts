@@ -524,6 +524,10 @@ export const VillageRoute = Object.freeze({
    */
   GetTranscriptHeader: routeMember(HttpMethod.Get, "/api/v1/transcripts/{id}/header", "getTranscriptHeader"),
   /**
+   * `GET /api/v1/transcripts/{id}/images/{ref}` (operationId `getTranscriptImage`).
+   */
+  GetTranscriptImage: routeMember(HttpMethod.Get, "/api/v1/transcripts/{id}/images/{ref}", "getTranscriptImage"),
+  /**
    * `GET /api/v1/transcripts/{id}/pulls` (operationId `listTranscriptPullRequests`).
    */
   ListTranscriptPullRequests: routeMember(HttpMethod.Get, "/api/v1/transcripts/{id}/pulls", "listTranscriptPullRequests"),
@@ -749,6 +753,7 @@ export const ALL_VILLAGE_ROUTES = Object.freeze([
   VillageRoute.ListTranscriptCommits,
   VillageRoute.GetTranscriptContent,
   VillageRoute.GetTranscriptHeader,
+  VillageRoute.GetTranscriptImage,
   VillageRoute.ListTranscriptPullRequests,
   VillageRoute.GetTranscriptSegments,
   VillageRoute.LocateTranscriptEntry,

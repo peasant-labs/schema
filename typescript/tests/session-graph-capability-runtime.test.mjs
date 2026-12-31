@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  KnownContentCapability,
   knownContentCapabilities,
   missingContentCapabilities,
   parseSchemaVersionAdvertisement,
   parseSessionDetailPayloadText,
+  parseTranscriptContentText,
   requiredContentCapabilities,
   validateContentCapabilityAdvertisements,
   zSessionDetailReadPayload,
@@ -16,7 +18,11 @@ const fixtures = sessionGraphCapabilityFixtures();
 
 test("generated runtime derives capabilities from the canonical graph corpus", async (t) => {
   for (const row of fixtures.derivation.cases) await t.test(row.name, () => {
-    const detail = parseSessionDetailPayloadText(row.input.detailJSON);
+    // Only a published detail carries the file of an image.
+    const published = row.expected.capabilities?.includes(KnownContentCapability.PublishedImagesV1);
+    const detail = published
+      ? parseTranscriptContentText(`{"contractVersion":"1.0.0","kind":"session_detail","sessionDetail":${row.input.detailJSON}}`).sessionDetail
+      : parseSessionDetailPayloadText(row.input.detailJSON);
     const before = structuredClone(detail);
     assert.deepEqual(requiredContentCapabilities(detail), row.expected.capabilities ?? []);
     assert.deepEqual(detail, before, "capability derivation must not mutate decoded durable input");

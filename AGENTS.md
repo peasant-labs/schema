@@ -77,6 +77,13 @@ window reads, equal to the Go constants. Do not add a TypeScript cut, measure or
 window resolver; if a browser ever needs one, that is a contract change with its
 own recorded decision.
 
+**Recorded exception:** `imageclean` rebuilds a png, jpeg, gif or webp file
+without its metadata. The publisher cleans an image with it, and village refuses
+one that it would still change. With two versions of these rules, village would
+refuse images that a publisher had cleaned, or accept some that it had not. It
+reads bytes and returns bytes: no files, no network, no dependency beyond the
+standard library.
+
 **Recorded exception:** `transcript_numbering.go` holds the cooking and
 numbering rule for the same reason as the cut: every server that serves the
 partitioned reads must decide membership and assign the same display number.

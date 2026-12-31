@@ -2805,7 +2805,14 @@ components:
         is required iff any main or earlier-history turn carries a non-empty contentParts
         list, text-only or image-bearing, and guarantees ordered preservation of every
         part through storage, typed migration, rewrite, serving, and publication,
-        including the published not_published image shape.
+        including the published not_published image shape. published_images_v1 is
+        required iff any main or earlier-history turn carries an image part with data,
+        and guarantees that the file is checked against its ref, media type and size
+        and refused when it still holds descriptive data, before persistence with
+        no invalid side effects, that it is kept byte for byte in storage and pull,
+        that reads carry its ref without data and getTranscriptImage serves it to
+        those who may read the transcript and to nobody else, and that it is deleted
+        with the transcript.
       title: Content Capability
       type: string
     ContentKind:
@@ -3556,37 +3563,41 @@ components:
     ImagePart:
       properties:
         byteSize:
-          description: Exact stored byte size. Zero means unset or no bytes, and an
-            explicit zero is accepted as unset; a published transcript never carries
-            a nonzero size.
+          description: Exact size of the image file in bytes. Zero means unset or
+            no bytes, and an explicit zero is accepted as unset.
           minimum: 0
           type: integer
+        data:
+          contentEncoding: base64
+          description: The image file as padded standard base64. Only in a published
+            transcript as it is uploaded, stored and pulled, and only for an image
+            the publisher chose to publish. A paged or browser read carries ref without
+            it.
+          type: string
         height:
           description: Optional recorded pixel height; zero means unset or unknown,
-            and an explicit zero is accepted as unset. A published transcript never
-            carries a nonzero height.
+            and an explicit zero is accepted as unset.
           minimum: 0
           type: integer
         mediaType:
           $ref: '#/components/schemas/ImageMediaType'
           description: Recorded image/png or image/jpeg media type. Absent for an
-            unsupported source type or a published transcript.
+            unsupported source type and for an image that was not published.
         omittedReason:
           $ref: '#/components/schemas/OmittedReason'
-          description: 'Why the bytes are absent: unsupported (wins for a non-recorded
-            media type), too_large, missing, or not_published. Omit when local bytes
-            are present.'
+          description: 'Why the image is absent: unsupported (wins for a non-recorded
+            media type), too_large, missing, or not_published. Omit when the image
+            is present.'
         ref:
-          description: Lowercase 64-hex content address of the stored image. Absent
-            when the bytes are omitted or the transcript is published.
+          description: Lowercase 64-hex sha256 of the image file. Absent when the
+            image is left out.
           maxLength: 64
           minLength: 64
           pattern: ^[0-9a-f]{64}$
           type: string
         width:
           description: Optional recorded pixel width; zero means unset or unknown,
-            and an explicit zero is accepted as unset. A published transcript never
-            carries a nonzero width.
+            and an explicit zero is accepted as unset.
           minimum: 0
           type: integer
       type: object
@@ -8590,7 +8601,14 @@ components:
               turn carries a non-empty contentParts list, text-only or image-bearing,
               and guarantees ordered preservation of every part through storage, typed
               migration, rewrite, serving, and publication, including the published
-              not_published image shape.
+              not_published image shape. published_images_v1 is required iff any main
+              or earlier-history turn carries an image part with data, and guarantees
+              that the file is checked against its ref, media type and size and refused
+              when it still holds descriptive data, before persistence with no invalid
+              side effects, that it is kept byte for byte in storage and pull, that
+              reads carry its ref without data and getTranscriptImage serves it to
+              those who may read the transcript and to nobody else, and that it is
+              deleted with the transcript.
             title: Content Capability
             type: string
           type: array

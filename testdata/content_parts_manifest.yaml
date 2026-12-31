@@ -48,3 +48,12 @@ requiredCaseNames:
   - published-height-zero
   - unknown-part-type
   - unknown-mode
+  - published-image-with-file
+  - published-image-without-dimensions
+  - published-image-without-data
+  - published-image-short-data
+  - published-image-without-ref
+  - published-image-without-media
+  - published-image-over-limit
+  - published-not-published-with-data
+  - local-image-with-data

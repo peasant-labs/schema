@@ -1807,6 +1807,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/transcripts/{id}/images/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read the file of one published image of a transcript. Access is the transcript's own and is decided first, on every request: a viewer who may not read the transcript receives the same 404 as for an image it does not have. The media type is the one in the transcript, image/png or image/jpeg, and no other is ever served. The file holds no descriptive data such as a place, a camera or an author. It is gone when the transcript is deleted. A ref that is not a lowercase 64-hex sha256 is 400. A temporary load refusal is 503 with Retry-After. Refusals are no-store. A transcript whose stored content an operator recorded as lost answers 410 after access is decided. */
+        get: operations["getTranscriptImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/transcripts/{id}/pulls": {
         parameters: {
             query?: never;
@@ -10408,7 +10425,10 @@ export interface operations {
     };
     getTranscriptContent: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Set to data to get the files of the published images too. Without it a published image reads not_published, so a reader that does not know published images still opens the transcript. The paged reads always name a published image by its ref, which getTranscriptImage serves. */
+                images?: "data";
+            };
             header?: never;
             path: {
                 /** @description Transcript identifier */
@@ -10580,6 +10600,97 @@ export interface operations {
                     "Retry-After"?: string;
                     /** @description Authorization, Cookie */
                     Vary?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+        };
+    };
+    getTranscriptImage: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional entity tag of the image as it was served before. */
+                "If-None-Match"?: string;
+            };
+            path: {
+                /** @description Transcript identifier */
+                id: components["schemas"]["SchemaTranscriptID"];
+                /** @description Lowercase 64-hex sha256 of the image file, from an image part of the transcript */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image file, image/png or image/jpeg, exactly as it was published. */
+            200: {
+                headers: {
+                    /** @description Only the reader's own browser may keep the image, and it asks again before each use. */
+                    "Cache-Control": "private, no-cache";
+                    /** @description Nothing in the file may run or load anything. */
+                    "Content-Security-Policy": "default-src 'none'; sandbox";
+                    /** @description The quoted ref. */
+                    ETag: string;
+                    /** @description The media type is the declared one. */
+                    "X-Content-Type-Options": "nosniff";
+                    /** @description The image is not for search engines. */
+                    "X-Robots-Tag": "noindex";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                };
+            };
+            /** @description The reader may still read the transcript, and the image is the one named in If-None-Match. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Gone. The transcript's stored content has been lost and cannot be loaded; an operator recorded the loss. Access is decided first, so a viewer who may not read the transcript receives 404. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVillageErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
                     [name: string]: unknown;
                 };
                 content: {

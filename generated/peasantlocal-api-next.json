@@ -7847,32 +7847,37 @@
       "SchemaImagePart": {
         "properties": {
           "byteSize": {
-            "description": "Exact stored byte size. Zero means unset or no bytes, and an explicit zero is accepted as unset; a published transcript never carries a nonzero size.",
+            "description": "Exact size of the image file in bytes. Zero means unset or no bytes, and an explicit zero is accepted as unset.",
             "minimum": 0,
             "type": "integer"
           },
+          "data": {
+            "contentEncoding": "base64",
+            "description": "The image file as padded standard base64. Only in a published transcript as it is uploaded, stored and pulled, and only for an image the publisher chose to publish. A paged or browser read carries ref without it.",
+            "type": "string"
+          },
           "height": {
-            "description": "Optional recorded pixel height; zero means unset or unknown, and an explicit zero is accepted as unset. A published transcript never carries a nonzero height.",
+            "description": "Optional recorded pixel height; zero means unset or unknown, and an explicit zero is accepted as unset.",
             "minimum": 0,
             "type": "integer"
           },
           "mediaType": {
             "$ref": "#/components/schemas/SchemaImageMediaType",
-            "description": "Recorded image/png or image/jpeg media type. Absent for an unsupported source type or a published transcript."
+            "description": "Recorded image/png or image/jpeg media type. Absent for an unsupported source type and for an image that was not published."
           },
           "omittedReason": {
             "$ref": "#/components/schemas/SchemaOmittedReason",
-            "description": "Why the bytes are absent: unsupported (wins for a non-recorded media type), too_large, missing, or not_published. Omit when local bytes are present."
+            "description": "Why the image is absent: unsupported (wins for a non-recorded media type), too_large, missing, or not_published. Omit when the image is present."
           },
           "ref": {
-            "description": "Lowercase 64-hex content address of the stored image. Absent when the bytes are omitted or the transcript is published.",
+            "description": "Lowercase 64-hex sha256 of the image file. Absent when the image is left out.",
             "maxLength": 64,
             "minLength": 64,
             "pattern": "^[0-9a-f]{64}$",
             "type": "string"
           },
           "width": {
-            "description": "Optional recorded pixel width; zero means unset or unknown, and an explicit zero is accepted as unset. A published transcript never carries a nonzero width.",
+            "description": "Optional recorded pixel width; zero means unset or unknown, and an explicit zero is accepted as unset.",
             "minimum": 0,
             "type": "integer"
           }
