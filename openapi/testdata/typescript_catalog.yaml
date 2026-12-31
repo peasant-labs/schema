@@ -1600,6 +1600,7 @@ types:
   - {go_name: PrivacyReviewImage, disposition: catalog, component: PrivacyReviewImage, reason: review before a publish contract}
   - {go_name: PrivacyReviewItem, disposition: catalog, component: PrivacyReviewItem, reason: review before a publish contract}
   - {go_name: PrivacyReviewSession, disposition: catalog, component: PrivacyReviewSession, reason: review before a publish contract}
+  - {go_name: PrivacyReviewLoadedFiles, disposition: catalog, component: PrivacyReviewLoadedFiles, reason: review before a publish contract}
   - {go_name: PrivacyReview, disposition: catalog, component: PrivacyReview, reason: review before a publish contract}
   - {go_name: PrivacyReviewAnswer, disposition: catalog, component: PrivacyReviewAnswer, reason: review before a publish contract}
   - {go_name: PrivacyReviewChoicesRequest, disposition: catalog, component: PrivacyReviewChoicesRequest, reason: review before a publish contract}
