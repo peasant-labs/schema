@@ -10230,7 +10230,7 @@
       "PrivacyReviewAnswer": {
         "properties": {
           "always": {
-            "description": "Save the text in the settings, so it is redacted in every transcript from now on. Only with choice redact",
+            "description": "Save the text in the settings, so it is redacted in every transcript from now on. Only with choice redact, and refused for a possible password, which is never saved in the settings",
             "type": "boolean"
           },
           "choice": {
@@ -10407,7 +10407,7 @@
             "$ref": "#/components/schemas/PrivacyReviewImage"
           },
           "kind": {
-            "description": "What was found, as an open token such as possible_credential, credential_file, keys or paths",
+            "description": "What was found, as an open token such as possible_credential, credential_file, keys or paths. changed_message is a message that held something the person redacted and that reads differently now: nothing of the session is published, automatic publishing included, until they answer it",
             "type": "string"
           },
           "places": {

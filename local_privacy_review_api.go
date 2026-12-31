@@ -145,7 +145,7 @@ type PrivacyReviewItem struct {
 	// session, which is published with the session.
 	SessionID string             `json:"sessionId" minLength:"1"`
 	Group     PrivacyReviewGroup `json:"group"`
-	Kind      string             `json:"kind" description:"What was found, as an open token such as possible_credential, credential_file, keys or paths"`
+	Kind      string             `json:"kind" description:"What was found, as an open token such as possible_credential, credential_file, keys or paths. changed_message is a message that held something the person redacted and that reads differently now: nothing of the session is published, automatic publishing included, until they answer it"`
 	// Text is the exact text as recorded, a possible password included. It is
 	// served to this computer's own page only, and no other client may ask for it.
 	Text        string               `json:"text,omitempty" description:"The exact text as recorded. Absent for an image and for a whole file"`
@@ -260,7 +260,7 @@ type PrivacyReviewAnswer struct {
 	Group PrivacyReviewGroup `json:"group,omitempty" description:"images, instructions or memory: every item of the group"`
 	// Choice is null to take the answer back.
 	Choice *PrivacyReviewChoice `json:"choice" nullable:"true" required:"true"`
-	Always bool                 `json:"always,omitempty" description:"Save the text in the settings, so it is redacted in every transcript from now on. Only with choice redact"`
+	Always bool                 `json:"always,omitempty" description:"Save the text in the settings, so it is redacted in every transcript from now on. Only with choice redact, and refused for a possible password, which is never saved in the settings"`
 }
 
 // PrivacyReviewChoicesRequest is the body of setPrivacyReviewChoices.
@@ -379,8 +379,9 @@ const (
 	// stored session has this id.
 	PrivacyReviewErrorNotFound PrivacyReviewErrorCode = "review_not_found"
 	// PrivacyReviewErrorLookAgain: the rules, the choices or the reviewed
-	// messages changed since the person looked. A push refuses the same with
-	// SyncJobErrorLookAgain.
+	// messages changed since the person looked, or a changed_message item has no
+	// answer. A push refuses with SyncJobErrorLookAgain, or with
+	// SyncJobErrorUndecided for such an item.
 	PrivacyReviewErrorLookAgain PrivacyReviewErrorCode = "review_look_again"
 	// PrivacyReviewErrorItemGone: an answer names something the review does not
 	// hold. Nothing was changed.

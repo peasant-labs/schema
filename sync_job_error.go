@@ -30,7 +30,8 @@ const (
 	// it again.
 	SyncJobErrorLookAgain SyncJobErrorCode = "sync_push_look_again"
 	// SyncJobErrorUndecided: a reviewed session holds a possible password with no
-	// decision. Nothing is sent for any session.
+	// decision, or something the person redacted that has changed since. Nothing is
+	// sent for any session.
 	SyncJobErrorUndecided SyncJobErrorCode = "sync_push_undecided"
 )
 
