@@ -32,7 +32,7 @@ required_names:
   - choices-always-left-in-rejected
   - choices-always-turn-rejected
   - agent-waiting-valid
-  - agent-stopped-valid
+  - agent-not-waiting-valid
   - agent-done-rejected
   - push-reviewed-valid
   - push-approval-malformed-rejected
@@ -282,14 +282,14 @@ cases:
     classification: must-pass
     provenance: {source: requirement, ref: "the person asked their agent"}
     mutation: {description: "waiting"}
-  - name: agent-stopped-valid
+  - name: agent-not-waiting-valid
     input:
       schema: PrivacyReviewAgentRequest
-      payload: {"state": "stopped"}
+      payload: {"state": "not-waiting"}
     expected: {valid: true}
     classification: must-pass
     provenance: {source: requirement, ref: "the person goes on"}
-    mutation: {description: "stopped"}
+    mutation: {description: "not-waiting"}
   - name: agent-done-rejected
     input:
       schema: PrivacyReviewAgentRequest

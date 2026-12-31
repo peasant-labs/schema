@@ -2056,7 +2056,7 @@ export interface components {
          * @example waiting
          * @example agent-reading
          * @example done
-         * @example stopped
+         * @example not-waiting
          * @enum {string}
          */
         SchemaPrivacyReviewAgentState: Schema.PrivacyReviewAgentState;

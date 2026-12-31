@@ -830,8 +830,8 @@ enums:
       - {name: Waiting, value: "waiting"}
       - {name: Reading, value: "agent-reading"}
       - {name: Done, value: "done"}
-      - {name: Stopped, value: "stopped"}
-    all_values: ["not-asked", "waiting", "agent-reading", "done", "stopped"]
+      - {name: NotWaiting, value: "not-waiting"}
+    all_values: ["not-asked", "waiting", "agent-reading", "done", "not-waiting"]
   - name: PrivacyReviewErrorCode
     all_name: AllPrivacyReviewErrorCodes
     members:

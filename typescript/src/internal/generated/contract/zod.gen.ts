@@ -2284,7 +2284,7 @@ export const zPrivacyReviewAgentState = closedSet<ClosedSets.PrivacyReviewAgentS
     'waiting',
     'agent-reading',
     'done',
-    'stopped'
+    'not-waiting'
 ]));
 
 export type PrivacyReviewAgentState = z.infer<typeof zPrivacyReviewAgentState>;

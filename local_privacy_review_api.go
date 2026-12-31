@@ -105,14 +105,14 @@ const (
 	PrivacyReviewAgentWaiting PrivacyReviewAgentState = "waiting"
 	PrivacyReviewAgentReading PrivacyReviewAgentState = "agent-reading"
 	PrivacyReviewAgentDone    PrivacyReviewAgentState = "done"
-	// PrivacyReviewAgentStopped: the person does not wait any more. Suggestions
+	// PrivacyReviewAgentNotWaiting: the person does not wait any more. Suggestions
 	// that still come are kept.
-	PrivacyReviewAgentStopped PrivacyReviewAgentState = "stopped"
+	PrivacyReviewAgentNotWaiting PrivacyReviewAgentState = "not-waiting"
 )
 
 // AllPrivacyReviewAgentStates is the canonical closed list.
 var AllPrivacyReviewAgentStates = []PrivacyReviewAgentState{
-	PrivacyReviewAgentNotAsked, PrivacyReviewAgentWaiting, PrivacyReviewAgentReading, PrivacyReviewAgentDone, PrivacyReviewAgentStopped,
+	PrivacyReviewAgentNotAsked, PrivacyReviewAgentWaiting, PrivacyReviewAgentReading, PrivacyReviewAgentDone, PrivacyReviewAgentNotWaiting,
 }
 
 func (s PrivacyReviewAgentState) IsValid() bool { return inSet(s, AllPrivacyReviewAgentStates) }
@@ -314,7 +314,7 @@ type PrivacyReviewAgentRequest struct {
 
 // Validate refuses a state that only an agent can reach.
 func (r PrivacyReviewAgentRequest) Validate() error {
-	if r.State != PrivacyReviewAgentWaiting && r.State != PrivacyReviewAgentStopped {
+	if r.State != PrivacyReviewAgentWaiting && r.State != PrivacyReviewAgentNotWaiting {
 		return fmt.Errorf("privacy review agent validation failed at schema.PrivacyReviewAgentRequest.Validate: state %q cannot be set by the person; send waiting or stopped", r.State)
 	}
 	return nil

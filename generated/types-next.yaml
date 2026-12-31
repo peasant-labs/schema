@@ -6856,13 +6856,13 @@ components:
       - waiting
       - agent-reading
       - done
-      - stopped
+      - not-waiting
       examples:
       - not-asked
       - waiting
       - agent-reading
       - done
-      - stopped
+      - not-waiting
       title: Privacy Review Agent State
       type: string
     PrivacyReviewAnswer:

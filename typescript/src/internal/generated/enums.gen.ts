@@ -1658,10 +1658,10 @@ export const PrivacyReviewAgentState = /*#__PURE__*/ Object.freeze({
   Waiting: "waiting",
   Reading: "agent-reading",
   Done: "done",
-  Stopped: "stopped",
+  NotWaiting: "not-waiting",
 } as const);
 export type PrivacyReviewAgentState = (typeof PrivacyReviewAgentState)[keyof typeof PrivacyReviewAgentState];
-export const AllPrivacyReviewAgentStates = /*#__PURE__*/ Object.freeze([PrivacyReviewAgentState.NotAsked, PrivacyReviewAgentState.Waiting, PrivacyReviewAgentState.Reading, PrivacyReviewAgentState.Done, PrivacyReviewAgentState.Stopped]) as readonly PrivacyReviewAgentState[];
+export const AllPrivacyReviewAgentStates = /*#__PURE__*/ Object.freeze([PrivacyReviewAgentState.NotAsked, PrivacyReviewAgentState.Waiting, PrivacyReviewAgentState.Reading, PrivacyReviewAgentState.Done, PrivacyReviewAgentState.NotWaiting]) as readonly PrivacyReviewAgentState[];
 export function isPrivacyReviewAgentState(value: unknown): value is PrivacyReviewAgentState {
   return zPrivacyReviewAgentState.safeParse(value).success;
 }
