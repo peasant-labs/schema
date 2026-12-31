@@ -2089,6 +2089,7 @@ export interface components {
         SchemaPrivacyReviewGroup: Schema.PrivacyReviewGroup;
         SchemaPrivacyReviewImage: Schema.PrivacyReviewImage;
         SchemaPrivacyReviewItem: Schema.PrivacyReviewItem;
+        SchemaPrivacyReviewLoadedFiles: Schema.PrivacyReviewLoadedFiles;
         SchemaPrivacyReviewPlace: Schema.PrivacyReviewPlace;
         SchemaPrivacyReviewResult: Schema.PrivacyReviewResult;
         SchemaPrivacyReviewSession: Schema.PrivacyReviewSession;

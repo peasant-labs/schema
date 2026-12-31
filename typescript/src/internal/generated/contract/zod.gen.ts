@@ -2347,7 +2347,7 @@ export const zPrivacyReviewAnswer = z.object({
     itemId: z.string().min(1).optional(),
     sessionId: z.string().optional(),
     text: z.string().min(1).optional(),
-    turnPosition: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808).optional()
+    turnIndex: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808).optional()
 });
 
 export type PrivacyReviewAnswer = z.infer<typeof zPrivacyReviewAnswer>;
@@ -2367,9 +2367,18 @@ export const zPrivacyReviewImage = z.object({
 
 export type PrivacyReviewImage = z.infer<typeof zPrivacyReviewImage>;
 
+export const zPrivacyReviewLoadedFiles = z.object({
+    choice: zPrivacyReviewChoice.optional(),
+    count: z.number().refine(Number.isInteger).gte(1).lte(9223372036854775808),
+    names: z.array(z.string()),
+    setting: zPrivacyReviewChoice.optional()
+});
+
+export type PrivacyReviewLoadedFiles = z.infer<typeof zPrivacyReviewLoadedFiles>;
+
 export const zPrivacyReviewPlace = z.object({
     toolCallId: z.string().optional(),
-    turnPosition: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808)
+    turnIndex: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808)
 });
 
 export type PrivacyReviewPlace = z.infer<typeof zPrivacyReviewPlace>;
@@ -2378,7 +2387,6 @@ export const zPrivacyReviewItem = z.object({
     agent: z.string().optional(),
     always: z.boolean().optional(),
     choice: zPrivacyReviewChoice.optional(),
-    files: z.array(z.string()).optional(),
     group: zPrivacyReviewGroup,
     id: z.string().min(1),
     image: zPrivacyReviewImage.optional(),
@@ -2402,6 +2410,8 @@ export type PrivacyReviewResult = z.infer<typeof zPrivacyReviewResult>;
 export const zPrivacyReviewSession = z.object({
     allImages: zPrivacyReviewChoice.optional(),
     imagesKeptLocal: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808),
+    instructions: zPrivacyReviewLoadedFiles.optional(),
+    memory: zPrivacyReviewLoadedFiles.optional(),
     newMessages: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808),
     sessionId: z.string().min(1),
     title: z.string().optional()

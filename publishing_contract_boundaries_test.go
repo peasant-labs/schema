@@ -107,6 +107,7 @@ var boundaryDecoders = map[string]func([]byte) (any, error){
 	"PrivacyReviewChoicesRequest":              decodeValidated[schema.PrivacyReviewChoicesRequest],
 	"PrivacyReviewAgentRequest":                decodeValidated[schema.PrivacyReviewAgentRequest],
 	"PrivacyReviewSession":                     decodeOnly[schema.PrivacyReviewSession],
+	"PrivacyReviewLoadedFiles":                 decodeOnly[schema.PrivacyReviewLoadedFiles],
 	"PrivacyReviewItem":                        decodeOnly[schema.PrivacyReviewItem],
 	"PrivacyReviewPlace":                       decodeOnly[schema.PrivacyReviewPlace],
 	"PrivacyReviewImage":                       decodeOnly[schema.PrivacyReviewImage],

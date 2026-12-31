@@ -6891,7 +6891,7 @@ components:
             wherever it is in the session and its subagent sessions
           minLength: 1
           type: string
-        turnPosition:
+        turnIndex:
           description: A turn to redact whole, with its tool calls
           minimum: 0
           type: integer
@@ -6992,11 +6992,6 @@ components:
           type: boolean
         choice:
           $ref: '#/components/schemas/PrivacyReviewChoice'
-        files:
-          description: File names, for the groups instructions and memory
-          items:
-            type: string
-          type: array
         group:
           $ref: '#/components/schemas/PrivacyReviewGroup'
         id:
@@ -7046,17 +7041,40 @@ components:
       - kind
       - places
       type: object
+    PrivacyReviewLoadedFiles:
+      properties:
+        choice:
+          $ref: '#/components/schemas/PrivacyReviewChoice'
+          description: What the person chose for this transcript. It wins over setting
+        count:
+          description: How many files there are, the named ones included
+          minimum: 1
+          type: integer
+        names:
+          description: File names without folders. A file whose name could say something
+            private is only counted
+          items:
+            type: string
+          type: array
+        setting:
+          $ref: '#/components/schemas/PrivacyReviewChoice'
+          description: What the settings always do with these files. Absent when they
+            say to ask each time
+      required:
+      - names
+      - count
+      type: object
     PrivacyReviewPlace:
       properties:
         toolCallId:
           description: The tool call of the turn that holds the item
           type: string
-        turnPosition:
+        turnIndex:
           description: Zero-based position in the session's sessionDetail.turns
           minimum: 0
           type: integer
       required:
-      - turnPosition
+      - turnIndex
       type: object
     PrivacyReviewResult:
       properties:
@@ -7074,6 +7092,10 @@ components:
           description: Images the person attached. They are never published
           minimum: 0
           type: integer
+        instructions:
+          $ref: '#/components/schemas/PrivacyReviewLoadedFiles'
+        memory:
+          $ref: '#/components/schemas/PrivacyReviewLoadedFiles'
         newMessages:
           description: Messages recorded after the reviewed copy. They are not published
             with it

@@ -48,10 +48,12 @@ const (
 	PrivacyReviewGroupLinks           PrivacyReviewGroup = "links"
 	PrivacyReviewGroupPersonalDetails PrivacyReviewGroup = "personal_details"
 	PrivacyReviewGroupOther           PrivacyReviewGroup = "other"
-	// PrivacyReviewGroupInstructions: the instruction files a harness put into
-	// the session, such as CLAUDE.md and AGENTS.md.
+	// PrivacyReviewGroupInstructions: the instruction files an agent loaded by
+	// itself, such as CLAUDE.md and AGENTS.md. They are one choice for a session
+	// and no items: PrivacyReviewSession.Instructions holds them.
 	PrivacyReviewGroupInstructions PrivacyReviewGroup = "instructions"
-	// PrivacyReviewGroupMemory: the memory files a harness put into the session.
+	// PrivacyReviewGroupMemory: the memory files an agent loaded by itself, in
+	// PrivacyReviewSession.Memory.
 	PrivacyReviewGroupMemory PrivacyReviewGroup = "memory"
 	// PrivacyReviewGroupSuggestions: what the person's agent proposes to redact.
 	PrivacyReviewGroupSuggestions PrivacyReviewGroup = "suggestions"
@@ -124,8 +126,8 @@ func (PrivacyReviewAgentState) JSONSchema() (jsonschema.Schema, error) {
 
 // PrivacyReviewPlace is where an item is in the transcript as it was recorded.
 type PrivacyReviewPlace struct {
-	TurnPosition int    `json:"turnPosition" minimum:"0" description:"Zero-based position in the session's sessionDetail.turns"`
-	ToolCallID   string `json:"toolCallId,omitempty" description:"The tool call of the turn that holds the item"`
+	TurnIndex  int    `json:"turnIndex" minimum:"0" description:"Zero-based position in the session's sessionDetail.turns"`
+	ToolCallID string `json:"toolCallId,omitempty" description:"The tool call of the turn that holds the item"`
 }
 
 // PrivacyReviewImage describes the image an item is about. Its data is served by
@@ -153,11 +155,9 @@ type PrivacyReviewItem struct {
 	Reason      string               `json:"reason,omitempty" description:"Why the agent suggests it"`
 	Agent       string               `json:"agent,omitempty" description:"Harness name of the agent that suggested it"`
 	Image       *PrivacyReviewImage  `json:"image,omitempty" nullable:"false"`
-	Files       []string             `json:"files,omitempty" nullable:"false" description:"File names, for the groups instructions and memory"`
 	Places      []PrivacyReviewPlace `json:"places" nullable:"false" description:"Where it is, in the order of the transcript. Empty when the transcript does not show it"`
 	// Choice is absent while the person has not decided. An undecided item of the
-	// group redacted is redacted, and undecided instruction and memory files are
-	// left out. Any other undecided item would be published.
+	// group redacted is redacted. Any other undecided item would be published.
 	Choice *PrivacyReviewChoice `json:"choice,omitempty" nullable:"false"`
 	Always bool                 `json:"always,omitempty" description:"The text is redacted in every transcript from now on"`
 	// OtherSessions says that a text redacted here is redacted elsewhere too: a
@@ -172,9 +172,40 @@ type PrivacyReviewSession struct {
 	Title     string `json:"title,omitempty" description:"The title as the redaction rules leave it"`
 	// AllImages is the answer that covers every image, one that comes later
 	// included. An answer about one image stands beside it.
-	AllImages       *PrivacyReviewChoice `json:"allImages,omitempty" nullable:"false"`
-	NewMessages     int                  `json:"newMessages" minimum:"0" description:"Messages recorded after the reviewed copy. They are not published with it"`
-	ImagesKeptLocal int                  `json:"imagesKeptLocal" minimum:"0" description:"Images the person attached. They are never published"`
+	AllImages   *PrivacyReviewChoice `json:"allImages,omitempty" nullable:"false"`
+	NewMessages int                  `json:"newMessages" minimum:"0" description:"Messages recorded after the reviewed copy. They are not published with it"`
+	// Instructions and Memory are the files the agent loaded by itself. Each is
+	// absent when it loaded none.
+	Instructions    *PrivacyReviewLoadedFiles `json:"instructions,omitempty" nullable:"false"`
+	Memory          *PrivacyReviewLoadedFiles `json:"memory,omitempty" nullable:"false"`
+	ImagesKeptLocal int                       `json:"imagesKeptLocal" minimum:"0" description:"Images the person attached. They are never published"`
+}
+
+// PrivacyReviewLoadedFiles is one kind of file that an agent loaded by itself.
+// Choice wins over Setting, and with neither the files are left out. leave-in
+// includes them.
+type PrivacyReviewLoadedFiles struct {
+	Names   []string             `json:"names" nullable:"false" description:"File names without folders. A file whose name could say something private is only counted"`
+	Count   int                  `json:"count" minimum:"1" description:"How many files there are, the named ones included"`
+	Choice  *PrivacyReviewChoice `json:"choice,omitempty" nullable:"false" description:"What the person chose for this transcript. It wins over setting"`
+	Setting *PrivacyReviewChoice `json:"setting,omitempty" nullable:"false" description:"What the settings always do with these files. Absent when they say to ask each time"`
+}
+
+func (f PrivacyReviewLoadedFiles) validate() error {
+	if f.Names == nil || f.Count < 1 || f.Count < len(f.Names) {
+		return fmt.Errorf("%d files with %d names; emit names, [] when none can be shown, and a count of every file, or omit the field", f.Count, len(f.Names))
+	}
+	for _, name := range f.Names {
+		if name == "" || strings.ContainsAny(name, `/\`) {
+			return fmt.Errorf("a file name is empty or holds a folder; emit the last part of the path")
+		}
+	}
+	for _, choice := range []*PrivacyReviewChoice{f.Choice, f.Setting} {
+		if choice != nil && !choice.IsValid() {
+			return fmt.Errorf("%q is outside the closed set; emit a member of schema.AllPrivacyReviewChoices", *choice)
+		}
+	}
+	return nil
 }
 
 // PrivacyReview is what a person looks at before publishing: one copy of a
@@ -226,6 +257,14 @@ func (r PrivacyReview) Validate() error {
 		if session.AllImages != nil && !session.AllImages.IsValid() {
 			return fmt.Errorf(where+"allImages %q is outside the closed set; emit a member of schema.AllPrivacyReviewChoices", *session.AllImages)
 		}
+		for _, files := range []*PrivacyReviewLoadedFiles{session.Instructions, session.Memory} {
+			if files == nil {
+				continue
+			}
+			if err := files.validate(); err != nil {
+				return fmt.Errorf(where+"the instruction or memory files of session %q: %w", session.SessionID, err)
+			}
+		}
 	}
 	items := make(map[string]struct{}, len(r.Items))
 	for _, item := range r.Items {
@@ -238,6 +277,9 @@ func (r PrivacyReview) Validate() error {
 		}
 		if !item.Group.IsValid() {
 			return fmt.Errorf(where+"item %q has group %q, which is outside the closed set; emit a member of schema.AllPrivacyReviewGroups", item.ID, item.Group)
+		}
+		if item.Group == PrivacyReviewGroupInstructions || item.Group == PrivacyReviewGroupMemory {
+			return fmt.Errorf(where+"item %q is about files the agent loaded; emit them as %s of the session", item.ID, item.Group)
 		}
 		if item.Choice != nil && !item.Choice.IsValid() {
 			return fmt.Errorf(where+"item %q has choice %q, which is outside the closed set; emit a member of schema.AllPrivacyReviewChoices", item.ID, *item.Choice)
@@ -256,13 +298,16 @@ func (r PrivacyReview) Validate() error {
 // the review, a text, a turn, or a whole group.
 type PrivacyReviewAnswer struct {
 	// SessionID is needed for a text, a turn or a group of a subagent session.
-	SessionID    string `json:"sessionId,omitempty" description:"The subagent session the answer is about; omit for the session itself"`
-	ItemID       string `json:"itemId,omitempty" minLength:"1"`
-	Text         string `json:"text,omitempty" minLength:"1" description:"A text the person marked, exactly as recorded. It is redacted wherever it is in the session and its subagent sessions"`
-	TurnPosition *int   `json:"turnPosition,omitempty" nullable:"false" minimum:"0" description:"A turn to redact whole, with its tool calls"`
-	// Group is images, instructions or memory. For images it covers later ones too.
+	SessionID string `json:"sessionId,omitempty" description:"The subagent session the answer is about; omit for the session itself"`
+	ItemID    string `json:"itemId,omitempty" minLength:"1"`
+	Text      string `json:"text,omitempty" minLength:"1" description:"A text the person marked, exactly as recorded. It is redacted wherever it is in the session and its subagent sessions"`
+	TurnIndex *int   `json:"turnIndex,omitempty" nullable:"false" minimum:"0" description:"A turn to redact whole, with its tool calls"`
+	// Group is images, instructions or memory. For images it covers later ones
+	// too. For the files an agent loaded it wins over the setting, in this
+	// transcript only.
 	Group PrivacyReviewGroup `json:"group,omitempty" description:"images, instructions or memory: every item of the group"`
-	// Choice is null to withdraw an earlier leave-in, so that it is asked again.
+	// Choice is null to undo an earlier leave-in, for files too, so that it is
+	// asked again.
 	// A redaction has no such answer: only leave-in for that very text ends it.
 	Choice *PrivacyReviewChoice `json:"choice" nullable:"true" required:"true"`
 	Always bool                 `json:"always,omitempty" description:"Save the text in the settings, so it is redacted in every transcript from now on. Only with choice redact, and refused for a possible password, which is never saved in the settings"`
@@ -281,16 +326,16 @@ func (r PrivacyReviewChoicesRequest) Validate() error {
 	}
 	for i, answer := range r.Answers {
 		named := 0
-		for _, is := range []bool{answer.ItemID != "", answer.Text != "", answer.TurnPosition != nil, answer.Group != ""} {
+		for _, is := range []bool{answer.ItemID != "", answer.Text != "", answer.TurnIndex != nil, answer.Group != ""} {
 			if is {
 				named++
 			}
 		}
 		if named != 1 {
-			return fmt.Errorf(where+"answer %d names %d things; name exactly one of itemId, text, turnPosition and group", i, named)
+			return fmt.Errorf(where+"answer %d names %d things; name exactly one of itemId, text, turnIndex and group", i, named)
 		}
-		if answer.TurnPosition != nil && *answer.TurnPosition < 0 {
-			return fmt.Errorf(where+"answer %d has a negative turnPosition; send a position in sessionDetail.turns", i)
+		if answer.TurnIndex != nil && *answer.TurnIndex < 0 {
+			return fmt.Errorf(where+"answer %d has a negative turnIndex; send a position in sessionDetail.turns", i)
 		}
 		if answer.Group != "" && !inSet(answer.Group, []PrivacyReviewGroup{PrivacyReviewGroupImages, PrivacyReviewGroupInstructions, PrivacyReviewGroupMemory}) {
 			return fmt.Errorf(where+"answer %d is about the whole group %q; only images, instructions and memory have one answer for all", i, answer.Group)
@@ -332,7 +377,7 @@ type SyncPushReview struct {
 }
 
 // AutoPublishedSession is a session that automatic publishing sent. A client
-// reads its title, who can read it now and whether it was taken back from the
+// reads its title, who can read it now and whether it was unshared from the
 // reads that own them.
 type AutoPublishedSession struct {
 	SessionID   string    `json:"sessionId" minLength:"1"`
