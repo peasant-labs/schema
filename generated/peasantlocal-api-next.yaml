@@ -1094,6 +1094,28 @@ paths:
           description: Bad Gateway
       tags:
       - publications
+  /api/v1/publications/automatic:
+    get:
+      description: List the sessions that automatic publishing sent from this computer,
+        the newest first and each once, with what the check found in it afterwards.
+        The check never holds an automatic publish back. Who can read a session now
+        is in listPublications with include=audience.
+      operationId: listAutoPublishedSessions
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaAutoPublishedSessionsResponse'
+          description: OK
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenapiLocalErrorResponse'
+          description: Internal Server Error
+      tags:
+      - publications
   /api/v1/quality:
     get:
       description: Read one bounded page of stored session quality rows beside the
@@ -1235,6 +1257,314 @@ paths:
           description: OK
       tags:
       - review
+  /api/v1/reviews/{sessionId}:
+    get:
+      description: Read the review of a session as it stands, with the choices so
+        far, the suggestions of an agent that came in, and how many messages are newer
+        than the reviewed copy. A client that waits for an agent polls this route.
+      operationId: getPrivacyReview
+      parameters:
+      - description: Local session that is reviewed
+        in: path
+        name: sessionId
+        required: true
+        schema:
+          description: Local session that is reviewed
+          minLength: 1
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaPrivacyReview'
+          description: OK
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenapiLocalErrorResponse'
+          description: 'No stored session has this id, or nobody started a review
+            of it. The JSON error code is one of: review_not_found.'
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenapiLocalErrorResponse'
+          description: 'The session cannot be published as it is. The JSON error code
+            is one of: review_not_publishable.'
+      tags:
+      - reviews
+    post:
+      description: 'Start a review of a session and of its subagent sessions as they
+        are stored now, in place of an earlier one, and return it. The server keeps
+        this copy while the session goes on, so what is published later is what was
+        reviewed. Saved choices from an earlier review still hold. Everything stays
+        on this computer. Returns 403 with a JSON error, and changes nothing, when
+        the request did not come from this local server: the request''s Host header
+        does not name a loopback address (code request_host_not_local), or a browser
+        sent it from another origin or from a page this server did not serve (code
+        request_origin_not_local).'
+      operationId: startPrivacyReview
+      parameters:
+      - description: Local session that is reviewed
+        in: path
+        name: sessionId
+        required: true
+        schema:
+          description: Local session that is reviewed
+          minLength: 1
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaPrivacyReview'
+          description: OK
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenapiLocalErrorResponse'
+          description: Refused, and nothing was changed, because the request did not
+            come from this local server. The JSON error code is request_host_not_local
+            when the request's Host header does not name a loopback address, and request_origin_not_local
+            when a browser sent it from another origin or from a page this server
+            did not serve.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenapiLocalErrorResponse'
+          description: 'No stored session has this id, or nobody started a review
+            of it. The JSON error code is one of: review_not_found.'
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenapiLocalErrorResponse'
+          description: 'The session cannot be published as it is. The JSON error code
+            is one of: review_not_publishable.'
+      tags:
+      - reviews
+  /api/v1/reviews/{sessionId}/agent:
+    put:
+      description: 'Wait for the suggestions of the person''s agent, or stop waiting.
+        Suggestions that come after the person stopped waiting are still kept. Publishing
+        never depends on this. Returns 403 with a JSON error, and changes nothing,
+        when the request did not come from this local server: the request''s Host
+        header does not name a loopback address (code request_host_not_local), or
+        a browser sent it from another origin or from a page this server did not serve
+        (code request_origin_not_local).'
+      operationId: setPrivacyReviewAgent
+      parameters:
+      - description: Local session that is reviewed
+        in: path
+        name: sessionId
+        required: true
+        schema:
+          description: Local session that is reviewed
+          minLength: 1
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchemaPrivacyReviewAgentRequest'
+        required: true
+      responses:
+        "204":
+          description: The state was saved.
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenapiLocalErrorResponse'
+          description: Refused, and nothing was changed, because the request did not
+            come from this local server. The JSON error code is request_host_not_local
+            when the request's Host header does not name a loopback address, and request_origin_not_local
+            when a browser sent it from another origin or from a page this server
+            did not serve.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenapiLocalErrorResponse'
+          description: 'No stored session has this id, or nobody started a review
+            of it. The JSON error code is one of: review_not_found.'
+      tags:
+      - reviews
+  /api/v1/reviews/{sessionId}/choices:
+    put:
+      description: 'Save answers of the person and return the review with them. An
+        answer replaces the earlier one about the same thing, and a null choice takes
+        it back. All answers of a request are saved, or none is. A choice holds for
+        later versions of the session too, and for automatic publishing. Only the
+        person''s own page may call this: an agent hands in suggestions with the peasant
+        command and never decides. Returns 403 with a JSON error, and changes nothing,
+        when the request did not come from this local server: the request''s Host
+        header does not name a loopback address (code request_host_not_local), or
+        a browser sent it from another origin or from a page this server did not serve
+        (code request_origin_not_local).'
+      operationId: setPrivacyReviewChoices
+      parameters:
+      - description: Local session that is reviewed
+        in: path
+        name: sessionId
+        required: true
+        schema:
+          description: Local session that is reviewed
+          minLength: 1
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchemaPrivacyReviewChoicesRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaPrivacyReview'
+          description: OK
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenapiLocalErrorResponse'
+          description: Refused, and nothing was changed, because the request did not
+            come from this local server. The JSON error code is request_host_not_local
+            when the request's Host header does not name a loopback address, and request_origin_not_local
+            when a browser sent it from another origin or from a page this server
+            did not serve.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenapiLocalErrorResponse'
+          description: 'No stored session has this id, or nobody started a review
+            of it. The JSON error code is one of: review_not_found.'
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenapiLocalErrorResponse'
+          description: 'What the request is about is not what the person was shown.
+            Nothing was changed. The JSON error code is one of: review_item_gone.'
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenapiLocalErrorResponse'
+          description: 'The session cannot be published as it is. The JSON error code
+            is one of: review_not_publishable.'
+      tags:
+      - reviews
+  /api/v1/reviews/{sessionId}/images/{imageId}:
+    get:
+      description: Read one image of the reviewed copy, so the person can see what
+        they decide about. The answer may not be cached.
+      operationId: getPrivacyReviewImage
+      parameters:
+      - description: Session or subagent session that holds the image
+        in: path
+        name: sessionId
+        required: true
+        schema:
+          description: Session or subagent session that holds the image
+          minLength: 1
+          type: string
+      - description: PrivacyReviewImage.id
+        in: path
+        name: imageId
+        required: true
+        schema:
+          description: PrivacyReviewImage.id
+          pattern: ^[0-9a-f]{64}$
+          type: string
+      responses:
+        "200":
+          content:
+            image/*:
+              schema:
+                contentEncoding: binary
+                contentMediaType: image/*
+                format: binary
+                type: string
+          description: The image bytes, with the media type PrivacyReviewImage names.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenapiLocalErrorResponse'
+          description: 'No stored session has this id, or nobody started a review
+            of it. The JSON error code is one of: review_not_found.'
+      tags:
+      - reviews
+  /api/v1/reviews/{sessionId}/result:
+    post:
+      description: 'Build what publishing the reviewed copy would send, with the choices
+        so far, and return the approval that names it. Nothing is sent and no redacted
+        copy is kept. A later choice, another redaction setting or a changed message
+        makes the approval useless, and new messages do not. review_too_large says
+        that the result is over the size limit; the person can redact images and try
+        again. Returns 403 with a JSON error, and changes nothing, when the request
+        did not come from this local server: the request''s Host header does not name
+        a loopback address (code request_host_not_local), or a browser sent it from
+        another origin or from a page this server did not serve (code request_origin_not_local).'
+      operationId: preparePrivacyReview
+      parameters:
+      - description: Local session that is reviewed
+        in: path
+        name: sessionId
+        required: true
+        schema:
+          description: Local session that is reviewed
+          minLength: 1
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaPrivacyReviewResult'
+          description: OK
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenapiLocalErrorResponse'
+          description: Refused, and nothing was changed, because the request did not
+            come from this local server. The JSON error code is request_host_not_local
+            when the request's Host header does not name a loopback address, and request_origin_not_local
+            when a browser sent it from another origin or from a page this server
+            did not serve.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenapiLocalErrorResponse'
+          description: 'No stored session has this id, or nobody started a review
+            of it. The JSON error code is one of: review_not_found.'
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenapiLocalErrorResponse'
+          description: 'What the request is about is not what the person was shown.
+            Nothing was changed. The JSON error code is one of: review_look_again.'
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenapiLocalErrorResponse'
+          description: 'The session cannot be published as it is. The JSON error code
+            is one of: review_not_publishable, review_too_large.'
+      tags:
+      - reviews
   /api/v1/search:
     get:
       description: Full-text search across recorded (redacted) message entries; matches
@@ -2546,10 +2876,16 @@ paths:
         it goes on when the page that sent the request goes away; listSyncJobs shows
         it while it runs, cancelSyncJob stops one session, and listPublications has
         the result. A push that names a session already being published is refused
-        whole. Returns 403 with a JSON error, and changes nothing, when the request
-        did not come from this local server: the request''s Host header does not name
-        a loopback address (code request_host_not_local), or a browser sent it from
-        another origin or from a page this server did not serve (code request_origin_not_local).'
+        whole. reviews carries the approval of preparePrivacyReview for every session
+        of the push, or is absent. Each is then published exactly as it was shown,
+        with its subagent sessions, and messages that came later wait. When the rules,
+        the choices or the reviewed messages changed since, the push is refused whole
+        with sync_push_look_again, and with sync_push_undecided while a possible password
+        has no decision. Returns 403 with a JSON error, and changes nothing, when
+        the request did not come from this local server: the request''s Host header
+        does not name a loopback address (code request_host_not_local), or a browser
+        sent it from another origin or from a page this server did not serve (code
+        request_origin_not_local).'
       operationId: pushSyncSessions
       requestBody:
         content:
@@ -2579,8 +2915,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OpenapiLocalErrorResponse'
-          description: 'A session the request names is already being published. Nothing
-            was sent for any session. The JSON error code is one of: sync_push_running.'
+          description: 'A session the request names is already being published, or
+            is not what the person reviewed. Nothing was sent for any session. The
+            JSON error code is one of: sync_push_running, sync_push_look_again, sync_push_undecided.'
       tags:
       - sync
   /api/v1/sync/redactions:
@@ -4058,6 +4395,48 @@ components:
       required:
       - events
       - collectives
+      type: object
+    SchemaAutoPublishedCheck:
+      properties:
+        images:
+          minimum: 0
+          type: integer
+        possiblePasswords:
+          minimum: 0
+          type: integer
+      required:
+      - possiblePasswords
+      - images
+      type: object
+    SchemaAutoPublishedSession:
+      properties:
+        check:
+          $ref: '#/components/schemas/SchemaAutoPublishedCheck'
+        publishedAt:
+          format: date-time
+          type: string
+        repository:
+          description: The repository of the commit or push that published it, such
+            as acme/tools
+          minLength: 1
+          type: string
+        sessionId:
+          minLength: 1
+          type: string
+      required:
+      - sessionId
+      - publishedAt
+      - repository
+      type: object
+    SchemaAutoPublishedSessionsResponse:
+      properties:
+        sessions:
+          description: Newest first
+          items:
+            $ref: '#/components/schemas/SchemaAutoPublishedSession'
+          type: array
+      required:
+      - sessions
       type: object
     SchemaChangeBinding:
       description: Strength of the evidence connecting a recorded session to a code
@@ -8233,6 +8612,268 @@ components:
       - hasOlder
       - hasNewer
       type: object
+    SchemaPrivacyReview:
+      properties:
+        agent:
+          description: Harness name of the agent that reads or read the session
+          type: string
+        agentPrompt:
+          description: What the person gives any agent so that it reads the session
+            and hands in suggestions
+          minLength: 1
+          type: string
+        agentState:
+          $ref: '#/components/schemas/SchemaPrivacyReviewAgentState'
+        items:
+          description: In the order of the review
+          items:
+            $ref: '#/components/schemas/SchemaPrivacyReviewItem'
+          type: array
+        outOfDate:
+          type: boolean
+        sessionId:
+          minLength: 1
+          type: string
+        sessions:
+          description: The session first, then its subagent sessions
+          items:
+            $ref: '#/components/schemas/SchemaPrivacyReviewSession'
+          minItems: 1
+          type: array
+        startedAt:
+          format: date-time
+          type: string
+      required:
+      - sessionId
+      - outOfDate
+      - startedAt
+      - sessions
+      - items
+      - agentState
+      - agentPrompt
+      type: object
+    SchemaPrivacyReviewAgentRequest:
+      properties:
+        state:
+          $ref: '#/components/schemas/SchemaPrivacyReviewAgentState'
+          description: waiting to wait for an agent's suggestions, or stopped to go
+            on without them
+      required:
+      - state
+      type: object
+    SchemaPrivacyReviewAgentState:
+      description: Where the person's agent is in reading the session
+      enum:
+      - not-asked
+      - waiting
+      - agent-reading
+      - done
+      - stopped
+      examples:
+      - not-asked
+      - waiting
+      - agent-reading
+      - done
+      - stopped
+      title: Privacy Review Agent State
+      type: string
+    SchemaPrivacyReviewAnswer:
+      properties:
+        always:
+          description: Save the text in the settings, so it is redacted in every transcript
+            from now on. Only with choice redact
+          type: boolean
+        choice:
+          anyOf:
+          - $ref: '#/components/schemas/SchemaPrivacyReviewChoice'
+          - type: "null"
+        group:
+          $ref: '#/components/schemas/SchemaPrivacyReviewGroup'
+          description: 'images, instructions or memory: every item of the group'
+        itemId:
+          minLength: 1
+          type: string
+        sessionId:
+          description: The subagent session the answer is about; omit for the session
+            itself
+          type: string
+        text:
+          description: A text the person marked, exactly as recorded. It is redacted
+            wherever it is in the session
+          minLength: 1
+          type: string
+        turnPosition:
+          description: A turn to redact whole, with its tool calls
+          minimum: 0
+          type: integer
+      required:
+      - choice
+      type: object
+    SchemaPrivacyReviewChoice:
+      description: Whether an item is redacted or left in
+      enum:
+      - redact
+      - leave-in
+      examples:
+      - redact
+      - leave-in
+      title: Privacy Review Choice
+      type: string
+    SchemaPrivacyReviewChoicesRequest:
+      properties:
+        answers:
+          items:
+            $ref: '#/components/schemas/SchemaPrivacyReviewAnswer'
+          minItems: 1
+          type: array
+      required:
+      - answers
+      type: object
+    SchemaPrivacyReviewGroup:
+      description: What an item of a review is, in the order of the review
+      enum:
+      - images
+      - possible_passwords
+      - emails
+      - links
+      - personal_details
+      - other
+      - instructions
+      - memory
+      - suggestions
+      - redacted
+      - added
+      examples:
+      - images
+      - possible_passwords
+      - emails
+      - links
+      - personal_details
+      - other
+      - instructions
+      - memory
+      - suggestions
+      - redacted
+      - added
+      title: Privacy Review Group
+      type: string
+    SchemaPrivacyReviewImage:
+      properties:
+        bytes:
+          minimum: 0
+          type: integer
+        id:
+          description: Digest of the encoded image, the same wherever the image is
+          pattern: ^[0-9a-f]{64}$
+          type: string
+        mediaType:
+          type: string
+        tool:
+          description: Name of the tool that returned it
+          type: string
+      required:
+      - id
+      - mediaType
+      - bytes
+      type: object
+    SchemaPrivacyReviewItem:
+      properties:
+        agent:
+          description: Harness name of the agent that suggested it
+          type: string
+        always:
+          description: The text is redacted in every transcript from now on
+          type: boolean
+        choice:
+          $ref: '#/components/schemas/SchemaPrivacyReviewChoice'
+        files:
+          description: File names, for the groups instructions and memory
+          items:
+            type: string
+          type: array
+        group:
+          $ref: '#/components/schemas/SchemaPrivacyReviewGroup'
+        id:
+          description: Names the item in setPrivacyReviewChoices. It is stable while
+            the review stays
+          minLength: 1
+          type: string
+        image:
+          $ref: '#/components/schemas/SchemaPrivacyReviewImage'
+        kind:
+          description: What was found, as an open token such as possible_credential,
+            credential_file, keys or paths
+          type: string
+        places:
+          description: Where it is, in the order of the transcript. Empty when the
+            transcript does not show it
+          items:
+            $ref: '#/components/schemas/SchemaPrivacyReviewPlace'
+          type: array
+        reason:
+          description: Why the agent suggests it
+          type: string
+        replacement:
+          description: What readers see in its place when it is redacted
+          type: string
+        sessionId:
+          minLength: 1
+          type: string
+        text:
+          description: The exact text as recorded. Absent for an image and for a whole
+            file
+          type: string
+      required:
+      - id
+      - sessionId
+      - group
+      - kind
+      - places
+      type: object
+    SchemaPrivacyReviewPlace:
+      properties:
+        toolCallId:
+          description: The tool call of the turn that holds the item
+          type: string
+        turnPosition:
+          description: Zero-based position in the session's sessionDetail.turns
+          minimum: 0
+          type: integer
+      required:
+      - turnPosition
+      type: object
+    SchemaPrivacyReviewResult:
+      properties:
+        approval:
+          pattern: ^[0-9a-f]{64}$
+          type: string
+      required:
+      - approval
+      type: object
+    SchemaPrivacyReviewSession:
+      properties:
+        allImages:
+          $ref: '#/components/schemas/SchemaPrivacyReviewChoice'
+        imagesKeptLocal:
+          description: Images the person attached. They are never published
+          minimum: 0
+          type: integer
+        newMessages:
+          description: Messages recorded after the reviewed copy. They are not published
+            with it
+          minimum: 0
+          type: integer
+        sessionId:
+          minLength: 1
+          type: string
+        title:
+          description: The title as the redaction rules leave it
+          type: string
+      required:
+      - sessionId
+      - newMessages
+      - imagesKeptLocal
+      type: object
     SchemaProjectAnalytics:
       properties:
         avgDurationPerActiveWeek:
@@ -9715,6 +10356,12 @@ components:
         redactionLevel:
           description: Requested redaction level; omit to use the configured default
           type: string
+        reviews:
+          description: The approval of every session of the push. The push is refused
+            whole when one does not hold any more
+          items:
+            $ref: '#/components/schemas/SchemaSyncPushReview'
+          type: array
         sessionIds:
           description: Local sessions to publish or update
           items:
@@ -9748,6 +10395,19 @@ components:
       - skipped
       - errors
       - sessions
+      type: object
+    SchemaSyncPushReview:
+      properties:
+        approval:
+          description: From preparePrivacyReview
+          pattern: ^[0-9a-f]{64}$
+          type: string
+        sessionId:
+          minLength: 1
+          type: string
+      required:
+      - sessionId
+      - approval
       type: object
     SchemaSyncPushSessionResult:
       properties:

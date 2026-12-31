@@ -133,6 +133,11 @@ type SyncPushRequest struct {
 	// its configured default; the server refuses a level it does not offer.
 	RedactionLevel string               `json:"redactionLevel,omitempty" description:"Requested redaction level; omit to use the configured default"`
 	Collectives    *SyncPushCollectives `json:"collectives,omitempty" nullable:"false" description:"Audience changes; omit to keep each transcript's current audience"`
+	// Reviews holds the approval of every session of the push, or is absent. The
+	// sessions are then published exactly as they were shown, with their subagent
+	// sessions, and messages that came later wait. Without it the sessions are
+	// published as they are now.
+	Reviews []SyncPushReview `json:"reviews,omitempty" nullable:"false" description:"The approval of every session of the push. The push is refused whole when one does not hold any more"`
 }
 
 // Validate checks the session list and that no collective is both added and
@@ -150,6 +155,19 @@ func (r SyncPushRequest) Validate() error {
 			return fmt.Errorf("sync push validation failed at schema.SyncPushRequest.Validate: session %q is named twice; one push publishes each session once; remove the duplicate", id)
 		}
 		seen[id] = struct{}{}
+	}
+	reviewed := make(map[string]struct{}, len(r.Reviews))
+	for _, review := range r.Reviews {
+		if _, named := seen[review.SessionID]; !named {
+			return fmt.Errorf("sync push validation failed at schema.SyncPushRequest.Validate: reviews names session %q, which sessionIds does not; nothing would be published for it; name the session or drop its review", review.SessionID)
+		}
+		if _, duplicate := reviewed[review.SessionID]; duplicate || review.Approval == "" {
+			return fmt.Errorf("sync push validation failed at schema.SyncPushRequest.Validate: session %q has no approval or two reviews; send the one approval of preparePrivacyReview", review.SessionID)
+		}
+		reviewed[review.SessionID] = struct{}{}
+	}
+	if len(reviewed) > 0 && len(reviewed) < len(seen) {
+		return fmt.Errorf("sync push validation failed at schema.SyncPushRequest.Validate: only %d of %d sessions carry an approval; the others would be published unseen; send an approval for each session, or push them apart", len(reviewed), len(seen))
 	}
 	return validateSyncPushCollectives(r.Collectives, "sync push validation failed at schema.SyncPushRequest.Validate")
 }

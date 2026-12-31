@@ -2004,6 +2004,10 @@ var LocalListProjectSummaries = Route{method: MethodGet, pattern: "/api/v1/proje
 // (operationId listPublications) in the Local API document.
 var LocalListPublications = Route{method: MethodGet, pattern: "/api/v1/publications", operationID: "listPublications"}
 
+// LocalListAutoPublishedSessions is GET /api/v1/publications/automatic
+// (operationId listAutoPublishedSessions) in the Local API document.
+var LocalListAutoPublishedSessions = Route{method: MethodGet, pattern: "/api/v1/publications/automatic", operationID: "listAutoPublishedSessions"}
+
 // LocalGetQualityPage is GET /api/v1/quality
 // (operationId getQualityPage) in the Local API document.
 var LocalGetQualityPage = Route{method: MethodGet, pattern: "/api/v1/quality", operationID: "getQualityPage"}
@@ -2048,6 +2052,93 @@ func LocalGetChangeDiffPath(projectHash string) (string, error) {
 		return "", err
 	}
 	return "/api/v1/review/" + pathSegment(projectHash) + "/diff", nil
+}
+
+// LocalGetPrivacyReview is GET /api/v1/reviews/{sessionId}
+// (operationId getPrivacyReview) in the Local API document.
+var LocalGetPrivacyReview = Route{method: MethodGet, pattern: "/api/v1/reviews/{sessionId}", operationID: "getPrivacyReview"}
+
+// LocalGetPrivacyReviewPath returns the path of LocalGetPrivacyReview.
+// Each string parameter is escaped as one path segment with url.PathEscape;
+// an empty, "." or ".." value is refused with a *PathSegmentError.
+func LocalGetPrivacyReviewPath(sessionId string) (string, error) {
+	if err := checkPathSegment(LocalGetPrivacyReview, "sessionId", sessionId); err != nil {
+		return "", err
+	}
+	return "/api/v1/reviews/" + pathSegment(sessionId), nil
+}
+
+// LocalStartPrivacyReview is POST /api/v1/reviews/{sessionId}
+// (operationId startPrivacyReview) in the Local API document.
+var LocalStartPrivacyReview = Route{method: MethodPost, pattern: "/api/v1/reviews/{sessionId}", operationID: "startPrivacyReview"}
+
+// LocalStartPrivacyReviewPath returns the path of LocalStartPrivacyReview.
+// Each string parameter is escaped as one path segment with url.PathEscape;
+// an empty, "." or ".." value is refused with a *PathSegmentError.
+func LocalStartPrivacyReviewPath(sessionId string) (string, error) {
+	if err := checkPathSegment(LocalStartPrivacyReview, "sessionId", sessionId); err != nil {
+		return "", err
+	}
+	return "/api/v1/reviews/" + pathSegment(sessionId), nil
+}
+
+// LocalSetPrivacyReviewAgent is PUT /api/v1/reviews/{sessionId}/agent
+// (operationId setPrivacyReviewAgent) in the Local API document.
+var LocalSetPrivacyReviewAgent = Route{method: MethodPut, pattern: "/api/v1/reviews/{sessionId}/agent", operationID: "setPrivacyReviewAgent"}
+
+// LocalSetPrivacyReviewAgentPath returns the path of LocalSetPrivacyReviewAgent.
+// Each string parameter is escaped as one path segment with url.PathEscape;
+// an empty, "." or ".." value is refused with a *PathSegmentError.
+func LocalSetPrivacyReviewAgentPath(sessionId string) (string, error) {
+	if err := checkPathSegment(LocalSetPrivacyReviewAgent, "sessionId", sessionId); err != nil {
+		return "", err
+	}
+	return "/api/v1/reviews/" + pathSegment(sessionId) + "/agent", nil
+}
+
+// LocalSetPrivacyReviewChoices is PUT /api/v1/reviews/{sessionId}/choices
+// (operationId setPrivacyReviewChoices) in the Local API document.
+var LocalSetPrivacyReviewChoices = Route{method: MethodPut, pattern: "/api/v1/reviews/{sessionId}/choices", operationID: "setPrivacyReviewChoices"}
+
+// LocalSetPrivacyReviewChoicesPath returns the path of LocalSetPrivacyReviewChoices.
+// Each string parameter is escaped as one path segment with url.PathEscape;
+// an empty, "." or ".." value is refused with a *PathSegmentError.
+func LocalSetPrivacyReviewChoicesPath(sessionId string) (string, error) {
+	if err := checkPathSegment(LocalSetPrivacyReviewChoices, "sessionId", sessionId); err != nil {
+		return "", err
+	}
+	return "/api/v1/reviews/" + pathSegment(sessionId) + "/choices", nil
+}
+
+// LocalGetPrivacyReviewImage is GET /api/v1/reviews/{sessionId}/images/{imageId}
+// (operationId getPrivacyReviewImage) in the Local API document.
+var LocalGetPrivacyReviewImage = Route{method: MethodGet, pattern: "/api/v1/reviews/{sessionId}/images/{imageId}", operationID: "getPrivacyReviewImage"}
+
+// LocalGetPrivacyReviewImagePath returns the path of LocalGetPrivacyReviewImage.
+// Each string parameter is escaped as one path segment with url.PathEscape;
+// an empty, "." or ".." value is refused with a *PathSegmentError.
+func LocalGetPrivacyReviewImagePath(sessionId, imageId string) (string, error) {
+	if err := checkPathSegment(LocalGetPrivacyReviewImage, "sessionId", sessionId); err != nil {
+		return "", err
+	}
+	if err := checkPathSegment(LocalGetPrivacyReviewImage, "imageId", imageId); err != nil {
+		return "", err
+	}
+	return "/api/v1/reviews/" + pathSegment(sessionId) + "/images/" + pathSegment(imageId), nil
+}
+
+// LocalPreparePrivacyReview is POST /api/v1/reviews/{sessionId}/result
+// (operationId preparePrivacyReview) in the Local API document.
+var LocalPreparePrivacyReview = Route{method: MethodPost, pattern: "/api/v1/reviews/{sessionId}/result", operationID: "preparePrivacyReview"}
+
+// LocalPreparePrivacyReviewPath returns the path of LocalPreparePrivacyReview.
+// Each string parameter is escaped as one path segment with url.PathEscape;
+// an empty, "." or ".." value is refused with a *PathSegmentError.
+func LocalPreparePrivacyReviewPath(sessionId string) (string, error) {
+	if err := checkPathSegment(LocalPreparePrivacyReview, "sessionId", sessionId); err != nil {
+		return "", err
+	}
+	return "/api/v1/reviews/" + pathSegment(sessionId) + "/result", nil
 }
 
 // LocalSearchMessages is GET /api/v1/search
@@ -2370,10 +2461,17 @@ var AllLocal = []Route{
 	LocalResolveProject,
 	LocalListProjectSummaries,
 	LocalListPublications,
+	LocalListAutoPublishedSessions,
 	LocalGetQualityPage,
 	LocalListReviewChanges,
 	LocalGetChangeDetail,
 	LocalGetChangeDiff,
+	LocalGetPrivacyReview,
+	LocalStartPrivacyReview,
+	LocalSetPrivacyReviewAgent,
+	LocalSetPrivacyReviewChoices,
+	LocalGetPrivacyReviewImage,
+	LocalPreparePrivacyReview,
 	LocalSearchMessages,
 	LocalListLocalHelperGroupMembers,
 	LocalGetSessionSummariesByID,

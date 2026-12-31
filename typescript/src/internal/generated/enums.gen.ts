@@ -120,6 +120,11 @@ import { zSyncPushStep } from "./contract/zod.gen.js";
 import { zSyncPushStepOutcome } from "./contract/zod.gen.js";
 import { zSyncJobStep } from "./contract/zod.gen.js";
 import { zSyncJobErrorCode } from "./contract/zod.gen.js";
+import { zRedactionMark } from "./contract/zod.gen.js";
+import { zPrivacyReviewGroup } from "./contract/zod.gen.js";
+import { zPrivacyReviewChoice } from "./contract/zod.gen.js";
+import { zPrivacyReviewAgentState } from "./contract/zod.gen.js";
+import { zPrivacyReviewErrorCode } from "./contract/zod.gen.js";
 import { zSyncLoginFailure } from "./contract/zod.gen.js";
 import { zSyncLoginStatus } from "./contract/zod.gen.js";
 import { zSyncLogoutStatus } from "./contract/zod.gen.js";
@@ -1600,11 +1605,78 @@ export function isSyncJobStep(value: unknown): value is SyncJobStep {
 export const SyncJobErrorCode = /*#__PURE__*/ Object.freeze({
   NotFound: "sync_job_not_found",
   PushRunning: "sync_push_running",
+  LookAgain: "sync_push_look_again",
+  Undecided: "sync_push_undecided",
 } as const);
 export type SyncJobErrorCode = (typeof SyncJobErrorCode)[keyof typeof SyncJobErrorCode];
-export const AllSyncJobErrorCodes = /*#__PURE__*/ Object.freeze([SyncJobErrorCode.NotFound, SyncJobErrorCode.PushRunning]) as readonly SyncJobErrorCode[];
+export const AllSyncJobErrorCodes = /*#__PURE__*/ Object.freeze([SyncJobErrorCode.NotFound, SyncJobErrorCode.PushRunning, SyncJobErrorCode.LookAgain, SyncJobErrorCode.Undecided]) as readonly SyncJobErrorCode[];
 export function isSyncJobErrorCode(value: unknown): value is SyncJobErrorCode {
   return zSyncJobErrorCode.safeParse(value).success;
+}
+
+export const RedactionMark = /*#__PURE__*/ Object.freeze({
+  Text: "[redacted]",
+  Image: "[image redacted]",
+} as const);
+export type RedactionMark = (typeof RedactionMark)[keyof typeof RedactionMark];
+export const AllRedactionMarks = /*#__PURE__*/ Object.freeze([RedactionMark.Text, RedactionMark.Image]) as readonly RedactionMark[];
+export function isRedactionMark(value: unknown): value is RedactionMark {
+  return zRedactionMark.safeParse(value).success;
+}
+
+export const PrivacyReviewGroup = /*#__PURE__*/ Object.freeze({
+  Images: "images",
+  PossiblePasswords: "possible_passwords",
+  Emails: "emails",
+  Links: "links",
+  PersonalDetails: "personal_details",
+  Other: "other",
+  Instructions: "instructions",
+  Memory: "memory",
+  Suggestions: "suggestions",
+  Redacted: "redacted",
+  Added: "added",
+} as const);
+export type PrivacyReviewGroup = (typeof PrivacyReviewGroup)[keyof typeof PrivacyReviewGroup];
+export const AllPrivacyReviewGroups = /*#__PURE__*/ Object.freeze([PrivacyReviewGroup.Images, PrivacyReviewGroup.PossiblePasswords, PrivacyReviewGroup.Emails, PrivacyReviewGroup.Links, PrivacyReviewGroup.PersonalDetails, PrivacyReviewGroup.Other, PrivacyReviewGroup.Instructions, PrivacyReviewGroup.Memory, PrivacyReviewGroup.Suggestions, PrivacyReviewGroup.Redacted, PrivacyReviewGroup.Added]) as readonly PrivacyReviewGroup[];
+export function isPrivacyReviewGroup(value: unknown): value is PrivacyReviewGroup {
+  return zPrivacyReviewGroup.safeParse(value).success;
+}
+
+export const PrivacyReviewChoice = /*#__PURE__*/ Object.freeze({
+  Redact: "redact",
+  LeaveIn: "leave-in",
+} as const);
+export type PrivacyReviewChoice = (typeof PrivacyReviewChoice)[keyof typeof PrivacyReviewChoice];
+export const AllPrivacyReviewChoices = /*#__PURE__*/ Object.freeze([PrivacyReviewChoice.Redact, PrivacyReviewChoice.LeaveIn]) as readonly PrivacyReviewChoice[];
+export function isPrivacyReviewChoice(value: unknown): value is PrivacyReviewChoice {
+  return zPrivacyReviewChoice.safeParse(value).success;
+}
+
+export const PrivacyReviewAgentState = /*#__PURE__*/ Object.freeze({
+  NotAsked: "not-asked",
+  Waiting: "waiting",
+  Reading: "agent-reading",
+  Done: "done",
+  Stopped: "stopped",
+} as const);
+export type PrivacyReviewAgentState = (typeof PrivacyReviewAgentState)[keyof typeof PrivacyReviewAgentState];
+export const AllPrivacyReviewAgentStates = /*#__PURE__*/ Object.freeze([PrivacyReviewAgentState.NotAsked, PrivacyReviewAgentState.Waiting, PrivacyReviewAgentState.Reading, PrivacyReviewAgentState.Done, PrivacyReviewAgentState.Stopped]) as readonly PrivacyReviewAgentState[];
+export function isPrivacyReviewAgentState(value: unknown): value is PrivacyReviewAgentState {
+  return zPrivacyReviewAgentState.safeParse(value).success;
+}
+
+export const PrivacyReviewErrorCode = /*#__PURE__*/ Object.freeze({
+  NotFound: "review_not_found",
+  LookAgain: "review_look_again",
+  ItemGone: "review_item_gone",
+  NotPublishable: "review_not_publishable",
+  TooLarge: "review_too_large",
+} as const);
+export type PrivacyReviewErrorCode = (typeof PrivacyReviewErrorCode)[keyof typeof PrivacyReviewErrorCode];
+export const AllPrivacyReviewErrorCodes = /*#__PURE__*/ Object.freeze([PrivacyReviewErrorCode.NotFound, PrivacyReviewErrorCode.LookAgain, PrivacyReviewErrorCode.ItemGone, PrivacyReviewErrorCode.NotPublishable, PrivacyReviewErrorCode.TooLarge]) as readonly PrivacyReviewErrorCode[];
+export function isPrivacyReviewErrorCode(value: unknown): value is PrivacyReviewErrorCode {
+  return zPrivacyReviewErrorCode.safeParse(value).success;
 }
 
 export const SyncLoginFailure = /*#__PURE__*/ Object.freeze({

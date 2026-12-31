@@ -381,6 +381,9 @@ func BuildPeasantLocalAPISpec() (*openapi31.Spec, error) {
 	if err := addLocalPublishingOperations(r); err != nil {
 		return nil, err
 	}
+	if err := addLocalPrivacyReviewOperations(r); err != nil {
+		return nil, err
+	}
 	if err := addCollectiveObservationOperations(r); err != nil {
 		return nil, err
 	}

@@ -1,0 +1,62 @@
+# The refusals of the review routes and the one code each carries. This is the
+# independent record: the generated Local API document and the closed
+# PrivacyReviewErrorCode set are checked against it. A push of a reviewed session
+# is refused with codes of sync_job_errors.yaml. It is not a boundary corpus: it
+# has no cases key.
+required_routes:
+  - startPrivacyReview
+  - getPrivacyReview
+  - setPrivacyReviewChoices
+  - preparePrivacyReview
+  - getPrivacyReviewImage
+  - setPrivacyReviewAgent
+body: OpenapiLocalErrorResponse
+routes:
+  - operation_id: startPrivacyReview
+    method: post
+    path: "/api/v1/reviews/{sessionId}"
+    errors:
+      "404": [review_not_found]
+      "422": [review_not_publishable]
+    other_statuses: ["403"]
+  - operation_id: getPrivacyReview
+    method: get
+    path: "/api/v1/reviews/{sessionId}"
+    errors:
+      "404": [review_not_found]
+      "422": [review_not_publishable]
+    other_statuses: []
+  - operation_id: setPrivacyReviewChoices
+    method: put
+    path: "/api/v1/reviews/{sessionId}/choices"
+    errors:
+      "404": [review_not_found]
+      "409": [review_item_gone]
+      "422": [review_not_publishable]
+    other_statuses: ["403"]
+  - operation_id: preparePrivacyReview
+    method: post
+    path: "/api/v1/reviews/{sessionId}/result"
+    errors:
+      "404": [review_not_found]
+      "409": [review_look_again]
+      "422": [review_not_publishable, review_too_large]
+    other_statuses: ["403"]
+  - operation_id: getPrivacyReviewImage
+    method: get
+    path: "/api/v1/reviews/{sessionId}/images/{imageId}"
+    errors:
+      "404": [review_not_found]
+    other_statuses: []
+  - operation_id: setPrivacyReviewAgent
+    method: put
+    path: "/api/v1/reviews/{sessionId}/agent"
+    errors:
+      "404": [review_not_found]
+    other_statuses: ["403"]
+code_status:
+  review_not_found: 404
+  review_look_again: 409
+  review_item_gone: 409
+  review_not_publishable: 422
+  review_too_large: 422

@@ -1678,7 +1678,7 @@ export interface paths {
         get: operations["getTranscriptMetadata"];
         put?: never;
         post?: never;
-        /** @description Delete an owned transcript and its stored content. A missing blob store also returns 503; Retry-After is present only for a session lookup failure. */
+        /** @description Delete an owned transcript and its stored content, and the transcripts of its subagent sessions with theirs. None of them can be read afterwards. A missing blob store also returns 503; Retry-After is present only for a session lookup failure. */
         delete: operations["deleteTranscript"];
         options?: never;
         head?: never;

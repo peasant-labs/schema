@@ -793,7 +793,54 @@ enums:
     members:
       - {name: NotFound, value: "sync_job_not_found"}
       - {name: PushRunning, value: "sync_push_running"}
-    all_values: ["sync_job_not_found", "sync_push_running"]
+      - {name: LookAgain, value: "sync_push_look_again"}
+      - {name: Undecided, value: "sync_push_undecided"}
+    all_values: ["sync_job_not_found", "sync_push_running", "sync_push_look_again", "sync_push_undecided"]
+  - name: RedactionMark
+    all_name: AllRedactionMarks
+    members:
+      - {name: Text, value: "[redacted]"}
+      - {name: Image, value: "[image redacted]"}
+    all_values: ["[redacted]", "[image redacted]"]
+  - name: PrivacyReviewGroup
+    all_name: AllPrivacyReviewGroups
+    members:
+      - {name: Images, value: "images"}
+      - {name: PossiblePasswords, value: "possible_passwords"}
+      - {name: Emails, value: "emails"}
+      - {name: Links, value: "links"}
+      - {name: PersonalDetails, value: "personal_details"}
+      - {name: Other, value: "other"}
+      - {name: Instructions, value: "instructions"}
+      - {name: Memory, value: "memory"}
+      - {name: Suggestions, value: "suggestions"}
+      - {name: Redacted, value: "redacted"}
+      - {name: Added, value: "added"}
+    all_values: ["images", "possible_passwords", "emails", "links", "personal_details", "other", "instructions", "memory", "suggestions", "redacted", "added"]
+  - name: PrivacyReviewChoice
+    all_name: AllPrivacyReviewChoices
+    members:
+      - {name: Redact, value: "redact"}
+      - {name: LeaveIn, value: "leave-in"}
+    all_values: ["redact", "leave-in"]
+  - name: PrivacyReviewAgentState
+    all_name: AllPrivacyReviewAgentStates
+    members:
+      - {name: NotAsked, value: "not-asked"}
+      - {name: Waiting, value: "waiting"}
+      - {name: Reading, value: "agent-reading"}
+      - {name: Done, value: "done"}
+      - {name: Stopped, value: "stopped"}
+    all_values: ["not-asked", "waiting", "agent-reading", "done", "stopped"]
+  - name: PrivacyReviewErrorCode
+    all_name: AllPrivacyReviewErrorCodes
+    members:
+      - {name: NotFound, value: "review_not_found"}
+      - {name: LookAgain, value: "review_look_again"}
+      - {name: ItemGone, value: "review_item_gone"}
+      - {name: NotPublishable, value: "review_not_publishable"}
+      - {name: TooLarge, value: "review_too_large"}
+    all_values: ["review_not_found", "review_look_again", "review_item_gone", "review_not_publishable", "review_too_large"]
   - name: SyncLoginFailure
     all_name: AllSyncLoginFailures
     members:

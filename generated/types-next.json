@@ -2741,6 +2741,64 @@
         ],
         "type": "object"
       },
+      "AutoPublishedCheck": {
+        "properties": {
+          "images": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "possiblePasswords": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "possiblePasswords",
+          "images"
+        ],
+        "type": "object"
+      },
+      "AutoPublishedSession": {
+        "properties": {
+          "check": {
+            "$ref": "#/components/schemas/AutoPublishedCheck"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "repository": {
+            "description": "The repository of the commit or push that published it, such as acme/tools",
+            "minLength": 1,
+            "type": "string"
+          },
+          "sessionId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "publishedAt",
+          "repository"
+        ],
+        "type": "object"
+      },
+      "AutoPublishedSessionsResponse": {
+        "properties": {
+          "sessions": {
+            "description": "Newest first",
+            "items": {
+              "$ref": "#/components/schemas/AutoPublishedSession"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "sessions"
+        ],
+        "type": "object"
+      },
       "BatchCreateAnnotationsErrorResponse": {
         "properties": {
           "error": {
@@ -10086,6 +10144,365 @@
         ],
         "type": "object"
       },
+      "PrivacyReview": {
+        "properties": {
+          "agent": {
+            "description": "Harness name of the agent that reads or read the session",
+            "type": "string"
+          },
+          "agentPrompt": {
+            "description": "What the person gives any agent so that it reads the session and hands in suggestions",
+            "minLength": 1,
+            "type": "string"
+          },
+          "agentState": {
+            "$ref": "#/components/schemas/PrivacyReviewAgentState"
+          },
+          "items": {
+            "description": "In the order of the review",
+            "items": {
+              "$ref": "#/components/schemas/PrivacyReviewItem"
+            },
+            "type": "array"
+          },
+          "outOfDate": {
+            "type": "boolean"
+          },
+          "sessionId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "sessions": {
+            "description": "The session first, then its subagent sessions",
+            "items": {
+              "$ref": "#/components/schemas/PrivacyReviewSession"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "outOfDate",
+          "startedAt",
+          "sessions",
+          "items",
+          "agentState",
+          "agentPrompt"
+        ],
+        "type": "object"
+      },
+      "PrivacyReviewAgentRequest": {
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/PrivacyReviewAgentState",
+            "description": "waiting to wait for an agent's suggestions, or stopped to go on without them"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
+      "PrivacyReviewAgentState": {
+        "description": "Where the person's agent is in reading the session",
+        "enum": [
+          "not-asked",
+          "waiting",
+          "agent-reading",
+          "done",
+          "stopped"
+        ],
+        "examples": [
+          "not-asked",
+          "waiting",
+          "agent-reading",
+          "done",
+          "stopped"
+        ],
+        "title": "Privacy Review Agent State",
+        "type": "string"
+      },
+      "PrivacyReviewAnswer": {
+        "properties": {
+          "always": {
+            "description": "Save the text in the settings, so it is redacted in every transcript from now on. Only with choice redact",
+            "type": "boolean"
+          },
+          "choice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PrivacyReviewChoice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "group": {
+            "$ref": "#/components/schemas/PrivacyReviewGroup",
+            "description": "images, instructions or memory: every item of the group"
+          },
+          "itemId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "sessionId": {
+            "description": "The subagent session the answer is about; omit for the session itself",
+            "type": "string"
+          },
+          "text": {
+            "description": "A text the person marked, exactly as recorded. It is redacted wherever it is in the session",
+            "minLength": 1,
+            "type": "string"
+          },
+          "turnPosition": {
+            "description": "A turn to redact whole, with its tool calls",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "choice"
+        ],
+        "type": "object"
+      },
+      "PrivacyReviewChoice": {
+        "description": "Whether an item is redacted or left in",
+        "enum": [
+          "redact",
+          "leave-in"
+        ],
+        "examples": [
+          "redact",
+          "leave-in"
+        ],
+        "title": "Privacy Review Choice",
+        "type": "string"
+      },
+      "PrivacyReviewChoicesRequest": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/PrivacyReviewAnswer"
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "answers"
+        ],
+        "type": "object"
+      },
+      "PrivacyReviewErrorCode": {
+        "description": "Machine-readable reason a review route refused. Each token answers with one HTTP status",
+        "enum": [
+          "review_not_found",
+          "review_look_again",
+          "review_item_gone",
+          "review_not_publishable",
+          "review_too_large"
+        ],
+        "examples": [
+          "review_not_found",
+          "review_look_again",
+          "review_item_gone",
+          "review_not_publishable",
+          "review_too_large"
+        ],
+        "title": "Privacy Review Error Code",
+        "type": "string"
+      },
+      "PrivacyReviewGroup": {
+        "description": "What an item of a review is, in the order of the review",
+        "enum": [
+          "images",
+          "possible_passwords",
+          "emails",
+          "links",
+          "personal_details",
+          "other",
+          "instructions",
+          "memory",
+          "suggestions",
+          "redacted",
+          "added"
+        ],
+        "examples": [
+          "images",
+          "possible_passwords",
+          "emails",
+          "links",
+          "personal_details",
+          "other",
+          "instructions",
+          "memory",
+          "suggestions",
+          "redacted",
+          "added"
+        ],
+        "title": "Privacy Review Group",
+        "type": "string"
+      },
+      "PrivacyReviewImage": {
+        "properties": {
+          "bytes": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "id": {
+            "description": "Digest of the encoded image, the same wherever the image is",
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "mediaType": {
+            "type": "string"
+          },
+          "tool": {
+            "description": "Name of the tool that returned it",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "mediaType",
+          "bytes"
+        ],
+        "type": "object"
+      },
+      "PrivacyReviewItem": {
+        "properties": {
+          "agent": {
+            "description": "Harness name of the agent that suggested it",
+            "type": "string"
+          },
+          "always": {
+            "description": "The text is redacted in every transcript from now on",
+            "type": "boolean"
+          },
+          "choice": {
+            "$ref": "#/components/schemas/PrivacyReviewChoice"
+          },
+          "files": {
+            "description": "File names, for the groups instructions and memory",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "group": {
+            "$ref": "#/components/schemas/PrivacyReviewGroup"
+          },
+          "id": {
+            "description": "Names the item in setPrivacyReviewChoices. It is stable while the review stays",
+            "minLength": 1,
+            "type": "string"
+          },
+          "image": {
+            "$ref": "#/components/schemas/PrivacyReviewImage"
+          },
+          "kind": {
+            "description": "What was found, as an open token such as possible_credential, credential_file, keys or paths",
+            "type": "string"
+          },
+          "places": {
+            "description": "Where it is, in the order of the transcript. Empty when the transcript does not show it",
+            "items": {
+              "$ref": "#/components/schemas/PrivacyReviewPlace"
+            },
+            "type": "array"
+          },
+          "reason": {
+            "description": "Why the agent suggests it",
+            "type": "string"
+          },
+          "replacement": {
+            "description": "What readers see in its place when it is redacted",
+            "type": "string"
+          },
+          "sessionId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "text": {
+            "description": "The exact text as recorded. Absent for an image and for a whole file",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sessionId",
+          "group",
+          "kind",
+          "places"
+        ],
+        "type": "object"
+      },
+      "PrivacyReviewPlace": {
+        "properties": {
+          "toolCallId": {
+            "description": "The tool call of the turn that holds the item",
+            "type": "string"
+          },
+          "turnPosition": {
+            "description": "Zero-based position in the session's sessionDetail.turns",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "turnPosition"
+        ],
+        "type": "object"
+      },
+      "PrivacyReviewResult": {
+        "properties": {
+          "approval": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "approval"
+        ],
+        "type": "object"
+      },
+      "PrivacyReviewSession": {
+        "properties": {
+          "allImages": {
+            "$ref": "#/components/schemas/PrivacyReviewChoice"
+          },
+          "imagesKeptLocal": {
+            "description": "Images the person attached. They are never published",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "newMessages": {
+            "description": "Messages recorded after the reviewed copy. They are not published with it",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sessionId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": {
+            "description": "The title as the redaction rules leave it",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "newMessages",
+          "imagesKeptLocal"
+        ],
+        "type": "object"
+      },
       "ProjectAnalytics": {
         "properties": {
           "avgDurationPerActiveWeek": {
@@ -12012,6 +12429,19 @@
           "applied"
         ],
         "type": "object"
+      },
+      "RedactionMark": {
+        "description": "What readers see in place of something a person redacted",
+        "enum": [
+          "[redacted]",
+          "[image redacted]"
+        ],
+        "examples": [
+          "[redacted]",
+          "[image redacted]"
+        ],
+        "title": "Redaction Mark",
+        "type": "string"
       },
       "RelationshipNavigationStatus": {
         "description": "Closed session graph value",
@@ -14479,11 +14909,15 @@
         "description": "Machine-readable reason a local route refused to act on a running job. Each token answers with one HTTP status",
         "enum": [
           "sync_job_not_found",
-          "sync_push_running"
+          "sync_push_running",
+          "sync_push_look_again",
+          "sync_push_undecided"
         ],
         "examples": [
           "sync_job_not_found",
-          "sync_push_running"
+          "sync_push_running",
+          "sync_push_look_again",
+          "sync_push_undecided"
         ],
         "title": "Sync Job Error Code",
         "type": "string"
@@ -14621,6 +15055,13 @@
             "description": "Requested redaction level; omit to use the configured default",
             "type": "string"
           },
+          "reviews": {
+            "description": "The approval of every session of the push. The push is refused whole when one does not hold any more",
+            "items": {
+              "$ref": "#/components/schemas/SyncPushReview"
+            },
+            "type": "array"
+          },
           "sessionIds": {
             "description": "Local sessions to publish or update",
             "items": {
@@ -14666,6 +15107,24 @@
           "skipped",
           "errors",
           "sessions"
+        ],
+        "type": "object"
+      },
+      "SyncPushReview": {
+        "properties": {
+          "approval": {
+            "description": "From preparePrivacyReview",
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "sessionId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "approval"
         ],
         "type": "object"
       },

@@ -394,6 +394,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/publications/automatic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description List the sessions that automatic publishing sent from this computer, the newest first and each once, with what the check found in it afterwards. The check never holds an automatic publish back. Who can read a session now is in listPublications with include=audience. */
+        get: operations["listAutoPublishedSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quality": {
         parameters: {
             query?: never;
@@ -456,6 +473,92 @@ export interface paths {
         get: operations["getChangeDiff"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read the review of a session as it stands, with the choices so far, the suggestions of an agent that came in, and how many messages are newer than the reviewed copy. A client that waits for an agent polls this route. */
+        get: operations["getPrivacyReview"];
+        put?: never;
+        /** @description Start a review of a session and of its subagent sessions as they are stored now, in place of an earlier one, and return it. The server keeps this copy while the session goes on, so what is published later is what was reviewed. Saved choices from an earlier review still hold. Everything stays on this computer. Returns 403 with a JSON error, and changes nothing, when the request did not come from this local server: the request's Host header does not name a loopback address (code request_host_not_local), or a browser sent it from another origin or from a page this server did not serve (code request_origin_not_local). */
+        post: operations["startPrivacyReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/{sessionId}/agent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Wait for the suggestions of the person's agent, or stop waiting. Suggestions that come after the person stopped waiting are still kept. Publishing never depends on this. Returns 403 with a JSON error, and changes nothing, when the request did not come from this local server: the request's Host header does not name a loopback address (code request_host_not_local), or a browser sent it from another origin or from a page this server did not serve (code request_origin_not_local). */
+        put: operations["setPrivacyReviewAgent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/{sessionId}/choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Save answers of the person and return the review with them. An answer replaces the earlier one about the same thing, and a null choice takes it back. All answers of a request are saved, or none is. A choice holds for later versions of the session too, and for automatic publishing. Only the person's own page may call this: an agent hands in suggestions with the peasant command and never decides. Returns 403 with a JSON error, and changes nothing, when the request did not come from this local server: the request's Host header does not name a loopback address (code request_host_not_local), or a browser sent it from another origin or from a page this server did not serve (code request_origin_not_local). */
+        put: operations["setPrivacyReviewChoices"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/{sessionId}/images/{imageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read one image of the reviewed copy, so the person can see what they decide about. The answer may not be cached. */
+        get: operations["getPrivacyReviewImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/{sessionId}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Build what publishing the reviewed copy would send, with the choices so far, and return the approval that names it. Nothing is sent and no redacted copy is kept. A later choice, another redaction setting or a changed message makes the approval useless, and new messages do not. review_too_large says that the result is over the size limit; the person can redact images and try again. Returns 403 with a JSON error, and changes nothing, when the request did not come from this local server: the request's Host header does not name a loopback address (code request_host_not_local), or a browser sent it from another origin or from a page this server did not serve (code request_origin_not_local). */
+        post: operations["preparePrivacyReview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -868,7 +971,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Publish or update local sessions to Village and change who can read them. No collective is needed: with none, a first publish can be read only by its owner, and an update keeps who can read it. collectives.add shares each transcript with a collective, collectives.remove takes it back, and a collective named in neither keeps its access. The request carries no visibility and no license, unknown fields are refused, and the server applies no default license to a publish that names collectives. Each session result lists its steps in the order they ran, the content step first; its status describes the content, so a push that only changes collectives reports skipped with a skipped content step. A skipped step says why and is not a failure. A failed step keeps what Village had for it and makes the session an error; a later step the server did not run after a failure is not_attempted. The counts tally sessions by status after every step ran. The work belongs to the server, so it goes on when the page that sent the request goes away; listSyncJobs shows it while it runs, cancelSyncJob stops one session, and listPublications has the result. A push that names a session already being published is refused whole. Returns 403 with a JSON error, and changes nothing, when the request did not come from this local server: the request's Host header does not name a loopback address (code request_host_not_local), or a browser sent it from another origin or from a page this server did not serve (code request_origin_not_local). */
+        /** @description Publish or update local sessions to Village and change who can read them. No collective is needed: with none, a first publish can be read only by its owner, and an update keeps who can read it. collectives.add shares each transcript with a collective, collectives.remove takes it back, and a collective named in neither keeps its access. The request carries no visibility and no license, unknown fields are refused, and the server applies no default license to a publish that names collectives. Each session result lists its steps in the order they ran, the content step first; its status describes the content, so a push that only changes collectives reports skipped with a skipped content step. A skipped step says why and is not a failure. A failed step keeps what Village had for it and makes the session an error; a later step the server did not run after a failure is not_attempted. The counts tally sessions by status after every step ran. The work belongs to the server, so it goes on when the page that sent the request goes away; listSyncJobs shows it while it runs, cancelSyncJob stops one session, and listPublications has the result. A push that names a session already being published is refused whole. reviews carries the approval of preparePrivacyReview for every session of the push, or is absent. Each is then published exactly as it was shown, with its subagent sessions, and messages that came later wait. When the rules, the choices or the reviewed messages changed since, the push is refused whole with sync_push_look_again, and with sync_push_undecided while a possible password has no decision. Returns 403 with a JSON error, and changes nothing, when the request did not come from this local server: the request's Host header does not name a loopback address (code request_host_not_local), or a browser sent it from another origin or from a page this server did not serve (code request_origin_not_local). */
         post: operations["pushSyncSessions"];
         delete?: never;
         options?: never;
@@ -1151,6 +1254,9 @@ export interface components {
          */
         SchemaAutoPublishRuleKind: Schema.AutoPublishRuleKind;
         SchemaAutoPublishRuleRequest: Schema.AutoPublishRuleRequest;
+        SchemaAutoPublishedCheck: Schema.AutoPublishedCheck;
+        SchemaAutoPublishedSession: Schema.AutoPublishedSession;
+        SchemaAutoPublishedSessionsResponse: Schema.AutoPublishedSessionsResponse;
         /**
          * Change Binding
          * @description Strength of the evidence connecting a recorded session to a code change
@@ -1941,6 +2047,51 @@ export interface components {
         SchemaPositionedSegment: Schema.PositionedSegment;
         SchemaPositionedSegmentRef: Schema.PositionedSegmentRef;
         SchemaPositionedWindow: Schema.PositionedWindow;
+        SchemaPrivacyReview: Schema.PrivacyReview;
+        SchemaPrivacyReviewAgentRequest: Schema.PrivacyReviewAgentRequest;
+        /**
+         * Privacy Review Agent State
+         * @description Where the person's agent is in reading the session
+         * @example not-asked
+         * @example waiting
+         * @example agent-reading
+         * @example done
+         * @example stopped
+         * @enum {string}
+         */
+        SchemaPrivacyReviewAgentState: Schema.PrivacyReviewAgentState;
+        SchemaPrivacyReviewAnswer: Schema.PrivacyReviewAnswer;
+        /**
+         * Privacy Review Choice
+         * @description Whether an item is redacted or left in
+         * @example redact
+         * @example leave-in
+         * @enum {string}
+         */
+        SchemaPrivacyReviewChoice: Schema.PrivacyReviewChoice;
+        SchemaPrivacyReviewChoicesRequest: Schema.PrivacyReviewChoicesRequest;
+        /**
+         * Privacy Review Group
+         * @description What an item of a review is, in the order of the review
+         * @example images
+         * @example possible_passwords
+         * @example emails
+         * @example links
+         * @example personal_details
+         * @example other
+         * @example instructions
+         * @example memory
+         * @example suggestions
+         * @example redacted
+         * @example added
+         * @enum {string}
+         */
+        SchemaPrivacyReviewGroup: Schema.PrivacyReviewGroup;
+        SchemaPrivacyReviewImage: Schema.PrivacyReviewImage;
+        SchemaPrivacyReviewItem: Schema.PrivacyReviewItem;
+        SchemaPrivacyReviewPlace: Schema.PrivacyReviewPlace;
+        SchemaPrivacyReviewResult: Schema.PrivacyReviewResult;
+        SchemaPrivacyReviewSession: Schema.PrivacyReviewSession;
         SchemaProjectAnalytics: Schema.ProjectAnalytics;
         /**
          * Project Hash
@@ -2208,6 +2359,7 @@ export interface components {
         SchemaSyncPushCollectives: Schema.SyncPushCollectives;
         SchemaSyncPushRequest: Schema.SyncPushRequest;
         SchemaSyncPushResponse: Schema.SyncPushResponse;
+        SchemaSyncPushReview: Schema.SyncPushReview;
         SchemaSyncPushSessionResult: Schema.SyncPushSessionResult;
         /**
          * Sync Push Session Status
@@ -3589,6 +3741,35 @@ export interface operations {
             };
         };
     };
+    listAutoPublishedSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaAutoPublishedSessionsResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+        };
+    };
     getQualityPage: {
         parameters: {
             query?: {
@@ -3714,6 +3895,296 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SchemaChangeDiffPayload"];
+                };
+            };
+        };
+    };
+    getPrivacyReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Local session that is reviewed */
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaPrivacyReview"];
+                };
+            };
+            /** @description No stored session has this id, or nobody started a review of it. The JSON error code is one of: review_not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+            /** @description The session cannot be published as it is. The JSON error code is one of: review_not_publishable. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+        };
+    };
+    startPrivacyReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Local session that is reviewed */
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaPrivacyReview"];
+                };
+            };
+            /** @description Refused, and nothing was changed, because the request did not come from this local server. The JSON error code is request_host_not_local when the request's Host header does not name a loopback address, and request_origin_not_local when a browser sent it from another origin or from a page this server did not serve. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+            /** @description No stored session has this id, or nobody started a review of it. The JSON error code is one of: review_not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+            /** @description The session cannot be published as it is. The JSON error code is one of: review_not_publishable. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+        };
+    };
+    setPrivacyReviewAgent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Local session that is reviewed */
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchemaPrivacyReviewAgentRequest"];
+            };
+        };
+        responses: {
+            /** @description The state was saved. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Refused, and nothing was changed, because the request did not come from this local server. The JSON error code is request_host_not_local when the request's Host header does not name a loopback address, and request_origin_not_local when a browser sent it from another origin or from a page this server did not serve. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+            /** @description No stored session has this id, or nobody started a review of it. The JSON error code is one of: review_not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+        };
+    };
+    setPrivacyReviewChoices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Local session that is reviewed */
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchemaPrivacyReviewChoicesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaPrivacyReview"];
+                };
+            };
+            /** @description Refused, and nothing was changed, because the request did not come from this local server. The JSON error code is request_host_not_local when the request's Host header does not name a loopback address, and request_origin_not_local when a browser sent it from another origin or from a page this server did not serve. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+            /** @description No stored session has this id, or nobody started a review of it. The JSON error code is one of: review_not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+            /** @description What the request is about is not what the person was shown. Nothing was changed. The JSON error code is one of: review_item_gone. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+            /** @description The session cannot be published as it is. The JSON error code is one of: review_not_publishable. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+        };
+    };
+    getPrivacyReviewImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Session or subagent session that holds the image */
+                sessionId: string;
+                /** @description PrivacyReviewImage.id */
+                imageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image bytes, with the media type PrivacyReviewImage names. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": string;
+                };
+            };
+            /** @description No stored session has this id, or nobody started a review of it. The JSON error code is one of: review_not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+        };
+    };
+    preparePrivacyReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Local session that is reviewed */
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaPrivacyReviewResult"];
+                };
+            };
+            /** @description Refused, and nothing was changed, because the request did not come from this local server. The JSON error code is request_host_not_local when the request's Host header does not name a loopback address, and request_origin_not_local when a browser sent it from another origin or from a page this server did not serve. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+            /** @description No stored session has this id, or nobody started a review of it. The JSON error code is one of: review_not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+            /** @description What the request is about is not what the person was shown. Nothing was changed. The JSON error code is one of: review_look_again. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
+                };
+            };
+            /** @description The session cannot be published as it is. The JSON error code is one of: review_not_publishable, review_too_large. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
                 };
             };
         };
@@ -4776,7 +5247,7 @@ export interface operations {
                     "application/json": components["schemas"]["OpenapiLocalErrorResponse"];
                 };
             };
-            /** @description A session the request names is already being published. Nothing was sent for any session. The JSON error code is one of: sync_push_running. */
+            /** @description A session the request names is already being published, or is not what the person reviewed. Nothing was sent for any session. The JSON error code is one of: sync_push_running, sync_push_look_again, sync_push_undecided. */
             409: {
                 headers: {
                     [name: string]: unknown;

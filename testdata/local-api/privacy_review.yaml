@@ -1,0 +1,372 @@
+# The review a person does before they publish: what was found in the copy they
+# look at, their answers, the wait for their agent, and the approval a push
+# carries. Each case states which layer refuses it: shape is the published
+# component (and the generated Zod schema), semantics is the Go validator only.
+# All texts are made up.
+required_names:
+  - review-nothing-found-valid
+  - review-one-item-per-kind-valid
+  - review-with-subagent-valid
+  - review-first-session-is-another-rejected
+  - review-items-null-rejected
+  - review-state-outside-set-rejected
+  - review-prompt-missing-rejected
+  - review-prompt-blank-rejected
+  - review-session-twice-rejected
+  - review-item-id-twice-rejected
+  - review-item-in-unlisted-session-rejected
+  - review-group-outside-set-rejected
+  - review-choice-outside-set-rejected
+  - review-places-null-rejected
+  - review-item-text-and-image-rejected
+  - choices-one-item-valid
+  - choices-taken-back-valid
+  - choices-text-always-valid
+  - choices-first-turn-valid
+  - choices-all-images-of-a-subagent-valid
+  - choices-empty-rejected
+  - choices-choice-missing-rejected
+  - choices-two-things-rejected
+  - choices-nothing-named-rejected
+  - choices-group-without-one-answer-rejected
+  - choices-always-left-in-rejected
+  - choices-always-turn-rejected
+  - agent-waiting-valid
+  - agent-stopped-valid
+  - agent-done-rejected
+  - push-reviewed-valid
+  - push-approval-malformed-rejected
+  - push-review-of-unnamed-session-rejected
+  - push-session-reviewed-twice-rejected
+  - push-one-session-not-reviewed-rejected
+  - automatic-checked-and-not-yet-valid
+  - automatic-none-valid
+  - automatic-session-twice-rejected
+  - automatic-time-missing-rejected
+# The exact properties of each object. Everything a reader can compute stays
+# out: counts, headings, what is still to review, and the place in words.
+property_sets:
+  PrivacyReview: [sessionId, outOfDate, startedAt, sessions, items, agentState, agent, agentPrompt]
+  PrivacyReviewSession: [sessionId, title, allImages, newMessages, imagesKeptLocal]
+  PrivacyReviewItem: [id, sessionId, group, kind, text, replacement, reason, agent, image, files, places, choice, always]
+  PrivacyReviewPlace: [turnPosition, toolCallId]
+  PrivacyReviewImage: [id, mediaType, bytes, tool]
+  PrivacyReviewAnswer: [sessionId, itemId, text, turnPosition, group, choice, always]
+  PrivacyReviewResult: [approval]
+  SyncPushReview: [sessionId, approval]
+  AutoPublishedSession: [sessionId, publishedAt, repository, check]
+  AutoPublishedSessionsResponse: [sessions]
+  AutoPublishedCheck: [possiblePasswords, images]
+cases:
+  - name: review-nothing-found-valid
+    input:
+      schema: PrivacyReview
+      payload: {"sessionId": "s-1", "outOfDate": false, "startedAt": "2026-03-01T09:00:00Z", "sessions": [{"sessionId": "s-1", "newMessages": 0, "imagesKeptLocal": 0}], "items": [], "agentState": "not-asked", "agentPrompt": "run the command"}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "a clean session"}
+    mutation: {description: "nothing was found"}
+  - name: review-one-item-per-kind-valid
+    input:
+      schema: PrivacyReview
+      payload: {"sessionId": "s-1", "outOfDate": false, "startedAt": "2026-03-01T09:00:00Z", "sessions": [{"sessionId": "s-1", "newMessages": 0, "imagesKeptLocal": 0}], "items": [{"id": "i-1", "sessionId": "s-1", "group": "emails", "kind": "email", "text": "sam@example.com", "replacement": "<EMAIL>", "places": [{"turnPosition": 0}]}, {"id": "i-2", "sessionId": "s-1", "group": "images", "kind": "image", "replacement": "[image redacted]", "places": [{"turnPosition": 2, "toolCallId": "call-1"}], "image": {"id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "mediaType": "image/png", "bytes": 2048, "tool": "browser"}, "choice": "leave-in"}, {"id": "i-3", "sessionId": "s-1", "group": "instructions", "kind": "instructions", "replacement": "<EMAIL>", "places": [], "files": ["AGENTS.md"]}, {"id": "i-4", "sessionId": "s-1", "group": "suggestions", "kind": "text", "text": "sam@example.com", "replacement": "<EMAIL>", "places": [{"turnPosition": 0}], "reason": "a customer name", "agent": "codex", "choice": "redact", "always": true}], "agentState": "not-asked", "agentPrompt": "run the command"}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "every shape an item has"}
+    mutation: {description: "a text, an image, instruction files and a suggestion"}
+  - name: review-with-subagent-valid
+    input:
+      schema: PrivacyReview
+      payload: {"sessionId": "s-1", "outOfDate": false, "startedAt": "2026-03-01T09:00:00Z", "sessions": [{"sessionId": "s-1", "newMessages": 3, "imagesKeptLocal": 1, "allImages": "redact"}, {"sessionId": "s-2", "newMessages": 0, "imagesKeptLocal": 0}], "items": [{"id": "i-1", "sessionId": "s-2", "group": "emails", "kind": "email", "text": "sam@example.com", "replacement": "<EMAIL>", "places": [{"turnPosition": 0}]}], "agentState": "not-asked", "agentPrompt": "run the command"}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "subagents are published with the session"}
+    mutation: {description: "an item of a subagent session"}
+  - name: review-first-session-is-another-rejected
+    input:
+      schema: PrivacyReview
+      payload: {"sessionId": "s-9", "outOfDate": false, "startedAt": "2026-03-01T09:00:00Z", "sessions": [{"sessionId": "s-1", "newMessages": 0, "imagesKeptLocal": 0}], "items": [{"id": "i-1", "sessionId": "s-1", "group": "emails", "kind": "email", "text": "sam@example.com", "replacement": "<EMAIL>", "places": [{"turnPosition": 0}]}], "agentState": "not-asked", "agentPrompt": "run the command"}
+    expected: {valid: false, rejected_by: semantics, error_contains: first session is not the reviewed one}
+    classification: must-fail
+    provenance: {source: requirement, ref: "the session comes first"}
+    mutation: {description: "the reviewed session is not listed first"}
+  - name: review-items-null-rejected
+    input:
+      schema: PrivacyReview
+      payload: {"sessionId": "s-1", "outOfDate": false, "startedAt": "2026-03-01T09:00:00Z", "sessions": [{"sessionId": "s-1", "newMessages": 0, "imagesKeptLocal": 0}], "items": null, "agentState": "not-asked", "agentPrompt": "run the command"}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: items is null}
+    classification: must-fail
+    provenance: {source: requirement, ref: "an empty review emits []"}
+    mutation: {description: "items is null"}
+  - name: review-state-outside-set-rejected
+    input:
+      schema: PrivacyReview
+      payload: {"sessionId": "s-1", "outOfDate": false, "startedAt": "2026-03-01T09:00:00Z", "sessions": [{"sessionId": "s-1", "newMessages": 0, "imagesKeptLocal": 0}], "items": [{"id": "i-1", "sessionId": "s-1", "group": "emails", "kind": "email", "text": "sam@example.com", "replacement": "<EMAIL>", "places": [{"turnPosition": 0}]}], "agentState": "paused", "agentPrompt": "run the command"}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: outside the closed set}
+    classification: must-fail
+    provenance: {source: requirement, ref: "AllPrivacyReviewAgentStates"}
+    mutation: {description: "an unknown agent state"}
+  - name: review-prompt-missing-rejected
+    input:
+      schema: PrivacyReview
+      payload: {"sessionId": "s-1", "outOfDate": false, "startedAt": "2026-03-01T09:00:00Z", "sessions": [{"sessionId": "s-1", "newMessages": 0, "imagesKeptLocal": 0}], "items": [{"id": "i-1", "sessionId": "s-1", "group": "emails", "kind": "email", "text": "sam@example.com", "replacement": "<EMAIL>", "places": [{"turnPosition": 0}]}], "agentState": "not-asked"}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: agentPrompt is blank}
+    classification: must-fail
+    provenance: {source: requirement, ref: "the person needs a prompt to give"}
+    mutation: {description: "no prompt"}
+  - name: review-prompt-blank-rejected
+    input:
+      schema: PrivacyReview
+      payload: {"sessionId": "s-1", "outOfDate": false, "startedAt": "2026-03-01T09:00:00Z", "sessions": [{"sessionId": "s-1", "newMessages": 0, "imagesKeptLocal": 0}], "items": [{"id": "i-1", "sessionId": "s-1", "group": "emails", "kind": "email", "text": "sam@example.com", "replacement": "<EMAIL>", "places": [{"turnPosition": 0}]}], "agentState": "not-asked", "agentPrompt": " "}
+    expected: {valid: false, rejected_by: semantics, error_contains: agentPrompt is blank}
+    classification: must-fail
+    provenance: {source: requirement, ref: "the person needs a prompt to give"}
+    mutation: {description: "a prompt of spaces"}
+  - name: review-session-twice-rejected
+    input:
+      schema: PrivacyReview
+      payload: {"sessionId": "s-1", "outOfDate": false, "startedAt": "2026-03-01T09:00:00Z", "sessions": [{"sessionId": "s-1", "newMessages": 0, "imagesKeptLocal": 0}, {"sessionId": "s-1", "newMessages": 0, "imagesKeptLocal": 0}], "items": [{"id": "i-1", "sessionId": "s-1", "group": "emails", "kind": "email", "text": "sam@example.com", "replacement": "<EMAIL>", "places": [{"turnPosition": 0}]}], "agentState": "not-asked", "agentPrompt": "run the command"}
+    expected: {valid: false, rejected_by: semantics, error_contains: listed twice}
+    classification: must-fail
+    provenance: {source: requirement, ref: "one row per session"}
+    mutation: {description: "one session twice"}
+  - name: review-item-id-twice-rejected
+    input:
+      schema: PrivacyReview
+      payload: {"sessionId": "s-1", "outOfDate": false, "startedAt": "2026-03-01T09:00:00Z", "sessions": [{"sessionId": "s-1", "newMessages": 0, "imagesKeptLocal": 0}], "items": [{"id": "i-1", "sessionId": "s-1", "group": "emails", "kind": "email", "text": "sam@example.com", "replacement": "<EMAIL>", "places": [{"turnPosition": 0}]}, {"id": "i-1", "sessionId": "s-1", "group": "emails", "kind": "email", "text": "sam@example.com", "replacement": "<EMAIL>", "places": [{"turnPosition": 0}]}], "agentState": "not-asked", "agentPrompt": "run the command"}
+    expected: {valid: false, rejected_by: semantics, error_contains: shares it with another}
+    classification: must-fail
+    provenance: {source: requirement, ref: "an answer names one item"}
+    mutation: {description: "two items with one id"}
+  - name: review-item-in-unlisted-session-rejected
+    input:
+      schema: PrivacyReview
+      payload: {"sessionId": "s-1", "outOfDate": false, "startedAt": "2026-03-01T09:00:00Z", "sessions": [{"sessionId": "s-1", "newMessages": 0, "imagesKeptLocal": 0}], "items": [{"id": "i-1", "sessionId": "s-9", "group": "emails", "kind": "email", "text": "sam@example.com", "replacement": "<EMAIL>", "places": [{"turnPosition": 0}]}], "agentState": "not-asked", "agentPrompt": "run the command"}
+    expected: {valid: false, rejected_by: semantics, error_contains: the review does not list}
+    classification: must-fail
+    provenance: {source: requirement, ref: "items belong to the reviewed sessions"}
+    mutation: {description: "an item of another session"}
+  - name: review-group-outside-set-rejected
+    input:
+      schema: PrivacyReview
+      payload: {"sessionId": "s-1", "outOfDate": false, "startedAt": "2026-03-01T09:00:00Z", "sessions": [{"sessionId": "s-1", "newMessages": 0, "imagesKeptLocal": 0}], "items": [{"id": "i-1", "sessionId": "s-1", "group": "secrets", "kind": "email", "text": "sam@example.com", "replacement": "<EMAIL>", "places": [{"turnPosition": 0}]}], "agentState": "not-asked", "agentPrompt": "run the command"}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: outside the closed set}
+    classification: must-fail
+    provenance: {source: requirement, ref: "AllPrivacyReviewGroups"}
+    mutation: {description: "an unknown group"}
+  - name: review-choice-outside-set-rejected
+    input:
+      schema: PrivacyReview
+      payload: {"sessionId": "s-1", "outOfDate": false, "startedAt": "2026-03-01T09:00:00Z", "sessions": [{"sessionId": "s-1", "newMessages": 0, "imagesKeptLocal": 0}], "items": [{"id": "i-1", "sessionId": "s-1", "group": "emails", "kind": "email", "text": "sam@example.com", "replacement": "<EMAIL>", "places": [{"turnPosition": 0}], "choice": "leave_in"}], "agentState": "not-asked", "agentPrompt": "run the command"}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: outside the closed set}
+    classification: must-fail
+    provenance: {source: requirement, ref: "AllPrivacyReviewChoices"}
+    mutation: {description: "an underscore in the choice"}
+  - name: review-places-null-rejected
+    input:
+      schema: PrivacyReview
+      payload: {"sessionId": "s-1", "outOfDate": false, "startedAt": "2026-03-01T09:00:00Z", "sessions": [{"sessionId": "s-1", "newMessages": 0, "imagesKeptLocal": 0}], "items": [{"id": "i-1", "sessionId": "s-1", "group": "emails", "kind": "email", "text": "sam@example.com", "replacement": "<EMAIL>", "places": null}], "agentState": "not-asked", "agentPrompt": "run the command"}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: null places}
+    classification: must-fail
+    provenance: {source: requirement, ref: "no place emits []"}
+    mutation: {description: "places is null"}
+  - name: review-item-text-and-image-rejected
+    input:
+      schema: PrivacyReview
+      payload: {"sessionId": "s-1", "outOfDate": false, "startedAt": "2026-03-01T09:00:00Z", "sessions": [{"sessionId": "s-1", "newMessages": 0, "imagesKeptLocal": 0}], "items": [{"id": "i-1", "sessionId": "s-1", "group": "emails", "kind": "email", "text": "sam@example.com", "replacement": "<EMAIL>", "places": [{"turnPosition": 0}], "image": {"id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "mediaType": "image/png", "bytes": 1}}], "agentState": "not-asked", "agentPrompt": "run the command"}
+    expected: {valid: false, rejected_by: semantics, error_contains: both a text and an image}
+    classification: must-fail
+    provenance: {source: requirement, ref: "an item is one thing"}
+    mutation: {description: "an image with a text"}
+  - name: choices-one-item-valid
+    input:
+      schema: PrivacyReviewChoicesRequest
+      payload: {"answers": [{"itemId": "i-1", "choice": "redact"}]}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "an answer about an item"}
+    mutation: {description: "one answer"}
+  - name: choices-taken-back-valid
+    input:
+      schema: PrivacyReviewChoicesRequest
+      payload: {"answers": [{"itemId": "i-1", "choice": null}]}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "null takes an answer back"}
+    mutation: {description: "a null choice"}
+  - name: choices-text-always-valid
+    input:
+      schema: PrivacyReviewChoicesRequest
+      payload: {"answers": [{"text": "Project Heron", "choice": "redact", "always": true}]}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "redact in all future transcripts"}
+    mutation: {description: "a marked text for every transcript"}
+  - name: choices-first-turn-valid
+    input:
+      schema: PrivacyReviewChoicesRequest
+      payload: {"answers": [{"turnPosition": 0, "choice": "redact"}]}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "a whole turn"}
+    mutation: {description: "the first turn, position 0"}
+  - name: choices-all-images-of-a-subagent-valid
+    input:
+      schema: PrivacyReviewChoicesRequest
+      payload: {"answers": [{"sessionId": "s-2", "group": "images", "choice": "leave-in"}]}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "one answer for every image"}
+    mutation: {description: "all images of a subagent session"}
+  - name: choices-empty-rejected
+    input:
+      schema: PrivacyReviewChoicesRequest
+      payload: {"answers": []}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: answers is empty}
+    classification: must-fail
+    provenance: {source: requirement, ref: "at least one answer"}
+    mutation: {description: "no answer"}
+  - name: choices-choice-missing-rejected
+    input:
+      schema: PrivacyReviewChoicesRequest
+      payload: {"answers": [{"itemId": "i-1"}]}
+    expected: {valid: false, rejected_by: shape, go_rejects: false}
+    classification: must-fail
+    provenance: {source: requirement, ref: "taking an answer back is said, not implied"}
+    mutation: {description: "no choice key"}
+  - name: choices-two-things-rejected
+    input:
+      schema: PrivacyReviewChoicesRequest
+      payload: {"answers": [{"itemId": "i-1", "text": "Project Heron", "choice": "redact"}]}
+    expected: {valid: false, rejected_by: semantics, error_contains: names 2 things}
+    classification: must-fail
+    provenance: {source: requirement, ref: "an answer is about one thing"}
+    mutation: {description: "an item and a text"}
+  - name: choices-nothing-named-rejected
+    input:
+      schema: PrivacyReviewChoicesRequest
+      payload: {"answers": [{"choice": "redact"}]}
+    expected: {valid: false, rejected_by: semantics, error_contains: names 0 things}
+    classification: must-fail
+    provenance: {source: requirement, ref: "an answer is about one thing"}
+    mutation: {description: "a choice about nothing"}
+  - name: choices-group-without-one-answer-rejected
+    input:
+      schema: PrivacyReviewChoicesRequest
+      payload: {"answers": [{"group": "possible_passwords", "choice": "leave-in"}]}
+    expected: {valid: false, rejected_by: semantics, error_contains: have one answer for all}
+    classification: must-fail
+    provenance: {source: requirement, ref: "possible passwords are decided one by one"}
+    mutation: {description: "every possible password left in at once"}
+  - name: choices-always-left-in-rejected
+    input:
+      schema: PrivacyReviewChoicesRequest
+      payload: {"answers": [{"text": "Project Heron", "choice": "leave-in", "always": true}]}
+    expected: {valid: false, rejected_by: semantics, error_contains: is for every transcript}
+    classification: must-fail
+    provenance: {source: requirement, ref: "the settings only redact"}
+    mutation: {description: "always with leave-in"}
+  - name: choices-always-turn-rejected
+    input:
+      schema: PrivacyReviewChoicesRequest
+      payload: {"answers": [{"turnPosition": 1, "choice": "redact", "always": true}]}
+    expected: {valid: false, rejected_by: semantics, error_contains: is for every transcript}
+    classification: must-fail
+    provenance: {source: requirement, ref: "only a text can be saved in the settings"}
+    mutation: {description: "always with a turn"}
+  - name: agent-waiting-valid
+    input:
+      schema: PrivacyReviewAgentRequest
+      payload: {"state": "waiting"}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "the person asked their agent"}
+    mutation: {description: "waiting"}
+  - name: agent-stopped-valid
+    input:
+      schema: PrivacyReviewAgentRequest
+      payload: {"state": "stopped"}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "the person goes on"}
+    mutation: {description: "stopped"}
+  - name: agent-done-rejected
+    input:
+      schema: PrivacyReviewAgentRequest
+      payload: {"state": "done"}
+    expected: {valid: false, rejected_by: semantics, error_contains: cannot be set by the person}
+    classification: must-fail
+    provenance: {source: requirement, ref: "only an agent finishes"}
+    mutation: {description: "a state only an agent reaches"}
+  - name: push-reviewed-valid
+    input:
+      schema: SyncPushRequest
+      payload: {"sessionIds": ["s-1", "s-2"], "reviews": [{"sessionId": "s-1", "approval": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, {"sessionId": "s-2", "approval": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "every session was reviewed"}
+    mutation: {description: "two reviewed sessions"}
+  - name: push-approval-malformed-rejected
+    input:
+      schema: SyncPushRequest
+      payload: {"sessionIds": ["s-1"], "reviews": [{"sessionId": "s-1", "approval": "yes"}]}
+    expected: {valid: false, rejected_by: shape, go_rejects: false}
+    classification: must-fail
+    provenance: {source: requirement, ref: "an approval is a digest"}
+    mutation: {description: "a word as approval"}
+  - name: push-review-of-unnamed-session-rejected
+    input:
+      schema: SyncPushRequest
+      payload: {"sessionIds": ["s-1"], "reviews": [{"sessionId": "s-2", "approval": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}
+    expected: {valid: false, rejected_by: semantics, error_contains: which sessionIds does not}
+    classification: must-fail
+    provenance: {source: requirement, ref: "a review belongs to a pushed session"}
+    mutation: {description: "a review of another session"}
+  - name: push-session-reviewed-twice-rejected
+    input:
+      schema: SyncPushRequest
+      payload: {"sessionIds": ["s-1"], "reviews": [{"sessionId": "s-1", "approval": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, {"sessionId": "s-1", "approval": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}
+    expected: {valid: false, rejected_by: semantics, error_contains: no approval or two reviews}
+    classification: must-fail
+    provenance: {source: requirement, ref: "one approval per session"}
+    mutation: {description: "two approvals"}
+  - name: automatic-checked-and-not-yet-valid
+    input:
+      schema: AutoPublishedSessionsResponse
+      payload: {"sessions": [{"sessionId": "s-1", "publishedAt": "2026-03-01T09:00:00Z", "repository": "mossgate/seed-planner", "check": {"possiblePasswords": 1, "images": 0}}, {"sessionId": "s-2", "publishedAt": "2026-03-01T09:00:00Z", "repository": "mossgate/seed-planner"}]}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "the check runs after the publish"}
+    mutation: {description: "one session checked, one not yet"}
+  - name: automatic-none-valid
+    input:
+      schema: AutoPublishedSessionsResponse
+      payload: {"sessions": []}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "nothing was published automatically"}
+    mutation: {description: "an empty list"}
+  - name: automatic-session-twice-rejected
+    input:
+      schema: AutoPublishedSessionsResponse
+      payload: {"sessions": [{"sessionId": "s-1", "publishedAt": "2026-03-01T09:00:00Z", "repository": "mossgate/seed-planner"}, {"sessionId": "s-1", "publishedAt": "2026-03-01T09:00:00Z", "repository": "mossgate/seed-planner"}]}
+    expected: {valid: false, rejected_by: semantics, error_contains: listed twice}
+    classification: must-fail
+    provenance: {source: requirement, ref: "one row per session"}
+    mutation: {description: "one session twice"}
+  - name: automatic-time-missing-rejected
+    input:
+      schema: AutoPublishedSessionsResponse
+      payload: {"sessions": [{"sessionId": "s-1", "repository": "mossgate/seed-planner"}]}
+    expected: {valid: false, rejected_by: shape, go_rejects: true, go_error_contains: the time it was published}
+    classification: must-fail
+    provenance: {source: requirement, ref: "the report says when"}
+    mutation: {description: "no time"}
+  - name: push-one-session-not-reviewed-rejected
+    input:
+      schema: SyncPushRequest
+      payload: {"sessionIds": ["s-1", "s-2"], "reviews": [{"sessionId": "s-1", "approval": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}
+    expected: {valid: false, rejected_by: semantics, error_contains: only 1 of 2 sessions}
+    classification: must-fail
+    provenance: {source: requirement, ref: "nothing goes out unseen beside a reviewed session"}
+    mutation: {description: "one session of two has no approval"}

@@ -32,7 +32,7 @@ func addVillageTranscriptAuxOperations(r *openapi31.Reflector) error {
 		{
 			// unstring-allow: go-endpoint-literal — this declaration defines the route, and the route members are generated from it
 			method: http.MethodDelete, path: "/api/v1/transcripts/{id}", id: "deleteTranscript", tag: "transcripts",
-			description: "Delete an owned transcript and its stored content. A missing blob store also returns 503; Retry-After is present only for a session lookup failure.",
+			description: "Delete an owned transcript and its stored content, and the transcripts of its subagent sessions with theirs. None of them can be read afterwards. A missing blob store also returns 503; Retry-After is present only for a session lookup failure.",
 			requests:    []interface{}{transcriptPath}, session: villageSessionRequired,
 			response:      new(schema.VillageStatusResponse),
 			errorStatuses: []int{400, 403, 404, 500, 503},
