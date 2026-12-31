@@ -7480,6 +7480,20 @@ paths:
         access is decided.'
       operationId: getTranscriptContent
       parameters:
+      - description: Set to data to get the files of the published images too. Without
+          it a published image reads not_published, so a reader that does not know
+          published images still opens the transcript. The paged reads always name
+          a published image by its ref, which getTranscriptImage serves.
+        in: query
+        name: images
+        schema:
+          description: Set to data to get the files of the published images too. Without
+            it a published image reads not_published, so a reader that does not know
+            published images still opens the transcript. The paged reads always name
+            a published image by its ref, which getTranscriptImage serves.
+          enum:
+          - data
+          type: string
       - description: Transcript identifier
         in: path
         name: id
@@ -7729,6 +7743,134 @@ paths:
               schema:
                 type: string
               style: simple
+      tags:
+      - transcripts
+  /api/v1/transcripts/{id}/images/{ref}:
+    get:
+      description: 'Read the file of one published image of a transcript. Access is
+        the transcript''s own and is decided first, on every request: a viewer who
+        may not read the transcript receives the same 404 as for an image it does
+        not have. The media type is the one in the transcript, image/png or image/jpeg,
+        and no other is ever served. The file holds no descriptive data such as a
+        place, a camera or an author. It is gone when the transcript is deleted. A
+        ref that is not a lowercase 64-hex sha256 is 400. A temporary load refusal
+        is 503 with Retry-After. Refusals are no-store. A transcript whose stored
+        content an operator recorded as lost answers 410 after access is decided.'
+      operationId: getTranscriptImage
+      parameters:
+      - description: Transcript identifier
+        in: path
+        name: id
+        required: true
+        schema:
+          $ref: '#/components/schemas/SchemaTranscriptID'
+          description: Transcript identifier
+      - description: Lowercase 64-hex sha256 of the image file, from an image part
+          of the transcript
+        in: path
+        name: ref
+        required: true
+        schema:
+          description: Lowercase 64-hex sha256 of the image file, from an image part
+            of the transcript
+          maxLength: 64
+          minLength: 64
+          pattern: ^[0-9a-f]{64}$
+          type: string
+      - description: Optional entity tag of the image as it was served before.
+        in: header
+        name: If-None-Match
+        schema:
+          description: Optional entity tag of the image as it was served before.
+          type: string
+      responses:
+        "200":
+          content:
+            image/jpeg:
+              schema:
+                contentEncoding: binary
+                contentMediaType: image/jpeg
+                format: binary
+                type: string
+            image/png:
+              schema:
+                contentEncoding: binary
+                contentMediaType: image/png
+                format: binary
+                type: string
+          description: The image file, image/png or image/jpeg, exactly as it was
+            published.
+          headers:
+            Cache-Control:
+              description: Only the reader's own browser may keep the image, and it
+                asks again before each use.
+              required: true
+              schema:
+                const: private, no-cache
+                type: string
+              style: simple
+            Content-Security-Policy:
+              description: Nothing in the file may run or load anything.
+              required: true
+              schema:
+                const: default-src 'none'; sandbox
+                type: string
+              style: simple
+            ETag:
+              description: The quoted ref.
+              required: true
+              schema:
+                type: string
+              style: simple
+            X-Content-Type-Options:
+              description: The media type is the declared one.
+              required: true
+              schema:
+                const: nosniff
+                type: string
+              style: simple
+            X-Robots-Tag:
+              description: The image is not for search engines.
+              required: true
+              schema:
+                const: noindex
+                type: string
+              style: simple
+        "304":
+          description: The reader may still read the transcript, and the image is
+            the one named in If-None-Match.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: Bad Request
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: Not Found
+        "410":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: Gone. The transcript's stored content has been lost and cannot
+            be loaded; an operator recorded the loss. Access is decided first, so
+            a viewer who may not read the transcript receives 404.
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: Internal Server Error
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaVillageErrorResponse'
+          description: Service Unavailable
       tags:
       - transcripts
   /api/v1/transcripts/{id}/pulls:
@@ -11593,37 +11735,41 @@ components:
     SchemaImagePart:
       properties:
         byteSize:
-          description: Exact stored byte size. Zero means unset or no bytes, and an
-            explicit zero is accepted as unset; a published transcript never carries
-            a nonzero size.
+          description: Exact size of the image file in bytes. Zero means unset or
+            no bytes, and an explicit zero is accepted as unset.
           minimum: 0
           type: integer
+        data:
+          contentEncoding: base64
+          description: The image file as padded standard base64. Only in a published
+            transcript as it is uploaded, stored and pulled, and only for an image
+            the publisher chose to publish. A paged or browser read carries ref without
+            it.
+          type: string
         height:
           description: Optional recorded pixel height; zero means unset or unknown,
-            and an explicit zero is accepted as unset. A published transcript never
-            carries a nonzero height.
+            and an explicit zero is accepted as unset.
           minimum: 0
           type: integer
         mediaType:
           $ref: '#/components/schemas/SchemaImageMediaType'
           description: Recorded image/png or image/jpeg media type. Absent for an
-            unsupported source type or a published transcript.
+            unsupported source type and for an image that was not published.
         omittedReason:
           $ref: '#/components/schemas/SchemaOmittedReason'
-          description: 'Why the bytes are absent: unsupported (wins for a non-recorded
-            media type), too_large, missing, or not_published. Omit when local bytes
-            are present.'
+          description: 'Why the image is absent: unsupported (wins for a non-recorded
+            media type), too_large, missing, or not_published. Omit when the image
+            is present.'
         ref:
-          description: Lowercase 64-hex content address of the stored image. Absent
-            when the bytes are omitted or the transcript is published.
+          description: Lowercase 64-hex sha256 of the image file. Absent when the
+            image is left out.
           maxLength: 64
           minLength: 64
           pattern: ^[0-9a-f]{64}$
           type: string
         width:
           description: Optional recorded pixel width; zero means unset or unknown,
-            and an explicit zero is accepted as unset. A published transcript never
-            carries a nonzero width.
+            and an explicit zero is accepted as unset.
           minimum: 0
           type: integer
       type: object
@@ -12730,7 +12876,14 @@ components:
               turn carries a non-empty contentParts list, text-only or image-bearing,
               and guarantees ordered preservation of every part through storage, typed
               migration, rewrite, serving, and publication, including the published
-              not_published image shape.
+              not_published image shape. published_images_v1 is required iff any main
+              or earlier-history turn carries an image part with data, and guarantees
+              that the file is checked against its ref, media type and size and refused
+              when it still holds descriptive data, before persistence with no invalid
+              side effects, that it is kept byte for byte in storage and pull, that
+              reads carry its ref without data and getTranscriptImage serves it to
+              those who may read the transcript and to nobody else, and that it is
+              deleted with the transcript.
             title: Content Capability
             type: string
           type: array

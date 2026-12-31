@@ -2,6 +2,7 @@ package openapi
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 
 	schema "github.com/peasant-labs/schema"
@@ -80,6 +81,9 @@ func BuildSegmentedReadSpec(protocolVersion, documentVersion string) (*openapi31
 		if turnSchema, ok := selected["TranscriptTurn"]; ok {
 			selected["TranscriptTurn"] = omitSchemaProperty(turnSchema, "displayNumber")
 		}
+		if imageSchema, ok := selected["ImagePart"]; ok {
+			selected["ImagePart"] = historicalImagePart(imageSchema)
+		}
 	}
 	spec.Components.Schemas = selected
 	spec.Info.WithTitle("Peasant Segmented Read Protocol v" + documentVersion).
@@ -108,6 +112,33 @@ func omitSchemaProperty(schemaMap map[string]interface{}, property string) map[s
 	}
 	clonedSchema["properties"] = clonedProps
 	return clonedSchema
+}
+
+// historicalImagePart returns the image part as the 0.1.0 document describes it,
+// from before an image could be published.
+func historicalImagePart(imageSchema map[string]interface{}) map[string]interface{} {
+	historical := omitSchemaProperty(imageSchema, "data")
+	properties, ok := historical["properties"].(map[string]interface{}) // unstring-allow: go-json-key-assert — this edits a generic OpenAPI schema node, not a contract payload
+	if !ok {
+		return historical
+	}
+	for name, description := range map[string]string{
+		"ref":           "Lowercase 64-hex content address of the stored image. Absent when the bytes are omitted or the transcript is published.",
+		"mediaType":     "Recorded image/png or image/jpeg media type. Absent for an unsupported source type or a published transcript.",
+		"byteSize":      "Exact stored byte size. Zero means unset or no bytes, and an explicit zero is accepted as unset; a published transcript never carries a nonzero size.",
+		"width":         "Optional recorded pixel width; zero means unset or unknown, and an explicit zero is accepted as unset. A published transcript never carries a nonzero width.",
+		"height":        "Optional recorded pixel height; zero means unset or unknown, and an explicit zero is accepted as unset. A published transcript never carries a nonzero height.",
+		"omittedReason": "Why the bytes are absent: unsupported (wins for a non-recorded media type), too_large, missing, or not_published. Omit when local bytes are present.",
+	} {
+		property, ok := properties[name].(map[string]interface{})
+		if !ok {
+			continue
+		}
+		property = maps.Clone(property)
+		property["description"] = description
+		properties[name] = property
+	}
+	return historical
 }
 
 // The minimum document is an already-shipped artifact; later selector changes

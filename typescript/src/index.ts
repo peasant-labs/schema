@@ -16,10 +16,10 @@ import { NativeMetadataKindHarness } from "./internal/generated/native-metadata-
 
 import { zHarness, zObservedModelID, zNativeMetadataRecord, zTurnDetail, zProjectHash, zServerMessage, zSessionDetailPayload, zSessionDetailReadPayload, zTranscriptContent, type ProjectHash } from "./internal/generated/contract/zod.gen.js";
 import { zLocalKickstartPreview, zLocalKickstartPreviewRequest, zLocalKickstartPreviewEvent, type LocalKickstartPreview, type LocalKickstartPreviewRequest, type LocalKickstartPreviewEvent, type LocalKickstartPreviewDirectory, type LocalKickstartPreviewSegment } from "./internal/generated/contract/zod.gen.js";
-import { LocalKickstartPreviewOp, LocalKickstartPreviewEventKind, LocalKickstartPreviewContinuation, MessageType, isClaudeCodeCompactionTrigger } from "./internal/generated/enums.gen.js";
+import { LocalKickstartPreviewOp, LocalKickstartPreviewEventKind, LocalKickstartPreviewContinuation, MessageType, OmittedReason, isClaudeCodeCompactionTrigger } from "./internal/generated/enums.gen.js";
 import { MaxLocalKickstartPreviewNodeIDBytes, MaxTranscriptDirectoryRefs } from "./internal/generated/kickstart-limits.gen.js";
 import { isConversationTurn } from "./conversation-turn.js";
-import { maxNativeMetadataStringBytes } from "./internal/generated/metadata-limits.gen.js";
+import { maxNativeMetadataStringBytes, maxPublishedImageBytes } from "./internal/generated/metadata-limits.gen.js";
 import { wireAliasShapes } from "./internal/generated/wire-alias-shapes.gen.js";
 
 function assertProjectHash(value: unknown, operation: "newProjectHash" | "validateProjectHash"): asserts value is ProjectHash {
@@ -480,7 +480,16 @@ function validateContentParts(turns: NonNullable<Detail["turns"]>, mode: "local"
     if (part.image === undefined) continue; // the part-level schema already refuses this
     const reason = part.image.omittedReason;
     if (mode === "local" && reason === "not_published") failSemantic("durable local detail must not carry the not_published image reason");
-    if (mode === "published" && reason !== "not_published") failSemantic("a published detail must carry the not_published image reason on every image part");
+    const { ref, mediaType, byteSize = 0, width = 0, height = 0, data = "" } = part.image;
+    if (mode === "local") {
+      if (data !== "") failSemantic("durable local detail must not carry image data");
+    } else if (reason !== undefined) {
+      if (reason !== OmittedReason.NotPublished) failSemantic("a published detail must carry the not_published reason on every image it leaves out");
+      if (ref !== undefined || mediaType !== undefined || byteSize !== 0 || width !== 0 || height !== 0 || data !== "") failSemantic("a not_published image must carry nothing but its reason");
+    } else {
+      if (ref === undefined || mediaType === undefined || byteSize < 1 || byteSize > maxPublishedImageBytes) failSemantic("a published image must carry its ref, media type and size");
+      if (data.length !== 4 * Math.ceil(byteSize / 3)) failSemantic("published image data must be the whole file of the stated size");
+    }
   }
 }
 

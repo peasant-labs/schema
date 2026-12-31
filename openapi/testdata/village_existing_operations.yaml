@@ -17,4 +17,14 @@ allowed_changes:
     - completeTranscriptUpload
     # Description only: the subagent transcripts are deleted too.
     - deleteTranscript
-  components: []
+    # Descriptions only: the capability list names published_images_v1.
+    - getSchemaVersion
+    # The optional images parameter, for the files of published images.
+    - getTranscriptContent
+    # The image part describes published images.
+    - getTranscriptSegment
+  components:
+    # The optional data of a published image, and descriptions.
+    - SchemaImagePart
+    # Descriptions only: the capability list names published_images_v1.
+    - SchemaSchemaVersionResponse

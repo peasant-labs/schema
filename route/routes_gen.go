@@ -1368,6 +1368,23 @@ func VillageGetTranscriptHeaderPath(id string) (string, error) {
 	return "/api/v1/transcripts/" + pathSegment(id) + "/header", nil
 }
 
+// VillageGetTranscriptImage is GET /api/v1/transcripts/{id}/images/{ref}
+// (operationId getTranscriptImage) in the Village API document.
+var VillageGetTranscriptImage = Route{method: MethodGet, pattern: "/api/v1/transcripts/{id}/images/{ref}", operationID: "getTranscriptImage"}
+
+// VillageGetTranscriptImagePath returns the path of VillageGetTranscriptImage.
+// Each string parameter is escaped as one path segment with url.PathEscape;
+// an empty, "." or ".." value is refused with a *PathSegmentError.
+func VillageGetTranscriptImagePath(id, ref string) (string, error) {
+	if err := checkPathSegment(VillageGetTranscriptImage, "id", id); err != nil {
+		return "", err
+	}
+	if err := checkPathSegment(VillageGetTranscriptImage, "ref", ref); err != nil {
+		return "", err
+	}
+	return "/api/v1/transcripts/" + pathSegment(id) + "/images/" + pathSegment(ref), nil
+}
+
 // VillageListTranscriptPullRequests is GET /api/v1/transcripts/{id}/pulls
 // (operationId listTranscriptPullRequests) in the Village API document.
 var VillageListTranscriptPullRequests = Route{method: MethodGet, pattern: "/api/v1/transcripts/{id}/pulls", operationID: "listTranscriptPullRequests"}
@@ -1763,6 +1780,7 @@ var AllVillage = []Route{
 	VillageListTranscriptCommits,
 	VillageGetTranscriptContent,
 	VillageGetTranscriptHeader,
+	VillageGetTranscriptImage,
 	VillageListTranscriptPullRequests,
 	VillageGetTranscriptSegments,
 	VillageLocateTranscriptEntry,

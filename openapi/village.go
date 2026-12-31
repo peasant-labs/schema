@@ -459,6 +459,9 @@ func BuildVillageAPISpec() (*openapi31.Spec, error) {
 	if err := addVillageCollectiveAliases(r.Spec); err != nil {
 		return nil, err
 	}
+	if err := setTranscriptImageResponse(r.Spec); err != nil {
+		return nil, err
+	}
 	if err := setTranscriptContentHashHeader(r.Spec); err != nil {
 		return nil, err
 	}
@@ -659,6 +662,15 @@ func addVillageCollectiveOperations(r *openapi31.Reflector) error {
 	transcriptPath := new(struct {
 		ID schema.TranscriptID `path:"id" description:"Transcript identifier"`
 	})
+	transcriptContentQuery := new(struct {
+		ID     schema.TranscriptID `path:"id" description:"Transcript identifier"`
+		Images string              `query:"images" enum:"data" description:"Set to data to get the files of the published images too. Without it a published image reads not_published, so a reader that does not know published images still opens the transcript. The paged reads always name a published image by its ref, which getTranscriptImage serves."`
+	})
+	transcriptImageQuery := new(struct {
+		ID          schema.TranscriptID `path:"id" description:"Transcript identifier"`
+		Ref         string              `path:"ref" pattern:"^[0-9a-f]{64}$" minLength:"64" maxLength:"64" description:"Lowercase 64-hex sha256 of the image file, from an image part of the transcript"`
+		IfNoneMatch string              `header:"If-None-Match" description:"Optional entity tag of the image as it was served before."`
+	})
 	transcriptHeaderQuery := new(struct {
 		ID             schema.TranscriptID `path:"id" description:"Transcript identifier"`
 		Revision       string              `query:"revision" description:"Optional revision to read; omission selects the current revision."`
@@ -763,8 +775,16 @@ func addVillageCollectiveOperations(r *openapi31.Reflector) error {
 		{
 			method: http.MethodGet, path: "/api/v1/transcripts/{id}/content", id: "getTranscriptContent", tag: "transcripts",
 			description: "Get the durable transcript content envelope. This response never includes authorized relationship navigation. When the transcript's owner is anonymous to this viewer, sessionDetail is served without its repository identity: project, workingDirectory, gitBranch, gitRemote and every childSessions[].project are absent. Text inside the conversation is content and is not covered. " + transcriptContentLostNote,
-			requests:    []interface{}{transcriptPath}, response: new(schema.TranscriptContent),
+			requests:    []interface{}{transcriptContentQuery}, response: new(schema.TranscriptContent),
 			errorStatuses:  []int{http.StatusBadRequest, http.StatusNotFound, http.StatusGone},
+			errorSummaries: map[int]string{http.StatusGone: transcriptContentLostGone},
+		},
+		{
+			// unstring-allow: go-endpoint-literal — this declares the route itself
+			method: http.MethodGet, path: "/api/v1/transcripts/{id}/images/{ref}", id: "getTranscriptImage", tag: "transcripts",
+			description: "Read the file of one published image of a transcript. Access is the transcript's own and is decided first, on every request: a viewer who may not read the transcript receives the same 404 as for an image it does not have. The media type is the one in the transcript, image/png or image/jpeg, and no other is ever served. The file holds no descriptive data such as a place, a camera or an author. It is gone when the transcript is deleted. A ref that is not a lowercase 64-hex sha256 is 400. A temporary load refusal is 503 with Retry-After. Refusals are no-store. " + transcriptContentLostNote,
+			requests:    []interface{}{transcriptImageQuery}, response: new(struct{}),
+			errorStatuses:  []int{http.StatusBadRequest, http.StatusNotFound, http.StatusGone, http.StatusInternalServerError, http.StatusServiceUnavailable},
 			errorSummaries: map[int]string{http.StatusGone: transcriptContentLostGone},
 		},
 		{

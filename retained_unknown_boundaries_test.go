@@ -145,7 +145,12 @@ func TestRetainedUnknownCanonicalKeys(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(schema.RequiredContentCapabilities(baseline), schema.AllContentCapabilities) {
+	// A local detail never carries the file of an image, so that one capability
+	// cannot be in the baseline.
+	want := slices.DeleteFunc(slices.Clone(schema.AllContentCapabilities), func(c schema.ContentCapability) bool {
+		return c == schema.ContentCapabilityPublishedImagesV1
+	})
+	if !slices.Equal(schema.RequiredContentCapabilities(baseline), want) {
 		t.Fatal("alias baseline does not carry every existing capability")
 	}
 	wrap := func(detail []byte) []byte {
@@ -163,7 +168,7 @@ func TestRetainedUnknownCanonicalKeys(t *testing.T) {
 				if (err == nil) != c.Expected {
 					t.Fatalf("standalone alias accepted=%v: %v", err == nil, err)
 				}
-				if err == nil && !slices.Equal(schema.RequiredContentCapabilities(value), schema.AllContentCapabilities) {
+				if err == nil && !slices.Equal(schema.RequiredContentCapabilities(value), want) {
 					t.Fatal("additive field removed evidence requirements")
 				}
 				mutated = wrap(mutated)

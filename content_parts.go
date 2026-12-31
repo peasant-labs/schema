@@ -1,6 +1,7 @@
 package schema
 
 import (
+	"encoding/base64"
 	"fmt"
 	"slices"
 	"unicode/utf8"
@@ -10,11 +11,13 @@ import (
 
 // ImagePartMode selects which image-part shape a caller is validating. Local is
 // the durable/local-detail shape: an accepted image names its content reference
-// and byte size. Published is the bounded publication shape: a published
-// transcript never carries bytes, a reference, media type, size, or dimensions,
-// and instead says the image was not published. The same ImagePart struct
-// carries both shapes so one type describes the ordered content list end to
-// end. A payload's mode is selected by the caller; it is never inferred from the
+// and byte size. Published is the publication shape: an image the publisher left
+// out says only that it was not published, and an image the publisher chose to
+// publish carries its file. A reader of a published transcript gets the second
+// one without the file, as ServedImagePart returns it; that is the local shape,
+// so every reader that draws local images can draw it. The same ImagePart struct
+// carries both shapes so one type describes the ordered content list end to end.
+// A payload's mode is selected by the caller; it is never inferred from the
 // parts themselves.
 type ImagePartMode string
 
@@ -24,6 +27,11 @@ const (
 	// ImagePartModePublished validates the publication image shape.
 	ImagePartModePublished ImagePartMode = "published"
 )
+
+// PublishedImageMaxBytes is the largest image file a published transcript may
+// carry. Every image of a transcript also counts toward the size of its document,
+// as base64, which is a third larger than the file.
+const PublishedImageMaxBytes = 16777216
 
 // ImageMediaType is the closed set of recorded image media types. A source
 // image whose declared type is outside this set is recorded as an unsupported
@@ -54,7 +62,7 @@ func (ImageMediaType) JSONSchema() (jsonschema.Schema, error) {
 }
 
 // OmittedReason says why an image part carries no bytes. The empty value means
-// the image bytes are present locally. not_published means the image was
+// the image is present, locally or in the published transcript. not_published means the image was
 // deliberately omitted from a published transcript.
 //
 // unsupported takes precedence over too_large: a source media type outside the
@@ -77,7 +85,7 @@ const (
 	// absent. The reference may still be known; the size is always zero.
 	OmittedReasonMissing OmittedReason = "missing"
 	// OmittedReasonNotPublished records an image the publisher deliberately
-	// omitted. It is the only reason a published transcript may carry.
+	// left out. It is the only reason a published transcript may carry.
 	OmittedReasonNotPublished OmittedReason = "not_published"
 )
 
@@ -128,31 +136,33 @@ func (TurnPartType) JSONSchema() (jsonschema.Schema, error) {
 }
 
 // ImagePart is one ordered image block of a turn. The local shape names the
-// content-addressed reference and the recorded metadata; the published shape
-// carries only the omission reason, never bytes, a reference, a media type, a
-// size, or dimensions.
+// content-addressed reference and the recorded metadata. In a published
+// transcript an image is left out, with only the omission reason, or it is
+// published, with the reference, the recorded metadata and the file itself.
 type ImagePart struct {
-	// Ref is the lowercase 64-hex content address of the stored image. It is
-	// present for an inline local image and may be present for a missing local
-	// image; it is always absent from a published transcript.
-	Ref string `json:"ref,omitempty" pattern:"^[0-9a-f]{64}$" minLength:"64" maxLength:"64" description:"Lowercase 64-hex content address of the stored image. Absent when the bytes are omitted or the transcript is published."`
+	// Ref is the lowercase 64-hex content address of the image. It is present
+	// for an inline local image and for a published one, and may be present for a
+	// missing local image. The two differ for the same picture: a published file
+	// has lost its descriptive data.
+	Ref string `json:"ref,omitempty" pattern:"^[0-9a-f]{64}$" minLength:"64" maxLength:"64" description:"Lowercase 64-hex sha256 of the image file. Absent when the image is left out."`
 	// MediaType is the recorded image/png or image/jpeg type. It is absent for
 	// an unsupported source type, which cannot be represented in this closed
-	// set, and for a published transcript.
-	MediaType ImageMediaType `json:"mediaType,omitempty" description:"Recorded image/png or image/jpeg media type. Absent for an unsupported source type or a published transcript."`
-	// ByteSize is the exact stored byte size. Zero means unset or no bytes, and
-	// an explicit zero is accepted as unset; a published transcript never
-	// carries a nonzero size.
-	ByteSize int `json:"byteSize,omitempty" minimum:"0" description:"Exact stored byte size. Zero means unset or no bytes, and an explicit zero is accepted as unset; a published transcript never carries a nonzero size."`
-	// Width and Height are the optional recorded pixel dimensions. Zero means
-	// unset or unknown, and an explicit zero is accepted as unset; a published
-	// transcript never carries a nonzero dimension.
-	Width  int `json:"width,omitempty" minimum:"0" description:"Optional recorded pixel width; zero means unset or unknown, and an explicit zero is accepted as unset. A published transcript never carries a nonzero width."`
-	Height int `json:"height,omitempty" minimum:"0" description:"Optional recorded pixel height; zero means unset or unknown, and an explicit zero is accepted as unset. A published transcript never carries a nonzero height."`
-	// OmittedReason says why no bytes are carried. The empty value means local
-	// bytes are present. unsupported wins over too_large for a non-recorded
+	// set, and for an image that was not published.
+	MediaType ImageMediaType `json:"mediaType,omitempty" description:"Recorded image/png or image/jpeg media type. Absent for an unsupported source type and for an image that was not published."`
+	// ByteSize is the exact size of the image file. Zero means unset or no
+	// bytes, and an explicit zero is accepted as unset.
+	ByteSize int `json:"byteSize,omitempty" minimum:"0" description:"Exact size of the image file in bytes. Zero means unset or no bytes, and an explicit zero is accepted as unset."`
+	// Width and Height are the optional recorded pixel dimensions, before any
+	// rotation the file asks for. Zero means unset or unknown.
+	Width  int `json:"width,omitempty" minimum:"0" description:"Optional recorded pixel width; zero means unset or unknown, and an explicit zero is accepted as unset."`
+	Height int `json:"height,omitempty" minimum:"0" description:"Optional recorded pixel height; zero means unset or unknown, and an explicit zero is accepted as unset."`
+	// OmittedReason says why no bytes are carried. The empty value means the
+	// image is present. unsupported wins over too_large for a non-recorded
 	// media type.
-	OmittedReason OmittedReason `json:"omittedReason,omitempty" description:"Why the bytes are absent: unsupported (wins for a non-recorded media type), too_large, missing, or not_published. Omit when local bytes are present."`
+	OmittedReason OmittedReason `json:"omittedReason,omitempty" description:"Why the image is absent: unsupported (wins for a non-recorded media type), too_large, missing, or not_published. Omit when the image is present."`
+	// Data is the image file in a published transcript. The local detail and the
+	// answers a reader gets carry the reference instead.
+	Data string `json:"data,omitempty" contentEncoding:"base64" description:"The image file as padded standard base64. Only in a published transcript as it is uploaded, stored and pulled, and only for an image the publisher chose to publish. A paged or browser read carries ref without it."`
 }
 
 // TurnContentPart is one ordered content block of a turn. Parts preserve source
@@ -212,8 +222,9 @@ func ValidateTurnContentPart(mode ImagePartMode, part TurnContentPart) error {
 // a recorded media type except for an unsupported source type, a lowercase
 // 64-hex reference whenever the reason is not exempt, a zero size whenever the
 // bytes are omitted, and the exact zero-or-present size rule. Published requires
-// the not_published reason and forbids every local field. Width and height are
-// always optional and nonnegative.
+// either the not_published reason alone or the whole image with its file. Width and height are
+// always optional and nonnegative. For a published image the check is of the
+// shape only; ValidatePublishedImages reads the file.
 func ValidateImagePart(mode ImagePartMode, part ImagePart) error {
 	if part.OmittedReason != "" && !part.OmittedReason.IsValid() {
 		return fmt.Errorf(
@@ -241,21 +252,41 @@ func ValidateImagePart(mode ImagePartMode, part ImagePart) error {
 }
 
 func validatePublishedImagePart(part ImagePart) error {
-	if part.OmittedReason != OmittedReasonNotPublished {
+	if part.OmittedReason == OmittedReasonNotPublished {
+		if part.Ref != "" || part.MediaType != "" || part.ByteSize != 0 || part.Width != 0 || part.Height != 0 || part.Data != "" {
+			return fmt.Errorf(
+				"published image part validation failed at schema.ValidateImagePart while reading a not_published image: ref, mediaType, byteSize, width, or height is present, or data is, so the published wire would leak local image evidence or a byte count; publish only {type: image, omittedReason: not_published}",
+			)
+		}
+		return nil
+	}
+	if part.OmittedReason != "" {
 		return fmt.Errorf(
-			"published image part validation failed at schema.ValidateImagePart while reading omittedReason %q: a published transcript must say not_published, so a reader knows the bytes were withheld on purpose; set omittedReason to not_published",
+			"published image part validation failed at schema.ValidateImagePart while reading omittedReason %q: a published transcript says not_published for every image it leaves out, whatever the local reason is; set omittedReason to not_published",
 			part.OmittedReason,
 		)
 	}
-	if part.Ref != "" || part.MediaType != "" || part.ByteSize != 0 || part.Width != 0 || part.Height != 0 {
+	if !validImageRef(part.Ref) || !part.MediaType.IsValid() || part.ByteSize < 1 || part.ByteSize > PublishedImageMaxBytes {
 		return fmt.Errorf(
-			"published image part validation failed at schema.ValidateImagePart while reading a not_published image: ref, mediaType, byteSize, width, or height is present, so the published wire would leak local image evidence or a byte count; publish only {type: image, omittedReason: not_published}",
+			"published image part validation failed at schema.ValidateImagePart while reading a published image: ref is not a lowercase 64-hex sha256, mediaType is not image/png or image/jpeg, or byteSize is not between 1 and %d, so a reader cannot ask for the image or draw it; describe the published file exactly, or set omittedReason to not_published",
+			PublishedImageMaxBytes,
+		)
+	}
+	if len(part.Data) != base64.StdEncoding.EncodedLen(part.ByteSize) {
+		return fmt.Errorf(
+			"published image part validation failed at schema.ValidateImagePart while reading a published image: data has %d characters and byteSize %d needs %d, so the file is absent or not the one described; send the whole file as padded standard base64, or set omittedReason to not_published",
+			len(part.Data), part.ByteSize, base64.StdEncoding.EncodedLen(part.ByteSize),
 		)
 	}
 	return nil
 }
 
 func validateLocalImagePart(part ImagePart) error {
+	if part.Data != "" {
+		return fmt.Errorf(
+			"local image part validation failed at schema.ValidateImagePart while reading data: a durable local image is stored beside the detail and named by its ref; omit data",
+		)
+	}
 	if part.OmittedReason == OmittedReasonNotPublished {
 		return fmt.Errorf(
 			"local image part validation failed at schema.ValidateImagePart while reading omittedReason not_published: a durable local image was never published, so the reason cannot describe this shape; use unsupported, too_large, missing, or omit the reason",

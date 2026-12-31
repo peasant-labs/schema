@@ -171,7 +171,7 @@ cases:
     input:
       mode: published
       part: '{"type":"image","image":{}}'
-    expected: {accepted: false, errorContains: 'must say not_published'}
+    expected: {accepted: false, errorContains: 'ref is not a lowercase 64-hex sha256'}
     classification: must-fail
     provenance: {source: boundary, ref: 'publication states the omission deliberately'}
     mutation: {description: 'carries an empty published image object'}
@@ -179,7 +179,7 @@ cases:
     input:
       mode: published
       part: '{"type":"image","image":{"omittedReason":"too_large"}}'
-    expected: {accepted: false, errorContains: 'must say not_published'}
+    expected: {accepted: false, errorContains: 'says not_published for every image it leaves out'}
     classification: must-fail
     provenance: {source: boundary, ref: 'local omission reasons never describe publication'}
     mutation: {description: 'carries a local omission reason on the published wire'}
@@ -391,3 +391,75 @@ cases:
     classification: must-fail
     provenance: {source: boundary, ref: 'a caller selects a real validation shape'}
     mutation: {description: 'selects an unknown image part mode'}
+  - name: published-image-with-file
+    input:
+      mode: published
+      part: '{"type":"image","image":{"ref":"a33d733c2af2a9899ceee25d87998e92d5612ca829f4ac7666e5fb0465ed8c45","mediaType":"image/png","byteSize":67,"width":1,"height":1,"data":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGOoBwAAgQCA05RTSgAAAABJRU5ErkJggg=="}}'
+    expected: {accepted: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: 'the publisher chose to publish the image'}
+    mutation: {description: 'carries the whole png'}
+  - name: published-image-without-dimensions
+    input:
+      mode: published
+      part: '{"type":"image","image":{"ref":"a33d733c2af2a9899ceee25d87998e92d5612ca829f4ac7666e5fb0465ed8c45","mediaType":"image/png","byteSize":67,"data":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGOoBwAAgQCA05RTSgAAAABJRU5ErkJggg=="}}'
+    expected: {accepted: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: 'dimensions are optional'}
+    mutation: {description: 'drops width and height'}
+  - name: published-image-without-data
+    input:
+      mode: published
+      part: '{"type":"image","image":{"ref":"a33d733c2af2a9899ceee25d87998e92d5612ca829f4ac7666e5fb0465ed8c45","mediaType":"image/png","byteSize":67,"width":1,"height":1}}'
+    expected: {accepted: false, errorContains: 'the file is absent'}
+    classification: must-fail
+    provenance: {source: requirement, ref: 'a publication must carry the file it names'}
+    mutation: {description: 'drops data'}
+  - name: published-image-short-data
+    input:
+      mode: published
+      part: '{"type":"image","image":{"ref":"a33d733c2af2a9899ceee25d87998e92d5612ca829f4ac7666e5fb0465ed8c45","mediaType":"image/png","byteSize":67,"width":1,"height":1,"data":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGOoBwAAgQCA05RTSgAAAABJRU5ErkJg"}}'
+    expected: {accepted: false, errorContains: 'the file is absent or not the one described'}
+    classification: must-fail
+    provenance: {source: requirement, ref: 'a file that is cut is not the file'}
+    mutation: {description: 'drops the last four characters'}
+  - name: published-image-without-ref
+    input:
+      mode: published
+      part: '{"type":"image","image":{"mediaType":"image/png","byteSize":67,"width":1,"height":1,"data":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGOoBwAAgQCA05RTSgAAAABJRU5ErkJggg=="}}'
+    expected: {accepted: false, errorContains: 'ref is not a lowercase 64-hex sha256'}
+    classification: must-fail
+    provenance: {source: requirement, ref: 'a reader asks for the image by its ref'}
+    mutation: {description: 'drops the ref'}
+  - name: published-image-without-media
+    input:
+      mode: published
+      part: '{"type":"image","image":{"ref":"a33d733c2af2a9899ceee25d87998e92d5612ca829f4ac7666e5fb0465ed8c45","byteSize":67,"width":1,"height":1,"data":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGOoBwAAgQCA05RTSgAAAABJRU5ErkJggg=="}}'
+    expected: {accepted: false, errorContains: 'mediaType is not image/png or image/jpeg'}
+    classification: must-fail
+    provenance: {source: requirement, ref: 'a browser needs the media type'}
+    mutation: {description: 'drops the media type'}
+  - name: published-image-over-limit
+    input:
+      mode: published
+      part: '{"type":"image","image":{"ref":"a33d733c2af2a9899ceee25d87998e92d5612ca829f4ac7666e5fb0465ed8c45","mediaType":"image/png","byteSize":16777217,"width":1,"height":1,"data":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGOoBwAAgQCA05RTSgAAAABJRU5ErkJggg=="}}'
+    expected: {accepted: false, errorContains: 'byteSize is not between 1 and 16777216'}
+    classification: must-fail
+    provenance: {source: requirement, ref: 'one image has a size limit'}
+    mutation: {description: 'states one byte more than the limit'}
+  - name: published-not-published-with-data
+    input:
+      mode: published
+      part: '{"type":"image","image":{"omittedReason":"not_published","data":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGOoBwAAgQCA05RTSgAAAABJRU5ErkJggg=="}}'
+    expected: {accepted: false, errorContains: 'would leak local image evidence'}
+    classification: must-fail
+    provenance: {source: requirement, ref: 'an image that was left out carries no file'}
+    mutation: {description: 'adds data to an image that was left out'}
+  - name: local-image-with-data
+    input:
+      mode: local
+      part: '{"type":"image","image":{"ref":"a33d733c2af2a9899ceee25d87998e92d5612ca829f4ac7666e5fb0465ed8c45","mediaType":"image/png","byteSize":67,"width":1,"height":1,"data":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGOoBwAAgQCA05RTSgAAAABJRU5ErkJggg=="}}'
+    expected: {accepted: false, errorContains: 'a durable local image is stored beside the detail'}
+    classification: must-fail
+    provenance: {source: requirement, ref: 'the local detail names a file and does not carry it'}
+    mutation: {description: 'adds data to a local image'}

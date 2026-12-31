@@ -48,6 +48,7 @@ export const wireAliasShapes = {
   "ImagePart": {
     "fields": {
       "byteSize": {},
+      "data": {},
       "height": {},
       "mediaType": "ImageMediaType",
       "omittedReason": "OmittedReason",

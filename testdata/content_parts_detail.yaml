@@ -75,7 +75,7 @@ cases:
     input:
       mode: published
       detail: '{"id":"fixture-session","harness":"claude-code","startTime":"2020-01-01T00:00:00Z","endTime":"2020-01-01T00:00:00Z","durationMins":0,"totalTokens":0,"tokensIn":0,"tokensOut":0,"turnCount":0,"toolCallCount":0,"outcome":"resolved","sessionOrigin":"unknown","turns":[],"earlierHistory":[{"state":"uncertain_migrated","turns":[{"index":0,"role":"user","content":"","depth":0,"timestamp":"2020-01-01T00:00:00Z","contentParts":[{"type":"image","image":{"ref":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","mediaType":"image/jpeg","byteSize":12}}]}]}]}'
-    expected: {accepted: false, errorContains: 'must say not_published'}
+    expected: {accepted: false, errorContains: 'the file is absent'}
     classification: must-fail
     provenance: {source: boundary, ref: publication also strips earlier-history image evidence}
     mutation: {description: leaves a local image inside an earlier-history partition on a published detail}

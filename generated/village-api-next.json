@@ -11157,6 +11157,18 @@
         "operationId": "getTranscriptContent",
         "parameters": [
           {
+            "name": "images",
+            "in": "query",
+            "description": "Set to data to get the files of the published images too. Without it a published image reads not_published, so a reader that does not know published images still opens the transcript. The paged reads always name a published image by its ref, which getTranscriptImage serves.",
+            "schema": {
+              "description": "Set to data to get the files of the published images too. Without it a published image reads not_published, so a reader that does not know published images still opens the transcript. The paged reads always name a published image by its ref, which getTranscriptImage serves.",
+              "enum": [
+                "data"
+              ],
+              "type": "string"
+            }
+          },
+          {
             "name": "id",
             "in": "path",
             "description": "Transcript identifier",
@@ -11481,6 +11493,171 @@
                 }
               }
             },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchemaVillageErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/transcripts/{id}/images/{ref}": {
+      "get": {
+        "tags": [
+          "transcripts"
+        ],
+        "description": "Read the file of one published image of a transcript. Access is the transcript's own and is decided first, on every request: a viewer who may not read the transcript receives the same 404 as for an image it does not have. The media type is the one in the transcript, image/png or image/jpeg, and no other is ever served. The file holds no descriptive data such as a place, a camera or an author. It is gone when the transcript is deleted. A ref that is not a lowercase 64-hex sha256 is 400. A temporary load refusal is 503 with Retry-After. Refusals are no-store. A transcript whose stored content an operator recorded as lost answers 410 after access is decided.",
+        "operationId": "getTranscriptImage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Transcript identifier",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/SchemaTranscriptID",
+              "description": "Transcript identifier"
+            }
+          },
+          {
+            "name": "ref",
+            "in": "path",
+            "description": "Lowercase 64-hex sha256 of the image file, from an image part of the transcript",
+            "required": true,
+            "schema": {
+              "description": "Lowercase 64-hex sha256 of the image file, from an image part of the transcript",
+              "maxLength": 64,
+              "minLength": 64,
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "Optional entity tag of the image as it was served before.",
+            "schema": {
+              "description": "Optional entity tag of the image as it was served before.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The image file, image/png or image/jpeg, exactly as it was published.",
+            "headers": {
+              "Cache-Control": {
+                "style": "simple",
+                "description": "Only the reader's own browser may keep the image, and it asks again before each use.",
+                "required": true,
+                "schema": {
+                  "const": "private, no-cache",
+                  "type": "string"
+                }
+              },
+              "Content-Security-Policy": {
+                "style": "simple",
+                "description": "Nothing in the file may run or load anything.",
+                "required": true,
+                "schema": {
+                  "const": "default-src 'none'; sandbox",
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "style": "simple",
+                "description": "The quoted ref.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "style": "simple",
+                "description": "The media type is the declared one.",
+                "required": true,
+                "schema": {
+                  "const": "nosniff",
+                  "type": "string"
+                }
+              },
+              "X-Robots-Tag": {
+                "style": "simple",
+                "description": "The image is not for search engines.",
+                "required": true,
+                "schema": {
+                  "const": "noindex",
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "contentEncoding": "binary",
+                  "contentMediaType": "image/jpeg",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "contentEncoding": "binary",
+                  "contentMediaType": "image/png",
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The reader may still read the transcript, and the image is the one named in If-None-Match."
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchemaVillageErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchemaVillageErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Gone. The transcript's stored content has been lost and cannot be loaded; an operator recorded the loss. Access is decided first, so a viewer who may not read the transcript receives 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchemaVillageErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchemaVillageErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -16654,32 +16831,37 @@
       "SchemaImagePart": {
         "properties": {
           "byteSize": {
-            "description": "Exact stored byte size. Zero means unset or no bytes, and an explicit zero is accepted as unset; a published transcript never carries a nonzero size.",
+            "description": "Exact size of the image file in bytes. Zero means unset or no bytes, and an explicit zero is accepted as unset.",
             "minimum": 0,
             "type": "integer"
           },
+          "data": {
+            "contentEncoding": "base64",
+            "description": "The image file as padded standard base64. Only in a published transcript as it is uploaded, stored and pulled, and only for an image the publisher chose to publish. A paged or browser read carries ref without it.",
+            "type": "string"
+          },
           "height": {
-            "description": "Optional recorded pixel height; zero means unset or unknown, and an explicit zero is accepted as unset. A published transcript never carries a nonzero height.",
+            "description": "Optional recorded pixel height; zero means unset or unknown, and an explicit zero is accepted as unset.",
             "minimum": 0,
             "type": "integer"
           },
           "mediaType": {
             "$ref": "#/components/schemas/SchemaImageMediaType",
-            "description": "Recorded image/png or image/jpeg media type. Absent for an unsupported source type or a published transcript."
+            "description": "Recorded image/png or image/jpeg media type. Absent for an unsupported source type and for an image that was not published."
           },
           "omittedReason": {
             "$ref": "#/components/schemas/SchemaOmittedReason",
-            "description": "Why the bytes are absent: unsupported (wins for a non-recorded media type), too_large, missing, or not_published. Omit when local bytes are present."
+            "description": "Why the image is absent: unsupported (wins for a non-recorded media type), too_large, missing, or not_published. Omit when the image is present."
           },
           "ref": {
-            "description": "Lowercase 64-hex content address of the stored image. Absent when the bytes are omitted or the transcript is published.",
+            "description": "Lowercase 64-hex sha256 of the image file. Absent when the image is left out.",
             "maxLength": 64,
             "minLength": 64,
             "pattern": "^[0-9a-f]{64}$",
             "type": "string"
           },
           "width": {
-            "description": "Optional recorded pixel width; zero means unset or unknown, and an explicit zero is accepted as unset. A published transcript never carries a nonzero width.",
+            "description": "Optional recorded pixel width; zero means unset or unknown, and an explicit zero is accepted as unset.",
             "minimum": 0,
             "type": "integer"
           }
@@ -18271,7 +18453,7 @@
           },
           "contentCapabilities": {
             "items": {
-              "description": "Opaque, forward-open revision token in the deployment-specific content-capability set. Clients use exact set membership, never parse _v1 as Semantic Versioning or infer ranges, ignore unknown tokens, and tolerate duplicate or unordered input. Servers emit only their pinned known inventory, reject duplicates, and serialize lexicographically; token meanings are immutable. observed_model_v1 is required iff any root or nested assistant turn has observedModel, not for session model alone, and guarantees assistant-only value validation before persistence with no invalid DB/blob side effects plus byte-exact accepted observedModel strings through storage, typed migration, rewrite, serving, and pull; JSON whitespace and key order are excluded. thinking_level_v1 is required iff the session detail carries thinkingLevel, thinkingLevelRaw, or a non-empty thinkingLevelHistory, or any main or earlier-history turn carries thinkingLevel or thinkingLevelRaw, and guarantees canonical, raw-bound, and assistant-only validation before persistence with no invalid side effects plus byte-exact preservation of the values, their history order, and their absence through storage, typed migration, rewrite, serving, and pull. content_parts_v1 is required iff any main or earlier-history turn carries a non-empty contentParts list, text-only or image-bearing, and guarantees ordered preservation of every part through storage, typed migration, rewrite, serving, and publication, including the published not_published image shape.",
+              "description": "Opaque, forward-open revision token in the deployment-specific content-capability set. Clients use exact set membership, never parse _v1 as Semantic Versioning or infer ranges, ignore unknown tokens, and tolerate duplicate or unordered input. Servers emit only their pinned known inventory, reject duplicates, and serialize lexicographically; token meanings are immutable. observed_model_v1 is required iff any root or nested assistant turn has observedModel, not for session model alone, and guarantees assistant-only value validation before persistence with no invalid DB/blob side effects plus byte-exact accepted observedModel strings through storage, typed migration, rewrite, serving, and pull; JSON whitespace and key order are excluded. thinking_level_v1 is required iff the session detail carries thinkingLevel, thinkingLevelRaw, or a non-empty thinkingLevelHistory, or any main or earlier-history turn carries thinkingLevel or thinkingLevelRaw, and guarantees canonical, raw-bound, and assistant-only validation before persistence with no invalid side effects plus byte-exact preservation of the values, their history order, and their absence through storage, typed migration, rewrite, serving, and pull. content_parts_v1 is required iff any main or earlier-history turn carries a non-empty contentParts list, text-only or image-bearing, and guarantees ordered preservation of every part through storage, typed migration, rewrite, serving, and publication, including the published not_published image shape. published_images_v1 is required iff any main or earlier-history turn carries an image part with data, and guarantees that the file is checked against its ref, media type and size and refused when it still holds descriptive data, before persistence with no invalid side effects, that it is kept byte for byte in storage and pull, that reads carry its ref without data and getTranscriptImage serves it to those who may read the transcript and to nobody else, and that it is deleted with the transcript.",
               "title": "Content Capability",
               "type": "string"
             },

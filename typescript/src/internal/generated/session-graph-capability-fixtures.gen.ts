@@ -29,6 +29,7 @@ export const canonicalSessionGraphCapabilityFixtures = {
       "thinking-level-absent-needs-no-token",
       "content-parts-root-text-only",
       "content-parts-root-image",
+      "content-parts-published-image",
       "content-parts-earlier-nested"
     ],
     "reader": [
@@ -547,6 +548,26 @@ export const canonicalSessionGraphCapabilityFixtures = {
         "expected": {
           "capabilities": [
             "content_parts_v1"
+          ]
+        }
+      },
+      {
+        "name": "content-parts-published-image",
+        "classification": "must-pass",
+        "provenance": {
+          "source": "requirement",
+          "ref": "content-capability-negotiation published_images_v1"
+        },
+        "mutation": {
+          "description": "gives the image part its file"
+        },
+        "input": {
+          "detailJSON": "{\"id\":\"fixture-session\",\"startTime\":\"2020-01-01T00:00:00Z\",\"endTime\":\"2020-01-01T00:00:00Z\",\"durationMins\":0,\"totalTokens\":0,\"tokensIn\":0,\"tokensOut\":0,\"turnCount\":1,\"toolCallCount\":0,\"harness\":\"claude-code\",\"outcome\":\"resolved\",\"sessionOrigin\":\"unknown\",\"turns\":[{\"index\":0,\"role\":\"user\",\"content\":\"\",\"depth\":0,\"timestamp\":\"2020-01-01T00:00:00Z\",\"contentParts\":[{\"type\":\"image\",\"image\":{\"ref\":\"a33d733c2af2a9899ceee25d87998e92d5612ca829f4ac7666e5fb0465ed8c45\",\"mediaType\":\"image/png\",\"byteSize\":67,\"width\":1,\"height\":1,\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGOoBwAAgQCA05RTSgAAAABJRU5ErkJggg==\"}}]}]}"
+        },
+        "expected": {
+          "capabilities": [
+            "content_parts_v1",
+            "published_images_v1"
           ]
         }
       },
