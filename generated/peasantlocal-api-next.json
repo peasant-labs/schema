@@ -5686,6 +5686,11 @@
           "path": {
             "minLength": 1,
             "type": "string"
+          },
+          "since": {
+            "description": "When automatic publishing started for this repository. A session that began earlier is published automatically only when it was published before. Absent when it has not started, when the rule is paused, and when the start is not known",
+            "format": "date-time",
+            "type": "string"
           }
         },
         "required": [
@@ -11898,7 +11903,7 @@
             "minLength": 1,
             "type": "string"
           },
-          "leaveInPlaces": {
+          "leftIn": {
             "description": "PrivacyReviewPlace.id of the places where the text stays although it is redacted everywhere else, also where it comes later. Only with itemId and choice redact, and not with always",
             "items": {
               "type": "string"
@@ -11966,6 +11971,11 @@
           "text": {
             "description": "What the agent loaded, as recorded",
             "type": "string"
+          },
+          "turnIndex": {
+            "description": "The turn in which the agent loaded it, as a zero-based position in the session's sessionDetail.turns. Absent when the transcript does not show where",
+            "minimum": 0,
+            "type": "integer"
           }
         },
         "required": [
@@ -12152,13 +12162,13 @@
             "description": "The words before it in the same text, cut to a short length",
             "type": "string"
           },
-          "byRule": {
-            "description": "A redaction rule finds it there, for example because of the name before it. Such a place is redacted before the person decides",
-            "type": "boolean"
-          },
           "id": {
-            "description": "Names the place in PrivacyReviewAnswer.leaveInPlaces. It is stable while the review stays. Absent for an image and for a whole message, of which no single place can be left in",
+            "description": "Names the place in PrivacyReviewAnswer.leftIn. It stays the same when the session grows. Absent for an image and for a whole message, of which no single place can be left in",
             "type": "string"
+          },
+          "likely": {
+            "description": "It looks like a password, or like something else a rule or the check finds, at this place, for example because of the name before it. A page that lets the person choose single places starts with these ticked",
+            "type": "boolean"
           },
           "redacted": {
             "description": "Readers do not see it there with the choices so far. A place that the person left in and that Peasant cannot find again with certainty is redacted",

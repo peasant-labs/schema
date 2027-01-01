@@ -348,7 +348,8 @@ export type AutoPublishInstallRequest = z.infer<typeof zAutoPublishInstallReques
 export const zAutoPublishRepository = z.object({
     hooks: z.array(zAutoPublishHook),
     label: z.string().optional(),
-    path: z.string().min(1)
+    path: z.string().min(1),
+    since: z.iso.datetime({ offset: true }).optional()
 });
 
 export type AutoPublishRepository = z.infer<typeof zAutoPublishRepository>;
@@ -2347,7 +2348,7 @@ export const zPrivacyReviewAnswer = z.object({
     done: z.boolean().optional(),
     group: zPrivacyReviewGroup.optional(),
     itemId: z.string().min(1).optional(),
-    leaveInPlaces: z.array(z.string()).optional(),
+    leftIn: z.array(z.string()).optional(),
     sessionId: z.string().optional(),
     text: z.string().min(1).optional(),
     turnIndex: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808).optional()
@@ -2364,7 +2365,8 @@ export type PrivacyReviewChoicesRequest = z.infer<typeof zPrivacyReviewChoicesRe
 export const zPrivacyReviewFile = z.object({
     group: zPrivacyReviewGroup,
     name: z.string().optional(),
-    text: z.string()
+    text: z.string(),
+    turnIndex: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808).optional()
 });
 
 export type PrivacyReviewFile = z.infer<typeof zPrivacyReviewFile>;
@@ -2396,8 +2398,8 @@ export type PrivacyReviewLoadedFiles = z.infer<typeof zPrivacyReviewLoadedFiles>
 export const zPrivacyReviewPlace = z.object({
     after: z.string().optional(),
     before: z.string().optional(),
-    byRule: z.boolean().optional(),
     id: z.string().optional(),
+    likely: z.boolean().optional(),
     redacted: z.boolean().optional(),
     text: z.string().optional(),
     toolCallId: z.string().optional(),

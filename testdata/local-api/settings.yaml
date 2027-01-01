@@ -59,6 +59,8 @@ required_names:
   - settings-response-bad-rule-rejected
   - settings-duplicate-rule-rejected
   - repository-failed-hook-valid
+  - repository-since-valid
+  - repository-zero-since-rejected
   - repository-blocked-without-remedy-rejected
   - repository-installed-with-remedy-rejected
   - repository-failed-with-snippet-rejected
@@ -663,6 +665,24 @@ cases:
     classification: must-pass
     provenance: {source: enum, ref: "AutoPublishHookStatus failed"}
     mutation: {description: "an install that failed"}
+  - name: repository-since-valid
+    input:
+      schema: AutoPublishRepository
+      payload:
+        {path: /Users/alice/work/acme/web, hooks: [{event: pre-push, status: installed}], since: "2026-03-01T09:00:00Z"}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "the page says from when sessions are published"}
+    mutation: {description: "adds when automatic publishing started"}
+  - name: repository-zero-since-rejected
+    input:
+      schema: AutoPublishRepository
+      payload:
+        {path: /Users/alice/work/acme/web, hooks: [{event: pre-push, status: installed}], since: "0001-01-01T00:00:00Z"}
+    expected: {valid: false, rejected_by: semantics, error_contains: since is the zero time}
+    classification: must-fail
+    provenance: {source: boundary, ref: "an unknown start is left out"}
+    mutation: {description: "emits the zero time"}
   - name: repository-blocked-without-remedy-rejected
     input:
       schema: AutoPublishRepository

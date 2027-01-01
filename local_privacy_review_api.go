@@ -132,14 +132,15 @@ func (PrivacyReviewAgentState) JSONSchema() (jsonschema.Schema, error) {
 type PrivacyReviewPlace struct {
 	// ID is absent for an image and a whole message, which have no single places
 	// to choose.
-	ID         string `json:"id,omitempty" description:"Names the place in PrivacyReviewAnswer.leaveInPlaces. It is stable while the review stays. Absent for an image and for a whole message, of which no single place can be left in"`
+	ID         string `json:"id,omitempty" description:"Names the place in PrivacyReviewAnswer.leftIn. It stays the same when the session grows. Absent for an image and for a whole message, of which no single place can be left in"`
 	TurnIndex  int    `json:"turnIndex" minimum:"0" description:"Zero-based position in the session's sessionDetail.turns"`
 	ToolCallID string `json:"toolCallId,omitempty" description:"The tool call of the turn that holds the item"`
 	Text       string `json:"text,omitempty" description:"What stands there, as recorded. Absent when it reads like the text of the item"`
 	Before     string `json:"before,omitempty" description:"The words before it in the same text, cut to a short length"`
 	After      string `json:"after,omitempty" description:"The words after it in the same text, cut to a short length"`
-	ByRule     bool   `json:"byRule,omitempty" description:"A redaction rule finds it there, for example because of the name before it. Such a place is redacted before the person decides"`
-	Redacted   bool   `json:"redacted,omitempty" description:"Readers do not see it there with the choices so far. A place that the person left in and that Peasant cannot find again with certainty is redacted"`
+	// Likely is what a page ticks before the person chooses among the places.
+	Likely   bool `json:"likely,omitempty" description:"It looks like a password, or like something else a rule or the check finds, at this place, for example because of the name before it. A page that lets the person choose single places starts with these ticked"`
+	Redacted bool `json:"redacted,omitempty" description:"Readers do not see it there with the choices so far. A place that the person left in and that Peasant cannot find again with certainty is redacted"`
 }
 
 // PrivacyReviewImage describes the image an item is about. Its data is served by
@@ -213,6 +214,8 @@ type PrivacyReviewFile struct {
 	Group PrivacyReviewGroup `json:"group" description:"instructions or memory"`
 	Name  string             `json:"name,omitempty" description:"File name without folders. Absent when PrivacyReviewLoadedFiles.names leaves it out"`
 	Text  string             `json:"text" description:"What the agent loaded, as recorded"`
+	// TurnIndex is absent when no turn of the transcript shows where it was loaded.
+	TurnIndex *int `json:"turnIndex,omitempty" nullable:"false" minimum:"0" description:"The turn in which the agent loaded it, as a zero-based position in the session's sessionDetail.turns. Absent when the transcript does not show where"`
 }
 
 // PrivacyReviewFiles is the answer of getPrivacyReviewFiles. Like the texts of a
@@ -233,6 +236,9 @@ func (f PrivacyReviewFiles) Validate() error {
 		}
 		if strings.ContainsAny(file.Name, `/\`) {
 			return fmt.Errorf(where+"the name of file %d holds a folder; emit the last part of the path", i)
+		}
+		if file.TurnIndex != nil && *file.TurnIndex < 0 {
+			return fmt.Errorf(where+"file %d has a negative turnIndex; emit a position in sessionDetail.turns, or omit it", i)
 		}
 	}
 	return nil
@@ -370,11 +376,11 @@ type PrivacyReviewAnswer struct {
 	// A redaction has no such answer: only leave-in for that very text ends it,
 	// also when the text is not in the session any more.
 	Choice *PrivacyReviewChoice `json:"choice" nullable:"true" required:"true"`
-	// LeaveInPlaces replaces the list of an earlier answer. Without it the text is
+	// LeftIn replaces the list of an earlier answer. Without it the text is
 	// redacted wherever it is.
-	LeaveInPlaces []string `json:"leaveInPlaces,omitempty" nullable:"false" description:"PrivacyReviewPlace.id of the places where the text stays although it is redacted everywhere else, also where it comes later. Only with itemId and choice redact, and not with always"`
-	Always        bool     `json:"always,omitempty" description:"Save the text in the settings, so it is redacted in every transcript from now on. Only with choice redact, and refused for a possible password, which is never saved in the settings"`
-	Done          bool     `json:"done,omitempty" description:"Only with itemId of an item of the kind forgotten, and choice null: the person has gone through the review and redacted again what should stay redacted. Refused while messages came in since the review started, or another item still holds the session"`
+	LeftIn []string `json:"leftIn,omitempty" nullable:"false" description:"PrivacyReviewPlace.id of the places where the text stays although it is redacted everywhere else, also where it comes later. Only with itemId and choice redact, and not with always"`
+	Always bool     `json:"always,omitempty" description:"Save the text in the settings, so it is redacted in every transcript from now on. Only with choice redact, and refused for a possible password, which is never saved in the settings"`
+	Done   bool     `json:"done,omitempty" description:"Only with itemId of an item of the kind forgotten, and choice null: the person has gone through the review and redacted again what should stay redacted. Refused while messages came in since the review started, or another item still holds the session"`
 }
 
 // PrivacyReviewChoicesRequest is the body of setPrivacyReviewChoices.
@@ -410,8 +416,8 @@ func (r PrivacyReviewChoicesRequest) Validate() error {
 		if answer.Always && (answer.Choice == nil || *answer.Choice != PrivacyReviewChoiceRedact || answer.Text == "" && answer.ItemID == "") {
 			return fmt.Errorf(where+"answer %d is for every transcript and does not redact a text; send always only with a text or an item and choice redact", i)
 		}
-		if len(answer.LeaveInPlaces) > 0 && (answer.ItemID == "" || answer.Choice == nil || *answer.Choice != PrivacyReviewChoiceRedact || answer.Always) {
-			return fmt.Errorf(where+"answer %d leaves single places in and does not redact an item in this session; send leaveInPlaces only with itemId and choice redact, without always", i)
+		if len(answer.LeftIn) > 0 && (answer.ItemID == "" || answer.Choice == nil || *answer.Choice != PrivacyReviewChoiceRedact || answer.Always) {
+			return fmt.Errorf(where+"answer %d leaves single places in and does not redact an item in this session; send leftIn only with itemId and choice redact, without always", i)
 		}
 		if answer.Done && (answer.ItemID == "" || answer.Choice != nil) {
 			return fmt.Errorf(where+"answer %d is done and names no item or has a choice; send done only with the itemId of a forgotten item and choice null", i)
