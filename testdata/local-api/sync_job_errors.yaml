@@ -15,7 +15,7 @@ routes:
     method: post
     path: /api/v1/sync/push
     errors:
-      "409": [sync_push_running]
+      "409": [sync_push_running, sync_push_look_again, sync_push_undecided]
     other_statuses: ["403"]
   - operation_id: cancelSyncJob
     method: delete
@@ -26,3 +26,5 @@ routes:
 code_status:
   sync_job_not_found: 404
   sync_push_running: 409
+  sync_push_look_again: 409
+  sync_push_undecided: 409

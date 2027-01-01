@@ -77,6 +77,19 @@ type LocalPublication struct {
 	// cannot be determined, the enclosing operation reports a failure with an
 	// actionable cause rather than reporting a fabricated false.
 	AutoPublish bool `json:"autoPublish" description:"An executable Peasant upload hook can publish this session on a commit or push. A rule-required hook publishes only while an active rule covers the repository and event; removing or pausing its last binding makes the retained hook dormant. Separately installed terminal hooks keep their independent consent. False when the saved ingestion and push selection leaves the session out or the rules cannot be read. When the saved selection itself cannot be determined, the enclosing operation reports a failure with an actionable cause rather than reporting a fabricated false."`
+	// AutoPublishSince is when automatic publishing started for the repository of
+	// the session, present only when an active hook leaves this session out
+	// because it began earlier. Its presence says that automatic publishing is on
+	// for the project and does not send this session. With several rules or hooks
+	// it is the earliest start that still leaves the session out. It is absent
+	// when AutoPublish is true, when the session is outside the selection, when no
+	// active hook runs, when a rule is paused, when the rules cannot be read, and
+	// when the start or the folder of the session is not known.
+	AutoPublishSince *time.Time `json:"autoPublishSince,omitempty" nullable:"false" description:"When automatic publishing started for the session's repository. Present only when an active hook leaves this session out because it began earlier; with several rules or hooks, the earliest start that still leaves it out. Absent when autoPublish or outsideSelection is true, when no active hook runs, when the rule is paused, when the rules cannot be read, and when the session's start or folder is not known."`
+	// FolderUnknown is true when Peasant does not know the folder the session was
+	// recorded in. Automatic publishing never sends such a session; the person
+	// still can. A subagent session has the folder of the session that started it.
+	FolderUnknown bool `json:"folderUnknown,omitempty" description:"Present and true only when Peasant does not know the folder the session was recorded in, so automatic publishing never sends it. The person can still publish it."`
 	// OutsideSelection reports whether the saved ingestion and push selection
 	// leaves this session out. It describes future ingests and upload-hook
 	// eligibility only: it is not a browsing permission, so that selection
@@ -121,6 +134,15 @@ func (p LocalPublication) Validate() error {
 	}
 	if p.AutoPublish && p.OutsideSelection {
 		return fmt.Errorf("publication validation failed for %q at schema.LocalPublication.Validate: autoPublish is true although the saved ingestion and push selection leaves the session out; an upload hook the selection excludes publishes nothing; emit autoPublish false", p.SessionID)
+	}
+	if p.AutoPublish && p.FolderUnknown {
+		return fmt.Errorf("publication validation failed for %q at schema.LocalPublication.Validate: autoPublish is true although the folder of the session is not known; no upload hook sends such a session; emit autoPublish false", p.SessionID)
+	}
+	if p.AutoPublishSince != nil && (p.AutoPublish || p.OutsideSelection || p.FolderUnknown) {
+		return fmt.Errorf("publication validation failed for %q at schema.LocalPublication.Validate: autoPublishSince is present although the session is sent, is outside the selection, or has no known folder; its presence says that only an earlier start leaves the session out; omit it", p.SessionID)
+	}
+	if p.AutoPublishSince != nil && p.AutoPublishSince.IsZero() {
+		return fmt.Errorf("publication validation failed for %q at schema.LocalPublication.Validate: autoPublishSince is the zero time; emit when automatic publishing started, or omit it", p.SessionID)
 	}
 	if !published && p.Audience != nil {
 		return fmt.Errorf("publication validation failed for %q at schema.LocalPublication.Validate: an unpublished row carries an audience; nothing is shared before publication; omit audience", p.SessionID)

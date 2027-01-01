@@ -1504,6 +1504,13 @@ components:
         path:
           minLength: 1
           type: string
+        since:
+          description: When automatic publishing started for this repository. A session
+            that began earlier is published automatically only when it was published
+            before. Absent when it has not started, when the rule is paused, and when
+            the start is not known
+          format: date-time
+          type: string
       required:
       - path
       - hooks
@@ -1584,6 +1591,48 @@ components:
       required:
       - events
       - collectives
+      type: object
+    AutoPublishedCheck:
+      properties:
+        images:
+          minimum: 0
+          type: integer
+        possiblePasswords:
+          minimum: 0
+          type: integer
+      required:
+      - possiblePasswords
+      - images
+      type: object
+    AutoPublishedSession:
+      properties:
+        check:
+          $ref: '#/components/schemas/AutoPublishedCheck'
+        publishedAt:
+          format: date-time
+          type: string
+        repository:
+          description: The repository of the commit or push that published it, such
+            as acme/tools
+          minLength: 1
+          type: string
+        sessionId:
+          minLength: 1
+          type: string
+      required:
+      - sessionId
+      - publishedAt
+      - repository
+      type: object
+    AutoPublishedSessionsResponse:
+      properties:
+        sessions:
+          description: Newest first
+          items:
+            $ref: '#/components/schemas/AutoPublishedSession'
+          type: array
+      required:
+      - sessions
       type: object
     BatchCreateAnnotationsErrorResponse:
       properties:
@@ -5465,6 +5514,20 @@ components:
             itself cannot be determined, the enclosing operation reports a failure
             with an actionable cause rather than reporting a fabricated false.
           type: boolean
+        autoPublishSince:
+          description: When automatic publishing started for the session's repository.
+            Present only when an active hook leaves this session out because it began
+            earlier; with several rules or hooks, the earliest start that still leaves
+            it out. Absent when autoPublish or outsideSelection is true, when no active
+            hook runs, when the rule is paused, when the rules cannot be read, and
+            when the session's start or folder is not known.
+          format: date-time
+          type: string
+        folderUnknown:
+          description: Present and true only when Peasant does not know the folder
+            the session was recorded in, so automatic publishing never sends it. The
+            person can still publish it.
+          type: boolean
         lastAttempt:
           $ref: '#/components/schemas/LocalPublicationAttemptFailure'
         outsideSelection:
@@ -6758,6 +6821,397 @@ components:
       - hasOlder
       - hasNewer
       type: object
+    PrivacyReview:
+      properties:
+        agent:
+          description: Harness name of the agent that reads or read the session
+          type: string
+        agentPrompt:
+          description: What the person gives any agent so that it reads the session
+            and hands in suggestions
+          minLength: 1
+          type: string
+        agentState:
+          $ref: '#/components/schemas/PrivacyReviewAgentState'
+        items:
+          description: In the order of the review
+          items:
+            $ref: '#/components/schemas/PrivacyReviewItem'
+          type: array
+        outOfDate:
+          type: boolean
+        sessionId:
+          minLength: 1
+          type: string
+        sessions:
+          description: The session first, then its subagent sessions
+          items:
+            $ref: '#/components/schemas/PrivacyReviewSession'
+          minItems: 1
+          type: array
+        startedAt:
+          format: date-time
+          type: string
+      required:
+      - sessionId
+      - outOfDate
+      - startedAt
+      - sessions
+      - items
+      - agentState
+      - agentPrompt
+      type: object
+    PrivacyReviewAgentRequest:
+      properties:
+        state:
+          $ref: '#/components/schemas/PrivacyReviewAgentState'
+          description: waiting to wait for an agent's suggestions, or stopped to go
+            on without them
+      required:
+      - state
+      type: object
+    PrivacyReviewAgentState:
+      description: Where the person's agent is in reading the session
+      enum:
+      - not-asked
+      - waiting
+      - agent-reading
+      - done
+      - not-waiting
+      examples:
+      - not-asked
+      - waiting
+      - agent-reading
+      - done
+      - not-waiting
+      title: Privacy Review Agent State
+      type: string
+    PrivacyReviewAnswer:
+      properties:
+        always:
+          description: Save the text in the settings, so it is redacted in every transcript
+            from now on. Only with choice redact, and refused for a possible password,
+            which is never saved in the settings
+          type: boolean
+        choice:
+          anyOf:
+          - $ref: '#/components/schemas/PrivacyReviewChoice'
+          - type: "null"
+        done:
+          description: 'Only with itemId of an item of the kind forgotten, and choice
+            null: the person has gone through the review and redacted again what should
+            stay redacted. Refused while messages came in since the review started,
+            or another item still holds the session'
+          type: boolean
+        group:
+          $ref: '#/components/schemas/PrivacyReviewGroup'
+          description: 'images, own_images, instructions or memory: every item of
+            the group'
+        itemId:
+          minLength: 1
+          type: string
+        leftIn:
+          description: PrivacyReviewPlace.id of the places where the text stays although
+            it is redacted everywhere else, also where it comes later. Only with itemId
+            and choice redact, and not with always
+          items:
+            type: string
+          type: array
+        sessionId:
+          description: The subagent session the answer is about; omit for the session
+            itself
+          type: string
+        text:
+          description: A text the person marked, exactly as recorded. It is redacted
+            wherever it is in the session and its subagent sessions
+          minLength: 1
+          type: string
+        turnIndex:
+          description: A turn to redact whole, with its tool calls
+          minimum: 0
+          type: integer
+      required:
+      - choice
+      type: object
+    PrivacyReviewChoice:
+      description: Whether an item is redacted or left in
+      enum:
+      - redact
+      - leave-in
+      examples:
+      - redact
+      - leave-in
+      title: Privacy Review Choice
+      type: string
+    PrivacyReviewChoicesRequest:
+      properties:
+        answers:
+          items:
+            $ref: '#/components/schemas/PrivacyReviewAnswer'
+          minItems: 1
+          type: array
+      required:
+      - answers
+      type: object
+    PrivacyReviewErrorCode:
+      description: Machine-readable reason a review route refused. Each token answers
+        with one HTTP status
+      enum:
+      - review_not_found
+      - review_look_again
+      - review_item_gone
+      - review_not_publishable
+      - review_too_large
+      examples:
+      - review_not_found
+      - review_look_again
+      - review_item_gone
+      - review_not_publishable
+      - review_too_large
+      title: Privacy Review Error Code
+      type: string
+    PrivacyReviewFile:
+      properties:
+        group:
+          $ref: '#/components/schemas/PrivacyReviewGroup'
+          description: instructions or memory
+        name:
+          description: File name without folders. Absent when PrivacyReviewLoadedFiles.names
+            leaves it out
+          type: string
+        text:
+          description: What the agent loaded, as recorded
+          type: string
+        turnIndex:
+          description: The turn in which the agent loaded it, as a zero-based position
+            in the session's sessionDetail.turns. Absent when the transcript does
+            not show where
+          minimum: 0
+          type: integer
+      required:
+      - group
+      - text
+      type: object
+    PrivacyReviewFiles:
+      properties:
+        files:
+          items:
+            $ref: '#/components/schemas/PrivacyReviewFile'
+          type: array
+      required:
+      - files
+      type: object
+    PrivacyReviewGroup:
+      description: What an item of a review is, in the order of the review
+      enum:
+      - images
+      - own_images
+      - possible_passwords
+      - emails
+      - links
+      - personal_details
+      - other
+      - instructions
+      - memory
+      - suggestions
+      - redacted
+      - added
+      examples:
+      - images
+      - own_images
+      - possible_passwords
+      - emails
+      - links
+      - personal_details
+      - other
+      - instructions
+      - memory
+      - suggestions
+      - redacted
+      - added
+      title: Privacy Review Group
+      type: string
+    PrivacyReviewImage:
+      properties:
+        bytes:
+          minimum: 0
+          type: integer
+        id:
+          description: Digest of the encoded image, the same wherever the image is
+          pattern: ^[0-9a-f]{64}$
+          type: string
+        mediaType:
+          type: string
+        tool:
+          description: Name of the tool that returned it
+          type: string
+      required:
+      - id
+      - mediaType
+      - bytes
+      type: object
+    PrivacyReviewItem:
+      properties:
+        agent:
+          description: Harness name of the agent that suggested it
+          type: string
+        always:
+          description: The text is redacted in every transcript from now on
+          type: boolean
+        choice:
+          $ref: '#/components/schemas/PrivacyReviewChoice'
+        group:
+          $ref: '#/components/schemas/PrivacyReviewGroup'
+        id:
+          description: Names the item in setPrivacyReviewChoices. It is stable while
+            the review stays
+          minLength: 1
+          type: string
+        image:
+          $ref: '#/components/schemas/PrivacyReviewImage'
+        kind:
+          description: 'What was found, as an open token such as possible_credential,
+            credential_file, keys or paths. missing says that something the person
+            redacted is not where it was: such an item has no text and no places,
+            and nothing of the session is published, automatic publishing included,
+            until they looked at the session and answered. redact keeps the redaction.
+            leave-in ends it, except where its text still stands: there it stays redacted,
+            as an item with a text. forgotten says that a prune made Peasant forget
+            which short texts the person redacted. It has no text and no places either,
+            takes no choice, and holds the session until an answer with done'
+          type: string
+        otherSessions:
+          description: How many other sessions of this review hold the text the person
+            redacted here. It is redacted in them too, and leave-in here ends it in
+            all of them. Absent when there is none
+          minimum: 0
+          type: integer
+        places:
+          description: Where it is, in the order of the transcript. Empty when the
+            transcript does not show it
+          items:
+            $ref: '#/components/schemas/PrivacyReviewPlace'
+          type: array
+        reason:
+          description: Why the agent suggests it
+          type: string
+        replacement:
+          description: What readers see in its place when it is redacted
+          type: string
+        sessionId:
+          minLength: 1
+          type: string
+        text:
+          description: The exact text as recorded. Absent for an image, for a whole
+            file and for the kinds missing and forgotten
+          type: string
+      required:
+      - id
+      - sessionId
+      - group
+      - kind
+      - places
+      type: object
+    PrivacyReviewLoadedFiles:
+      properties:
+        choice:
+          $ref: '#/components/schemas/PrivacyReviewChoice'
+          description: What the person chose for this transcript. It wins over setting
+        count:
+          description: How many files there are, the named ones included
+          minimum: 1
+          type: integer
+        names:
+          description: File names without folders. A file whose name could say something
+            private is only counted
+          items:
+            type: string
+          type: array
+        setting:
+          $ref: '#/components/schemas/PrivacyReviewChoice'
+          description: What the settings always do with these files. Absent when they
+            say to ask each time
+      required:
+      - names
+      - count
+      type: object
+    PrivacyReviewPlace:
+      properties:
+        after:
+          description: The words after it in the same text, cut to a short length
+          type: string
+        before:
+          description: The words before it in the same text, cut to a short length
+          type: string
+        id:
+          description: Names the place in PrivacyReviewAnswer.leftIn. It stays the
+            same when the session grows. Absent for an image and for a whole message,
+            of which no single place can be left in
+          type: string
+        likely:
+          description: It looks like a password, or like something else a rule or
+            the check finds, at this place, for example because of the name before
+            it. A page that lets the person choose single places starts with these
+            ticked
+          type: boolean
+        redacted:
+          description: Readers do not see it there with the choices so far. A place
+            that the person left in and that Peasant cannot find again with certainty
+            is redacted
+          type: boolean
+        text:
+          description: What stands there, as recorded. Absent when it reads like the
+            text of the item
+          type: string
+        toolCallId:
+          description: The tool call of the turn that holds the item
+          type: string
+        turnIndex:
+          description: Zero-based position in the session's sessionDetail.turns
+          minimum: 0
+          type: integer
+      required:
+      - turnIndex
+      type: object
+    PrivacyReviewResult:
+      properties:
+        approval:
+          pattern: ^[0-9a-f]{64}$
+          type: string
+      required:
+      - approval
+      type: object
+    PrivacyReviewSession:
+      properties:
+        allImages:
+          $ref: '#/components/schemas/PrivacyReviewChoice'
+        imagesKeptLocal:
+          description: Images the person attached that stay on this computer with
+            the choices so far
+          minimum: 0
+          type: integer
+        instructions:
+          $ref: '#/components/schemas/PrivacyReviewLoadedFiles'
+        memory:
+          $ref: '#/components/schemas/PrivacyReviewLoadedFiles'
+        newMessages:
+          description: Messages recorded after the reviewed copy. They are not published
+            with it
+          minimum: 0
+          type: integer
+        ownImages:
+          $ref: '#/components/schemas/PrivacyReviewChoice'
+        sessionId:
+          minLength: 1
+          type: string
+        title:
+          description: The title as the redaction rules leave it
+          type: string
+      required:
+      - sessionId
+      - newMessages
+      - imagesKeptLocal
+      type: object
     ProjectAnalytics:
       properties:
         avgDurationPerActiveWeek:
@@ -7941,6 +8395,16 @@ components:
       required:
       - applied
       type: object
+    RedactionMark:
+      description: What readers see in place of something a person redacted
+      enum:
+      - '[redacted]'
+      - '[image redacted]'
+      examples:
+      - '[redacted]'
+      - '[image redacted]'
+      title: Redaction Mark
+      type: string
     RelationshipNavigationStatus:
       description: Closed session graph value
       enum:
@@ -9616,9 +10080,13 @@ components:
       enum:
       - sync_job_not_found
       - sync_push_running
+      - sync_push_look_again
+      - sync_push_undecided
       examples:
       - sync_job_not_found
       - sync_push_running
+      - sync_push_look_again
+      - sync_push_undecided
       title: Sync Job Error Code
       type: string
     SyncJobStep:
@@ -9722,6 +10190,12 @@ components:
         redactionLevel:
           description: Requested redaction level; omit to use the configured default
           type: string
+        reviews:
+          description: The approval of every session of the push. The push is refused
+            whole when one does not hold any more
+          items:
+            $ref: '#/components/schemas/SyncPushReview'
+          type: array
         sessionIds:
           description: Local sessions to publish or update
           items:
@@ -9755,6 +10229,19 @@ components:
       - skipped
       - errors
       - sessions
+      type: object
+    SyncPushReview:
+      properties:
+        approval:
+          description: From preparePrivacyReview
+          pattern: ^[0-9a-f]{64}$
+          type: string
+        sessionId:
+          minLength: 1
+          type: string
+      required:
+      - sessionId
+      - approval
       type: object
     SyncPushSessionResult:
       properties:

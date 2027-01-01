@@ -15,4 +15,6 @@ allowed_changes:
     - completeGitHubSignIn
     # Descriptions only: a refused publish leaves the upload open.
     - completeTranscriptUpload
+    # Description only: the subagent transcripts are deleted too.
+    - deleteTranscript
   components: []

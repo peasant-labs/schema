@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 
 	jsonschema "github.com/swaggest/jsonschema-go"
 )
@@ -385,12 +386,18 @@ type AutoPublishRepository struct {
 	// remote.
 	Label string            `json:"label,omitempty"`
 	Hooks []AutoPublishHook `json:"hooks" nullable:"false"`
+	// Since is when automatic publishing started for the repository. A session that
+	// began earlier is sent only when it was published before.
+	Since *time.Time `json:"since,omitempty" nullable:"false" description:"When automatic publishing started for this repository. A session that began earlier is published automatically only when it was published before. Absent when it has not started, when the rule is paused, and when the start is not known"`
 }
 
 // Validate checks the repository and that each event appears once.
 func (r AutoPublishRepository) Validate() error {
 	if strings.TrimSpace(r.Path) == "" || r.Hooks == nil {
 		return fmt.Errorf("auto-publish repository validation failed at schema.AutoPublishRepository.Validate: path is empty or hooks is null; emit the repository root and [] when the rule names no event")
+	}
+	if r.Since != nil && r.Since.IsZero() {
+		return fmt.Errorf("auto-publish repository validation failed for %q at schema.AutoPublishRepository.Validate: since is the zero time; emit when automatic publishing started, or omit it", r.Path)
 	}
 	events := make(map[AutoPublishEvent]struct{}, len(r.Hooks))
 	for _, hook := range r.Hooks {

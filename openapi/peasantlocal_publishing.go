@@ -19,7 +19,7 @@ var syncRedactionsStatusSummaries = map[int]string{
 // sentence of each coded refusal's description. The code follows it.
 var (
 	syncPushStatusSummaries = map[int]string{
-		http.StatusConflict: "A session the request names is already being published. Nothing was sent for any session.",
+		http.StatusConflict: "A session the request names is already being published, or is not what the person reviewed. Nothing was sent for any session.",
 	}
 	cancelSyncJobStatusSummaries = map[int]string{
 		http.StatusNotFound: "Nothing runs for this session, so nothing was stopped. The job may have just ended.",
@@ -49,11 +49,12 @@ func addLocalPublishingOperations(r *openapi31.Reflector) error {
 		withErrorCodes(localOperationSpec{
 			method: http.MethodPost, path: "/api/v1/sync/push", id: "pushSyncSessions", tag: "sync",
 			description: "Publish or update local sessions to Village and change who can read them. No collective is needed: with none, a first publish can be read only by its owner, and an update keeps who can read it. collectives.add shares each transcript with a collective, collectives.remove takes it back, and a collective named in neither keeps its access. The request carries no visibility and no license, unknown fields are refused, and the server applies no default license to a publish that names collectives. Each session result lists its steps in the order they ran, the content step first; its status describes the content, so a push that only changes collectives reports skipped with a skipped content step. A skipped step says why and is not a failure. A failed step keeps what Village had for it and makes the session an error; a later step the server did not run after a failure is not_attempted. The counts tally sessions by status after every step ran. " +
-				"The work belongs to the server, so it goes on when the page that sent the request goes away; listSyncJobs shows it while it runs, cancelSyncJob stops one session, and listPublications has the result. A push that names a session already being published is refused whole.",
+				"The work belongs to the server, so it goes on when the page that sent the request goes away; listSyncJobs shows it while it runs, cancelSyncJob stops one session, and listPublications has the result. A push that names a session already being published is refused whole. " +
+				"reviews carries the approval of preparePrivacyReview for every session of the push, or is absent. Each is then published exactly as it was shown, with its subagent sessions, and messages that came later wait. When the rules, the choices or the reviewed messages changed since, the push is refused whole with sync_push_look_again, and with sync_push_undecided while a possible password has no decision.",
 			requests:     []interface{}{new(schema.SyncPushRequest)},
 			response:     new(schema.SyncPushResponse),
 			requiredBody: true,
-		}, new(LocalErrorResponse), syncPushStatusSummaries, schema.SyncJobErrorPushRunning),
+		}, new(LocalErrorResponse), syncPushStatusSummaries, schema.SyncJobErrorPushRunning, schema.SyncJobErrorLookAgain, schema.SyncJobErrorUndecided),
 		{
 			method: http.MethodGet, path: "/api/v1/sync/jobs", id: "listSyncJobs", tag: "sync", // unstring-allow: go-endpoint-literal — this declaration defines the route, and the route members are generated from it
 			description: "List every publish and privacy check that runs on this computer now, oldest first, one row per session. The list holds running work only, so it is never paged, and it is empty when nothing runs. A job that ends leaves the list whether it finished, failed or was stopped, and listPublications has the result of a publish. Jobs live in the server's memory and end with it. A client reads the session's title and the collectives' names from the reads that own them, and computes the percent and the part being sent from bytes.",

@@ -880,6 +880,10 @@ export const LocalRoute = Object.freeze({
    */
   ListPublications: routeMember(HttpMethod.Get, "/api/v1/publications", "listPublications"),
   /**
+   * `GET /api/v1/publications/automatic` (operationId `listAutoPublishedSessions`).
+   */
+  ListAutoPublishedSessions: routeMember(HttpMethod.Get, "/api/v1/publications/automatic", "listAutoPublishedSessions"),
+  /**
    * `GET /api/v1/quality` (operationId `getQualityPage`).
    */
   GetQualityPage: routeMember(HttpMethod.Get, "/api/v1/quality", "getQualityPage"),
@@ -895,6 +899,34 @@ export const LocalRoute = Object.freeze({
    * `GET /api/v1/review/{projectHash}/diff` (operationId `getChangeDiff`).
    */
   GetChangeDiff: routeMember(HttpMethod.Get, "/api/v1/review/{projectHash}/diff", "getChangeDiff"),
+  /**
+   * `GET /api/v1/reviews/{sessionId}` (operationId `getPrivacyReview`).
+   */
+  GetPrivacyReview: routeMember(HttpMethod.Get, "/api/v1/reviews/{sessionId}", "getPrivacyReview"),
+  /**
+   * `POST /api/v1/reviews/{sessionId}` (operationId `startPrivacyReview`).
+   */
+  StartPrivacyReview: routeMember(HttpMethod.Post, "/api/v1/reviews/{sessionId}", "startPrivacyReview"),
+  /**
+   * `PUT /api/v1/reviews/{sessionId}/agent` (operationId `setPrivacyReviewAgent`).
+   */
+  SetPrivacyReviewAgent: routeMember(HttpMethod.Put, "/api/v1/reviews/{sessionId}/agent", "setPrivacyReviewAgent"),
+  /**
+   * `PUT /api/v1/reviews/{sessionId}/choices` (operationId `setPrivacyReviewChoices`).
+   */
+  SetPrivacyReviewChoices: routeMember(HttpMethod.Put, "/api/v1/reviews/{sessionId}/choices", "setPrivacyReviewChoices"),
+  /**
+   * `GET /api/v1/reviews/{sessionId}/files` (operationId `getPrivacyReviewFiles`).
+   */
+  GetPrivacyReviewFiles: routeMember(HttpMethod.Get, "/api/v1/reviews/{sessionId}/files", "getPrivacyReviewFiles"),
+  /**
+   * `GET /api/v1/reviews/{sessionId}/images/{imageId}` (operationId `getPrivacyReviewImage`).
+   */
+  GetPrivacyReviewImage: routeMember(HttpMethod.Get, "/api/v1/reviews/{sessionId}/images/{imageId}", "getPrivacyReviewImage"),
+  /**
+   * `POST /api/v1/reviews/{sessionId}/result` (operationId `preparePrivacyReview`).
+   */
+  PreparePrivacyReview: routeMember(HttpMethod.Post, "/api/v1/reviews/{sessionId}/result", "preparePrivacyReview"),
   /**
    * `GET /api/v1/search` (operationId `searchMessages`).
    */
@@ -1055,10 +1087,18 @@ export const ALL_LOCAL_ROUTES = Object.freeze([
   LocalRoute.ResolveProject,
   LocalRoute.ListProjectSummaries,
   LocalRoute.ListPublications,
+  LocalRoute.ListAutoPublishedSessions,
   LocalRoute.GetQualityPage,
   LocalRoute.ListReviewChanges,
   LocalRoute.GetChangeDetail,
   LocalRoute.GetChangeDiff,
+  LocalRoute.GetPrivacyReview,
+  LocalRoute.StartPrivacyReview,
+  LocalRoute.SetPrivacyReviewAgent,
+  LocalRoute.SetPrivacyReviewChoices,
+  LocalRoute.GetPrivacyReviewFiles,
+  LocalRoute.GetPrivacyReviewImage,
+  LocalRoute.PreparePrivacyReview,
   LocalRoute.SearchMessages,
   LocalRoute.ListLocalHelperGroupMembers,
   LocalRoute.GetSessionSummariesByID,

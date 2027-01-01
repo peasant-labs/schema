@@ -348,7 +348,8 @@ export type AutoPublishInstallRequest = z.infer<typeof zAutoPublishInstallReques
 export const zAutoPublishRepository = z.object({
     hooks: z.array(zAutoPublishHook),
     label: z.string().optional(),
-    path: z.string().min(1)
+    path: z.string().min(1),
+    since: z.iso.datetime({ offset: true }).optional()
 });
 
 export type AutoPublishRepository = z.infer<typeof zAutoPublishRepository>;
@@ -368,6 +369,28 @@ export type AutoPublishRemovalResponse = z.infer<typeof zAutoPublishRemovalRespo
 export const zAutoPublishRuleKind = closedSet<ClosedSets.AutoPublishRuleKind>()(z.enum(['folder', 'remote']));
 
 export type AutoPublishRuleKind = z.infer<typeof zAutoPublishRuleKind>;
+
+export const zAutoPublishedCheck = z.object({
+    images: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808),
+    possiblePasswords: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808)
+});
+
+export type AutoPublishedCheck = z.infer<typeof zAutoPublishedCheck>;
+
+export const zAutoPublishedSession = z.object({
+    check: zAutoPublishedCheck.optional(),
+    publishedAt: z.iso.datetime({ offset: true }),
+    repository: z.string().min(1),
+    sessionId: z.string().min(1)
+});
+
+export type AutoPublishedSession = z.infer<typeof zAutoPublishedSession>;
+
+export const zAutoPublishedSessionsResponse = z.object({
+    sessions: z.array(zAutoPublishedSession)
+});
+
+export type AutoPublishedSessionsResponse = z.infer<typeof zAutoPublishedSessionsResponse>;
 
 export const zBatchCreateAnnotationsErrorResponse = z.object({
     error: z.string(),
@@ -2253,6 +2276,189 @@ export const zPositionedSegmentRef = z.object({
 export type PositionedSegmentRef = z.infer<typeof zPositionedSegmentRef>;
 
 /**
+ * Privacy Review Agent State
+ *
+ * Where the person's agent is in reading the session
+ */
+export const zPrivacyReviewAgentState = closedSet<ClosedSets.PrivacyReviewAgentState>()(z.enum([
+    'not-asked',
+    'waiting',
+    'agent-reading',
+    'done',
+    'not-waiting'
+]));
+
+export type PrivacyReviewAgentState = z.infer<typeof zPrivacyReviewAgentState>;
+
+export const zPrivacyReviewAgentRequest = z.object({
+    state: zPrivacyReviewAgentState
+});
+
+export type PrivacyReviewAgentRequest = z.infer<typeof zPrivacyReviewAgentRequest>;
+
+/**
+ * Privacy Review Choice
+ *
+ * Whether an item is redacted or left in
+ */
+export const zPrivacyReviewChoice = closedSet<ClosedSets.PrivacyReviewChoice>()(z.enum(['redact', 'leave-in']));
+
+export type PrivacyReviewChoice = z.infer<typeof zPrivacyReviewChoice>;
+
+/**
+ * Privacy Review Error Code
+ *
+ * Machine-readable reason a review route refused. Each token answers with one HTTP status
+ */
+export const zPrivacyReviewErrorCode = closedSet<ClosedSets.PrivacyReviewErrorCode>()(z.enum([
+    'review_not_found',
+    'review_look_again',
+    'review_item_gone',
+    'review_not_publishable',
+    'review_too_large'
+]));
+
+export type PrivacyReviewErrorCode = z.infer<typeof zPrivacyReviewErrorCode>;
+
+/**
+ * Privacy Review Group
+ *
+ * What an item of a review is, in the order of the review
+ */
+export const zPrivacyReviewGroup = closedSet<ClosedSets.PrivacyReviewGroup>()(z.enum([
+    'images',
+    'own_images',
+    'possible_passwords',
+    'emails',
+    'links',
+    'personal_details',
+    'other',
+    'instructions',
+    'memory',
+    'suggestions',
+    'redacted',
+    'added'
+]));
+
+export type PrivacyReviewGroup = z.infer<typeof zPrivacyReviewGroup>;
+
+export const zPrivacyReviewAnswer = z.object({
+    always: z.boolean().optional(),
+    choice: zPrivacyReviewChoice.nullable(),
+    done: z.boolean().optional(),
+    group: zPrivacyReviewGroup.optional(),
+    itemId: z.string().min(1).optional(),
+    leftIn: z.array(z.string()).optional(),
+    sessionId: z.string().optional(),
+    text: z.string().min(1).optional(),
+    turnIndex: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808).optional()
+});
+
+export type PrivacyReviewAnswer = z.infer<typeof zPrivacyReviewAnswer>;
+
+export const zPrivacyReviewChoicesRequest = z.object({
+    answers: z.array(zPrivacyReviewAnswer).min(1)
+});
+
+export type PrivacyReviewChoicesRequest = z.infer<typeof zPrivacyReviewChoicesRequest>;
+
+export const zPrivacyReviewFile = z.object({
+    group: zPrivacyReviewGroup,
+    name: z.string().optional(),
+    text: z.string(),
+    turnIndex: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808).optional()
+});
+
+export type PrivacyReviewFile = z.infer<typeof zPrivacyReviewFile>;
+
+export const zPrivacyReviewFiles = z.object({
+    files: z.array(zPrivacyReviewFile)
+});
+
+export type PrivacyReviewFiles = z.infer<typeof zPrivacyReviewFiles>;
+
+export const zPrivacyReviewImage = z.object({
+    bytes: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808),
+    id: z.string().regex(/^[0-9a-f]{64}$/),
+    mediaType: z.string(),
+    tool: z.string().optional()
+});
+
+export type PrivacyReviewImage = z.infer<typeof zPrivacyReviewImage>;
+
+export const zPrivacyReviewLoadedFiles = z.object({
+    choice: zPrivacyReviewChoice.optional(),
+    count: z.number().refine(Number.isInteger).gte(1).lte(9223372036854775808),
+    names: z.array(z.string()),
+    setting: zPrivacyReviewChoice.optional()
+});
+
+export type PrivacyReviewLoadedFiles = z.infer<typeof zPrivacyReviewLoadedFiles>;
+
+export const zPrivacyReviewPlace = z.object({
+    after: z.string().optional(),
+    before: z.string().optional(),
+    id: z.string().optional(),
+    likely: z.boolean().optional(),
+    redacted: z.boolean().optional(),
+    text: z.string().optional(),
+    toolCallId: z.string().optional(),
+    turnIndex: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808)
+});
+
+export type PrivacyReviewPlace = z.infer<typeof zPrivacyReviewPlace>;
+
+export const zPrivacyReviewItem = z.object({
+    agent: z.string().optional(),
+    always: z.boolean().optional(),
+    choice: zPrivacyReviewChoice.optional(),
+    group: zPrivacyReviewGroup,
+    id: z.string().min(1),
+    image: zPrivacyReviewImage.optional(),
+    kind: z.string(),
+    otherSessions: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808).optional(),
+    places: z.array(zPrivacyReviewPlace),
+    reason: z.string().optional(),
+    replacement: z.string().optional(),
+    sessionId: z.string().min(1),
+    text: z.string().optional()
+});
+
+export type PrivacyReviewItem = z.infer<typeof zPrivacyReviewItem>;
+
+export const zPrivacyReviewResult = z.object({
+    approval: z.string().regex(/^[0-9a-f]{64}$/)
+});
+
+export type PrivacyReviewResult = z.infer<typeof zPrivacyReviewResult>;
+
+export const zPrivacyReviewSession = z.object({
+    allImages: zPrivacyReviewChoice.optional(),
+    imagesKeptLocal: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808),
+    instructions: zPrivacyReviewLoadedFiles.optional(),
+    memory: zPrivacyReviewLoadedFiles.optional(),
+    newMessages: z.number().refine(Number.isInteger).gte(0).lte(9223372036854775808),
+    ownImages: zPrivacyReviewChoice.optional(),
+    sessionId: z.string().min(1),
+    title: z.string().optional()
+});
+
+export type PrivacyReviewSession = z.infer<typeof zPrivacyReviewSession>;
+
+export const zPrivacyReview = z.object({
+    agent: z.string().optional(),
+    agentPrompt: z.string().min(1),
+    agentState: zPrivacyReviewAgentState,
+    items: z.array(zPrivacyReviewItem),
+    outOfDate: z.boolean(),
+    sessionId: z.string().min(1),
+    sessions: z.array(zPrivacyReviewSession).min(1),
+    startedAt: z.iso.datetime({ offset: true })
+});
+
+export type PrivacyReview = z.infer<typeof zPrivacyReview>;
+
+/**
  * Project Hash
  *
  * SHA-256 hex digest of the project's origin URL or local path
@@ -2593,6 +2799,15 @@ export const zRedactionInfo = z.object({
 });
 
 export type RedactionInfo = z.infer<typeof zRedactionInfo>;
+
+/**
+ * Redaction Mark
+ *
+ * What readers see in place of something a person redacted
+ */
+export const zRedactionMark = closedSet<ClosedSets.RedactionMark>()(z.enum(['[redacted]', '[image redacted]']));
+
+export type RedactionMark = z.infer<typeof zRedactionMark>;
 
 /**
  * Relationship Navigation Status
@@ -3334,7 +3549,12 @@ export type SyncJobBytes = z.infer<typeof zSyncJobBytes>;
  *
  * Machine-readable reason a local route refused to act on a running job. Each token answers with one HTTP status
  */
-export const zSyncJobErrorCode = closedSet<ClosedSets.SyncJobErrorCode>()(z.enum(['sync_job_not_found', 'sync_push_running']));
+export const zSyncJobErrorCode = closedSet<ClosedSets.SyncJobErrorCode>()(z.enum([
+    'sync_job_not_found',
+    'sync_push_running',
+    'sync_push_look_again',
+    'sync_push_undecided'
+]));
 
 export type SyncJobErrorCode = z.infer<typeof zSyncJobErrorCode>;
 
@@ -3408,6 +3628,13 @@ export const zSyncLogoutResponse = z.object({
 });
 
 export type SyncLogoutResponse = z.infer<typeof zSyncLogoutResponse>;
+
+export const zSyncPushReview = z.object({
+    approval: z.string().regex(/^[0-9a-f]{64}$/),
+    sessionId: z.string().min(1)
+});
+
+export type SyncPushReview = z.infer<typeof zSyncPushReview>;
 
 /**
  * Sync Push Session Status
@@ -6249,6 +6476,8 @@ export type LocalPublicationAudienceMember = z.infer<typeof zLocalPublicationAud
 export const zLocalPublication = z.object({
     audience: z.array(zLocalPublicationAudienceMember).optional(),
     autoPublish: z.boolean(),
+    autoPublishSince: z.iso.datetime({ offset: true }).optional(),
+    folderUnknown: z.boolean().optional(),
     lastAttempt: zLocalPublicationAttemptFailure.optional(),
     outsideSelection: z.boolean(),
     public: z.boolean().optional(),
@@ -6576,6 +6805,7 @@ export type SyncJobsResponse = z.infer<typeof zSyncJobsResponse>;
 export const zSyncPushRequest = z.object({
     collectives: zSyncPushCollectives.optional(),
     redactionLevel: z.string().optional(),
+    reviews: z.array(zSyncPushReview).optional(),
     sessionIds: z.array(z.string()).min(1)
 }).strict();
 

@@ -5,7 +5,8 @@ import (
 )
 
 // SyncJobErrorCode is the machine-readable reason a local route refused to act
-// because of what is, or is not, running for a session. It travels in the code
+// because of what is, or is not, running for a session, or because a session is
+// not what the person reviewed. It travels in the code
 // field of the shared LocalErrorResponse body, whose code stays an open string
 // for every other local route.
 //
@@ -23,10 +24,19 @@ const (
 	// SyncJobErrorPushRunning: a session the push names is already being
 	// published. Nothing is sent for any session of the refused push.
 	SyncJobErrorPushRunning SyncJobErrorCode = "sync_push_running"
+	// SyncJobErrorLookAgain: a session the push names is not what the person
+	// reviewed any more, because the redaction rules, the choices or the reviewed
+	// messages changed. Nothing is sent for any session; the person has to look at
+	// it again.
+	SyncJobErrorLookAgain SyncJobErrorCode = "sync_push_look_again"
+	// SyncJobErrorUndecided: a reviewed session holds a possible password with no
+	// decision, or something the person redacted that has changed since. Nothing is
+	// sent for any session.
+	SyncJobErrorUndecided SyncJobErrorCode = "sync_push_undecided"
 )
 
 // AllSyncJobErrorCodes is the canonical closed list.
-var AllSyncJobErrorCodes = []SyncJobErrorCode{SyncJobErrorNotFound, SyncJobErrorPushRunning}
+var AllSyncJobErrorCodes = []SyncJobErrorCode{SyncJobErrorNotFound, SyncJobErrorPushRunning, SyncJobErrorLookAgain, SyncJobErrorUndecided}
 
 // syncJobErrorStatuses is the one table of the status each code answers with.
 // HTTPStatus reads it and the Local API document derives the routes' error
@@ -35,6 +45,8 @@ var AllSyncJobErrorCodes = []SyncJobErrorCode{SyncJobErrorNotFound, SyncJobError
 var syncJobErrorStatuses = map[SyncJobErrorCode]int{
 	SyncJobErrorNotFound:    404,
 	SyncJobErrorPushRunning: 409,
+	SyncJobErrorLookAgain:   409,
+	SyncJobErrorUndecided:   409,
 }
 
 // NewSyncJobErrorCode refuses a token outside the closed set.

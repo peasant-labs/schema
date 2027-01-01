@@ -1592,6 +1592,27 @@ types:
   - {go_name: SyncJob, disposition: catalog, component: SyncJob, reason: running publish and privacy check contract}
   - {go_name: SyncJobsResponse, disposition: catalog, component: SyncJobsResponse, reason: running publish and privacy check contract}
   - {go_name: SyncJobErrorCode, disposition: catalog, component: SyncJobErrorCode, reason: running job closed error-code menu}
+  - {go_name: RedactionMark, disposition: catalog, component: RedactionMark, reason: review before a publish contract}
+  - {go_name: PrivacyReviewGroup, disposition: catalog, component: PrivacyReviewGroup, reason: review before a publish contract}
+  - {go_name: PrivacyReviewChoice, disposition: catalog, component: PrivacyReviewChoice, reason: review before a publish contract}
+  - {go_name: PrivacyReviewAgentState, disposition: catalog, component: PrivacyReviewAgentState, reason: review before a publish contract}
+  - {go_name: PrivacyReviewPlace, disposition: catalog, component: PrivacyReviewPlace, reason: review before a publish contract}
+  - {go_name: PrivacyReviewImage, disposition: catalog, component: PrivacyReviewImage, reason: review before a publish contract}
+  - {go_name: PrivacyReviewItem, disposition: catalog, component: PrivacyReviewItem, reason: review before a publish contract}
+  - {go_name: PrivacyReviewSession, disposition: catalog, component: PrivacyReviewSession, reason: review before a publish contract}
+  - {go_name: PrivacyReviewLoadedFiles, disposition: catalog, component: PrivacyReviewLoadedFiles, reason: review before a publish contract}
+  - {go_name: PrivacyReviewFile, disposition: catalog, component: PrivacyReviewFile, reason: review before a publish contract}
+  - {go_name: PrivacyReviewFiles, disposition: catalog, component: PrivacyReviewFiles, reason: review before a publish contract}
+  - {go_name: PrivacyReview, disposition: catalog, component: PrivacyReview, reason: review before a publish contract}
+  - {go_name: PrivacyReviewAnswer, disposition: catalog, component: PrivacyReviewAnswer, reason: review before a publish contract}
+  - {go_name: PrivacyReviewChoicesRequest, disposition: catalog, component: PrivacyReviewChoicesRequest, reason: review before a publish contract}
+  - {go_name: PrivacyReviewResult, disposition: catalog, component: PrivacyReviewResult, reason: review before a publish contract}
+  - {go_name: PrivacyReviewAgentRequest, disposition: catalog, component: PrivacyReviewAgentRequest, reason: review before a publish contract}
+  - {go_name: SyncPushReview, disposition: catalog, component: SyncPushReview, reason: review before a publish contract}
+  - {go_name: AutoPublishedSession, disposition: catalog, component: AutoPublishedSession, reason: review before a publish contract}
+  - {go_name: AutoPublishedCheck, disposition: catalog, component: AutoPublishedCheck, reason: review before a publish contract}
+  - {go_name: AutoPublishedSessionsResponse, disposition: catalog, component: AutoPublishedSessionsResponse, reason: review before a publish contract}
+  - {go_name: PrivacyReviewErrorCode, disposition: catalog, component: PrivacyReviewErrorCode, reason: review before a publish contract}
   - {go_name: VillageTranscriptUploadRequest, disposition: catalog, component: VillageTranscriptUploadRequest, reason: publish sent in parts contract}
   - {go_name: VillageTranscriptUpload, disposition: catalog, component: VillageTranscriptUpload, reason: publish sent in parts contract}
   - {go_name: SyncAuthResponse, disposition: catalog, component: SyncAuthResponse, reason: local publishing sign-in and settings contract}

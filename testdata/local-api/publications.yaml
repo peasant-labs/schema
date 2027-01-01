@@ -35,10 +35,17 @@ required_names:
   - public-without-audience-rejected
   - unpublished-with-public-rejected
   - null-public-rejected
+  - auto-publish-since-valid
+  - folder-unknown-valid
+  - auto-publish-since-of-a-session-that-is-sent-rejected
+  - auto-publish-since-outside-selection-rejected
+  - auto-publish-since-without-a-folder-rejected
+  - zero-auto-publish-since-rejected
+  - auto-publish-without-a-folder-rejected
 # public is the only visibility a row states. "shared" follows from an approved
 # audience member, so a visibility property would be a second answer to that.
 property_sets:
-  LocalPublication: [sessionId, state, transcriptId, transcriptUrl, publishedAt, lastAttempt, autoPublish, outsideSelection, audience, public]
+  LocalPublication: [sessionId, state, transcriptId, transcriptUrl, publishedAt, lastAttempt, autoPublish, autoPublishSince, folderUnknown, outsideSelection, audience, public]
 operations:
   - api: local
     method: get
@@ -205,6 +212,76 @@ cases:
     classification: must-fail
     provenance: {source: enum, ref: "PublicationState is closed; publishing is client state"}
     mutation: {description: "names the transient client state as durable state"}
+  - name: auto-publish-since-valid
+    input:
+      schema: LocalPublicationsResponse
+      payload:
+        publications:
+          - {sessionId: s-1, state: unpublished, autoPublish: false, autoPublishSince: "2026-10-01T08:00:00Z", outsideSelection: false}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "automatic publishing is on and this session began earlier"}
+    mutation: {description: "says when it started"}
+  - name: folder-unknown-valid
+    input:
+      schema: LocalPublicationsResponse
+      payload:
+        publications:
+          - {sessionId: s-1, state: unpublished, autoPublish: false, folderUnknown: true, outsideSelection: false}
+    expected: {valid: true}
+    classification: must-pass
+    provenance: {source: requirement, ref: "a session without a known folder is not sent automatically"}
+    mutation: {description: "says that the folder is not known"}
+  - name: auto-publish-since-of-a-session-that-is-sent-rejected
+    input:
+      schema: LocalPublicationsResponse
+      payload:
+        publications:
+          - {sessionId: s-1, state: unpublished, autoPublish: true, autoPublishSince: "2026-10-01T08:00:00Z", outsideSelection: false}
+    expected: {valid: false, rejected_by: semantics, error_contains: autoPublishSince is present although}
+    classification: must-fail
+    provenance: {source: requirement, ref: "its presence means that the session is left out"}
+    mutation: {description: "gives a start for a session that is sent"}
+  - name: auto-publish-since-outside-selection-rejected
+    input:
+      schema: LocalPublicationsResponse
+      payload:
+        publications:
+          - {sessionId: s-1, state: unpublished, autoPublish: false, autoPublishSince: "2026-10-01T08:00:00Z", outsideSelection: true}
+    expected: {valid: false, rejected_by: semantics, error_contains: autoPublishSince is present although}
+    classification: must-fail
+    provenance: {source: requirement, ref: "the selection is another reason"}
+    mutation: {description: "gives a start for a session outside the selection"}
+  - name: auto-publish-since-without-a-folder-rejected
+    input:
+      schema: LocalPublicationsResponse
+      payload:
+        publications:
+          - {sessionId: s-1, state: unpublished, autoPublish: false, autoPublishSince: "2026-10-01T08:00:00Z", folderUnknown: true, outsideSelection: false}
+    expected: {valid: false, rejected_by: semantics, error_contains: autoPublishSince is present although}
+    classification: must-fail
+    provenance: {source: requirement, ref: "without a folder there is no repository to answer for"}
+    mutation: {description: "gives a start without a folder"}
+  - name: zero-auto-publish-since-rejected
+    input:
+      schema: LocalPublicationsResponse
+      payload:
+        publications:
+          - {sessionId: s-1, state: unpublished, autoPublish: false, autoPublishSince: "0001-01-01T00:00:00Z", outsideSelection: false}
+    expected: {valid: false, rejected_by: semantics, error_contains: autoPublishSince is the zero time}
+    classification: must-fail
+    provenance: {source: requirement, ref: "a start is a real time"}
+    mutation: {description: "emits the zero time"}
+  - name: auto-publish-without-a-folder-rejected
+    input:
+      schema: LocalPublicationsResponse
+      payload:
+        publications:
+          - {sessionId: s-1, state: unpublished, autoPublish: true, folderUnknown: true, outsideSelection: false}
+    expected: {valid: false, rejected_by: semantics, error_contains: the folder of the session is not known}
+    classification: must-fail
+    provenance: {source: requirement, ref: "no upload hook sends such a session"}
+    mutation: {description: "sends a session without a folder"}
   - name: auto-publish-outside-selection-rejected
     input:
       schema: LocalPublicationsResponse
